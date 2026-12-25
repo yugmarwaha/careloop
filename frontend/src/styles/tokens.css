@@ -1,144 +1,113 @@
-/* Design tokens: the one place for colours, type, spacing, shape, depth and motion.
-   Components and pages use these variables, never raw values, so a change is one edit
-   here. tokens.test.ts reads every hex colour below and checks each pair it lists
-   against WCAG 2.1 AA, so an edit that breaks contrast fails the tests.
+/* Design tokens: the one place for colour, type, spacing, shape, depth and motion.
+   Components and pages use these variables, never raw values, so a change is one edit.
+   tokens.test.ts reads every hex colour below and checks each pair it lists against
+   WCAG 2.1 AA in both themes, so an edit that breaks contrast fails the tests.
 
-   The values are the clinical command center palette and scale from
-   docs/mockups/redesign/proposal.md (section 2, with the changes in section 10); why
-   each was chosen, and what was rejected, is in docs/decisions/sbhargava24/023-clinical-command-center.md.
-   Colours stay hex, never var(), because the contrast test reads hex. */
+   The look (decision ymarwaha/040): a clinical workstation. Cool neutral greys carry
+   almost everything; one clinical blue says "you can act here"; the deep navy chrome
+   frames the work; colour beyond that is reserved for meaning (risk, caution,
+   verified, AI-suggested). Colours stay hex, never var(), because the test reads hex. */
 :root {
-  /* Neutral base: most of the screen. */
-  --color-ink: #17212e; /* text and headings */
-  --color-ink-muted: #4a5768; /* labels and metadata */
-  --color-page: #f1f6f7; /* the page behind cards: a cool near-white with a breath of teal, never cream */
-  --color-surface: #ffffff; /* panels, inputs, the patient banner */
-  --color-surface-subtle: #edf0f3; /* table header band, the desk under a source page */
-  --color-row-hover: #f5f6f8; /* hover on a row that opens something */
-  --color-row-selected: #eff6ff; /* the selected or focused row: the accent's light blue tint, with a blue edge */
-  --color-border: #d3d9e0; /* decorative rules; carry no meaning */
-  --color-border-control: #7b8796; /* input and button edges, the table header underline */
-  --color-disabled-text: #56616f;
-  --color-disabled-bg: #e4e8ec;
+  /* Neutral base. */
+  --color-ink: #0f1728; /* text and headings */
+  --color-ink-muted: #475467; /* labels and secondary text */
+  --color-ink-subtle: #5d6779; /* metadata, column headers; still AA on every surface */
+  --color-page: #f3f5f8; /* the workspace behind cards */
+  --color-surface: #ffffff; /* cards, panels, inputs, the patient banner */
+  --color-surface-subtle: #f8f9fb; /* table header band, insets, the desk under a page */
+  --color-row-hover: #f5f7fa;
+  --color-row-selected: #eef3fe;
+  --color-border: #e3e7ed; /* hairlines between things; carry no meaning */
+  --color-border-strong: #d2d8e0; /* card and input edges at rest */
+  --color-border-control: #7c8698; /* an edge that must be seen: checkbox, radio (3:1) */
+  --color-disabled-text: #5d6779;
+  --color-disabled-bg: #eceff3;
 
-  /* Chrome: the top bar and the navigation rail (decision ymarwaha/031). They share one
-     135 degree gradient laid against the window, from the sign-in backdrop's deep navy
-     (--color-sign-in-deep, at the brand) to this teal (--color-chrome-tide) at the far
-     corner, which no chrome control ever reaches; so every colour drawn on the chrome
-     is checked against both ends. The tide is the backdrop's mid teal, darkened until
-     white passes AA on it. --color-chrome is the darkest navy: the primary button and
-     the sign-in mark's beat. */
-  --color-chrome: #142030;
-  --color-chrome-tide: #2a6673;
+  /* Chrome: the navigation sidebar, deep navy in both themes. */
+  --color-chrome: #0b1426;
+  --color-chrome-tide: #12213d; /* the far end of the sidebar's faint gradient */
+  --color-chrome-raised: #17284a; /* a hovered or current sidebar item */
+  --color-chrome-line: #22355a; /* hairlines on the chrome */
   --color-on-chrome: #ffffff;
-  --color-focus-on-chrome: #f3f4f6; /* the focus ring's light twin, for the dark chrome */
+  --color-on-chrome-muted: #aab6cc; /* secondary words on the chrome */
+  --color-focus-on-chrome: #8fb3ff;
 
-  /* The sign-in backdrop only (decision ymarwaha/029): a soft gradient from the chrome's
-     navy through a muted teal to near-white. Decorative, it carries no meaning, and
-     nothing but the white card sits on it, so no text or focus ring needs contrast
-     against it. */
-  --color-sign-in-deep: #1b3a4f;
-  --color-sign-in-mid: #3d7f8c;
-  --color-sign-in-light: #d9ecef;
-  /* The green underline and tick for the moment between accepted details and the next
-     page (decision ymarwaha/029). Not the human-verified green: it marks no fact, only
-     that the sign-in worked. AA as text on white, though it is drawn as a line and icon. */
-  --color-sign-in-success: #15803d;
-  /* The red underlines, marks and message line after refused details (decision
-     ymarwaha/029). Red elsewhere means patient risk only, and form errors are amber;
-     this is the one exception, kept to the sign-in card, where no patient is shown and
-     the red cannot be read as a clinical warning. 6.6:1 on white. */
+  /* The sign-in screen: the same navy as the chrome, an illustration drawn in code. */
+  --color-sign-in-deep: #0b1426;
+  --color-sign-in-mid: #18325e;
+  --color-sign-in-light: #dfe8f8;
+  --color-sign-in-success: #067a43;
   --color-sign-in-error: #b42318;
 
-  /* The brand mark and wordmark (decision ymarwaha/030). "Loop" is set in brand-loop on
-     the chrome, so it is held to the text contrast; the light end of the ring's gradient
-     is decorative. Neither is the accent, and neither means anything. brand-loop-ink is
-     the same teal for brand marks on a light surface: "Loop" on the light rail and the
-     sign-in field's focus line (decision ymarwaha/037), the brand's colour, never an
-     interactive accent. */
-  --color-brand-loop: #6cc6d4;
-  --color-brand-loop-light: #e3f6f8;
-  --color-brand-loop-ink: #0b6878;
-  /* The mark's heartbeat where the mark sits on a surface (the light rail, the sign-in
-     card), not on the chrome: the darkest navy in light mode, white in dark mode, where
-     the navy vanished on the dark surface. On the chrome the beat is color-on-chrome. */
-  --color-brand-beat: #142030;
+  /* Brand: a cyan-teal pulse on navy. Decorative; it never marks a state. */
+  --color-brand-loop: #4fd8cb;
+  --color-brand-loop-light: #d6f7f3;
+  --color-brand-loop-ink: #0b7068; /* the brand teal on a light surface */
+  --color-brand-beat: #0b1426;
 
-  /* Two accents with two jobs (decision ymarwaha/037), neither of them the brand's teal.
-       accent   blue: where the user can act or where they are. Links, the active tab's
-                underline and icon, the selection edge and tick, the current rail link's
-                bar and icon, the focus ring. Hue is what says "interactive"; the AI
-                signal is violet (below), so a link never reads as AI output.
-       primary  near-black: strong emphasis. The primary pill, the selected segmented
-                control's fill, the avatar. Weight, not hue, says "main action".
-     Dark mode flips each to its light twin with dark text on it. */
-  --color-accent: #2159e0; /* 5.9:1 on white; held at 4.5:1 on its own 16% tint, where badges set text */
-  --color-accent-hover: #1d4ed8;
-  --color-accent-tint: #eff6ff; /* a selected row's fill, a chip's fill under the pointer */
+  /* Interaction: one clinical blue for links, the current tab, selection, focus and the
+     main action. */
+  --color-accent: #1f5bd6;
+  --color-accent-hover: #1a4cb4;
+  --color-accent-tint: #eef3fe;
   --color-on-accent: #ffffff;
-  --color-focus: #2159e0;
-
-  /* The primary button: a near-black pill, a step lighter under the pointer and almost
-     black pressed. In dark mode it is near-white with dark text, a step brighter under
-     the pointer and a step greyer pressed. */
-  --color-primary: #111827;
-  --color-primary-hover: #1f2937;
-  --color-primary-pressed: #030712;
+  --color-focus: #1f5bd6;
+  --color-primary: #1f5bd6;
+  --color-primary-hover: #1a4cb4;
+  --color-primary-pressed: #153d91;
   --color-on-primary: #ffffff;
 
-  /* Safety colours, one meaning each. A status always adds an icon and a word.
-       risk     an allergy, or a conflict that can harm a patient (C1 to C3). Nothing else.
-       caution  look before you trust: a conflict to check, Unverified, Failed, out of date
+  /* Safety colours, one meaning each, always with an icon and a word:
+       risk     an allergy, or a conflict that can harm a patient
+       caution  look before you trust: a conflict to check, Unverified, Failed, stale
        human    verified or corrected by a named clinician
-       ai       AI-suggested, nobody has reviewed it (violet, with a dashed edge; it was
-                slate blue until the accent became blue, decision ymarwaha/037)
-       neutral  decided or inert: Rejected, Dismissed, Queued, Done, Reading */
-  --color-risk-text: #9a1c1c;
-  --color-risk-bg: #fcebea;
-  --color-risk-border: #c2453d;
-  --color-risk-strong: #b3261e; /* the allergy band's edge and the danger icon */
-  --color-caution-text: #7a4400;
-  --color-caution-bg: #fff2da;
-  --color-caution-border: #bc7a12;
-  --color-human-text: #1a6a3b;
-  --color-human-bg: #e7f3eb;
-  --color-human-border: #4d9767;
-  --color-ai-text: #5a3d99;
-  --color-ai-bg: #f1edf9;
-  --color-ai-border: #8b72c4;
-  --color-neutral-text: #4a5768;
-  --color-neutral-bg: #edf0f3;
-  --color-neutral-border: #848f9e;
+       ai       AI-suggested and not yet reviewed
+       neutral  decided or inert */
+  --color-risk-text: #b42318;
+  --color-risk-bg: #fef1f0;
+  --color-risk-border: #e0473b;
+  --color-risk-strong: #c8281c;
+  --color-caution-text: #9a4a05;
+  --color-caution-bg: #fff6e5;
+  --color-caution-border: #d07a0b;
+  --color-human-text: #0a7041;
+  --color-human-bg: #ebf8f1;
+  --color-human-border: #1c9a5f;
+  --color-ai-text: #5b33c9;
+  --color-ai-bg: #f3f0ff;
+  --color-ai-border: #7d5df0;
+  --color-neutral-text: #475467;
+  --color-neutral-bg: #f0f2f5;
+  --color-neutral-border: #8a93a3;
 
-  /* The source document: a white sheet, every quote underlined, the selected one filled. */
+  /* A source page: white paper in both themes, quotes highlighted. */
   --color-paper: #ffffff;
-  --color-paper-ink: #22272e;
-  --color-paper-rule: #4a5768; /* the dotted underline under each quote; paper, so one value in both themes */
-  --color-mark: #ffea94;
-  --color-mark-selected: #ffd84a;
+  --color-paper-ink: #1d2533;
+  --color-paper-rule: #5d6779;
+  --color-mark: #fff0a8;
+  --color-mark-selected: #ffd84d;
 
-  /* Type. IBM Plex Sans and Mono, self-hosted through @fontsource (main.tsx), with the
-     full fallback stacks. Mono is only for MRNs, rule codes and IDs. */
+  /* Type: IBM Plex Sans, Plex Mono for MRNs, codes and IDs. Numbers are tabular. */
   --font-sans: 'IBM Plex Sans', 'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
-  --font-numeric: tabular-nums lining-nums; /* for font-variant-numeric */
-  /* The scale. 14 px is the floor (docs/accessibility.md): dense cells, metadata, chips,
-     buttons. 16 body, 18 the sign-in card's fields, line and button, 20 a selected value,
-     24 the page title, 32 sign-in and not found. */
-  --text-14: 0.875rem;
+  --font-numeric: tabular-nums lining-nums;
+  --text-12: 0.75rem; /* overlines and column labels only */
+  --text-13: 0.8125rem; /* metadata and chips */
+  --text-14: 0.875rem; /* body in dense views, tables, controls */
   --text-16: 1rem;
   --text-18: 1.125rem;
   --text-20: 1.25rem;
   --text-24: 1.5rem;
   --text-32: 2rem;
   --leading-prose: 1.5;
-  --leading-tight: 1.3; /* tables, headings, the banner */
+  --leading-tight: 1.3;
   --weight-regular: 400;
   --weight-medium: 500;
   --weight-semibold: 600;
-  --measure: 70ch; /* the widest a line of prose may run */
+  --tracking-label: 0.06em; /* uppercase overlines */
+  --measure: 68ch;
 
-  /* Space on a 4 px grid. */
+  /* Space: a 4 px grid. */
   --space-1: 0.25rem;
   --space-2: 0.5rem;
   --space-3: 0.75rem;
@@ -149,132 +118,95 @@
   --space-10: 2.5rem;
   --space-12: 3rem;
 
-  /* Sizes */
-  --row-height: 2.5rem; /* 40 px table rows */
-  --header-row-height: 2.25rem; /* 36 px sticky table header */
+  /* Sizes. */
+  --row-height: 2.75rem; /* 44 px table rows */
+  --header-row-height: 2.25rem;
   --control-height: 2rem; /* 32 px buttons and inputs */
-  --control-height-touch: 2.25rem; /* 36 px: the round icon buttons in the top bar */
-  --topbar-height: 3.5rem; /* 56 px */
-  --rail-width: 4.5rem; /* 72 px: the rail as icons */
-  --rail-width-expanded: 13.75rem; /* 220 px: the rail with each link's words (decision ymarwaha/032) */
-  --rail-item-height: 2.75rem; /* 44 px: a rail link or toggle, a comfortable target */
+  --control-height-touch: 2.25rem;
+  --topbar-height: 3.5rem;
+  --rail-width: 4rem; /* 64 px sidebar as icons */
+  --rail-width-expanded: 15rem; /* 240 px sidebar with words */
+  --rail-item-height: 2.25rem;
   --tab-height: 2.75rem;
 
-  /* Shape and depth (decision ymarwaha/031). Content sits on white cards that echo the
-     sign-in card: generously rounded, no border, a soft shadow that lifts them off the
-     page. Controls stay small-cornered or pill-shaped. */
-  --radius-sm: 4px; /* chips, notices, inputs */
-  --radius-md: 10px; /* rail items, skeleton rows */
-  --radius-lg: 20px; /* cards, panels and tables: the sign-in card's corner, scaled to dense content */
-  --radius-xl: 36px; /* the sign-in card */
-  --radius-pill: 999px; /* every button */
-  --shadow-float: 0 4px 12px rgba(20, 32, 48, 0.14), 0 0 0 1px rgba(20, 32, 48, 0.08);
-  --shadow-overlay: 0 12px 32px rgba(20, 32, 48, 0.2), 0 0 0 1px rgba(20, 32, 48, 0.08);
-  --shadow-card-float: 0 24px 48px rgba(20, 32, 48, 0.28), 0 4px 12px rgba(20, 32, 48, 0.12); /* the sign-in card */
-  /* A card on the page: the sign-in card's float, much softer, so a screen of cards
-     stays calm. The hairline ring keeps the card's edge in forced or washed-out views. */
-  --shadow-card: 0 1px 2px rgba(20, 32, 48, 0.05), 0 8px 24px rgba(20, 32, 48, 0.07), 0 0 0 1px rgba(20, 32, 48, 0.04);
-  --shadow-card-raised: var(--shadow-card), 0 16px 40px rgba(20, 32, 48, 0.08); /* the panel the task is in */
-  --shadow-button: 0 1px 2px rgba(20, 32, 48, 0.16); /* a primary button, off its card */
-  /* Where the page meets the chrome (decision ymarwaha/033): a crisp 1 px edge, then a
-     soft shadow the top bar and rail cast onto the page, so the chrome reads as floating
-     above it. Drawn as a gradient strip, in px from the chrome's edge. */
-  --chrome-edge: rgba(20, 32, 48, 0.1);
-  --chrome-shadow: rgba(20, 32, 48, 0.12);
-  --chrome-shadow-size: 12px;
-  /* The page itself: one wide, faint teal wash in the top right over the page colour,
-     fixed to the window so every band that repeats it (the patient banner) lines up. */
-  --page-backdrop:
-    radial-gradient(ellipse 70rem 40rem at 100% 0%, color-mix(in srgb, var(--color-brand-loop) 14%, transparent), transparent 70%)
-      fixed,
-    var(--color-page);
-  --color-backdrop: rgba(20, 32, 48, 0.45); /* behind a confirm dialog: the chrome, dimmed */
+  /* Shape and depth: small radii and hairlines, shadow only for what floats. */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 10px;
+  --radius-xl: 14px;
+  --radius-pill: 999px;
+  --shadow-button: 0 1px 2px rgba(15, 23, 40, 0.08);
+  --shadow-card: 0 1px 2px rgba(15, 23, 40, 0.04), 0 0 0 1px rgba(15, 23, 40, 0.06);
+  --shadow-card-raised: 0 1px 3px rgba(15, 23, 40, 0.06), 0 6px 16px rgba(15, 23, 40, 0.06), 0 0 0 1px rgba(15, 23, 40, 0.06);
+  --shadow-float: 0 8px 24px rgba(15, 23, 40, 0.12), 0 0 0 1px rgba(15, 23, 40, 0.08);
+  --shadow-overlay: 0 24px 48px rgba(15, 23, 40, 0.22), 0 0 0 1px rgba(15, 23, 40, 0.08);
+  --shadow-card-float: 0 32px 64px rgba(4, 10, 24, 0.35);
+  --chrome-edge: rgba(15, 23, 40, 0.08);
+  --chrome-shadow: rgba(15, 23, 40, 0.1);
+  --chrome-shadow-size: 0px;
+  --page-backdrop: var(--color-page);
+  --color-backdrop: rgba(8, 14, 28, 0.5);
 
-  /* Focus: one ring, on :focus-visible only. Rows and table cells inset it. */
-  --focus-width: 3px;
+  --focus-width: 2px;
   --focus-ring: var(--focus-width) solid var(--color-focus);
   --focus-offset: 2px;
-  --focus-offset-inset: -3px;
+  --focus-offset-inset: -2px;
 
-  /* Motion shows a state change only. Rules that move go inside
-     @media (prefers-reduced-motion: no-preference), so nothing moves by accident. */
   --motion-fast: 120ms;
-  --motion-medium: 240ms; /* a confirmation that pops in, such as the sign-in alert marks */
-  --motion-draw: 480ms; /* a line or tick that draws itself in, such as the sign-in ticks */
+  --motion-medium: 200ms;
+  --motion-draw: 600ms;
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-/* Dark mode: the same names, darker surfaces and lighter text, set when the user turns
-   it on (src/preferences, decision sbhargava24/032). Only colours change, and only these;
-   anything not listed keeps its light value, except the card shadow and the chrome's
-   edge, which need a light line on a dark page where a shadow barely shows. Deliberately left alone:
-     the paper and its marks: a source page stays a white sheet, as it was printed;
-     the chrome: the top bar and rail are dark in both themes;
-     the sign-in backdrop and the brand: decorative, and already drawn on navy
-     (brand-loop-ink flips to a light teal and brand-beat to white, the brand colours drawn
-     on the surface).
-   Each safety colour keeps its hue and its one meaning; only its lightness flips.
-   The accent becomes a light blue and the primary near-white, each with dark text on it,
-   so one token still serves both links on dark panels and filled controls.
-   tokens.test.ts checks every pair in both themes. */
+/* Dark mode (data-theme="dark" on <html>). Only colours change, and only these. The
+   paper and its marks stay a white sheet; the chrome is navy in both themes. */
 :root[data-theme='dark'] {
-  color-scheme: dark; /* native controls, scrollbars and the date picker follow */
-
-  --color-ink: #e5ecf2;
-  --color-ink-muted: #a3b2c2;
-  --color-page: #0e1621;
-  --color-surface: #16212e;
-  --color-surface-subtle: #1b2836;
-  --color-row-hover: #1b2733;
-  --color-row-selected: #172a4a;
-  --color-border: #2b3b4d;
-  --color-border-control: #6f8094;
-  --color-disabled-text: #a3b2c2;
-  --color-disabled-bg: #263445;
-
+  color-scheme: dark;
+  --color-ink: #e8edf5;
+  --color-ink-muted: #aab6c8;
+  --color-ink-subtle: #98a5b9;
+  --color-page: #0a111e;
+  --color-surface: #111b2c;
+  --color-surface-subtle: #0e1726;
+  --color-row-hover: #16223a;
+  --color-row-selected: #172b52;
+  --color-border: #1f2c44;
+  --color-border-strong: #2a3a58;
+  --color-border-control: #73839c;
+  --color-disabled-text: #98a5b9;
+  --color-disabled-bg: #1b273d;
+  --color-chrome: #060c18;
+  --color-chrome-tide: #0b1730;
   --color-sign-in-success: #5fd08a;
   --color-sign-in-error: #ff9a8f;
-
-  --color-brand-loop-ink: #5ec4d2;
+  --color-brand-loop-ink: #5fdcd0;
   --color-brand-beat: #ffffff;
-
-  --color-accent: #60a5fa;
-  --color-accent-hover: #93c5fd;
-  --color-accent-tint: #172a4a;
-  --color-on-accent: #0e1621;
-  --color-focus: #60a5fa;
-
-  --color-primary: #f3f4f6;
-  --color-primary-hover: #ffffff;
-  --color-primary-pressed: #d1d5db;
-  --color-on-primary: #111827;
-
-  --color-risk-text: #ffadad;
-  --color-risk-bg: #3a1b20;
-  --color-risk-border: #d0646c;
-  --color-risk-strong: #ef6b6b;
-  --color-caution-text: #f3c873;
-  --color-caution-bg: #332811;
-  --color-caution-border: #b38a34;
-  --color-human-text: #93d9ae;
-  --color-human-bg: #14301f;
-  --color-human-border: #4f9c6c;
-  --color-ai-text: #cdbdf2;
-  --color-ai-bg: #271f45;
-  --color-ai-border: #9f86d8;
-  --color-neutral-text: #b8c4d0;
-  --color-neutral-bg: #233040;
-  --color-neutral-border: #7d8da0;
-
-  --shadow-card: 0 0 0 1px rgba(111, 128, 148, 0.28), 0 8px 24px rgba(0, 0, 0, 0.32);
-  /* On a dark page a shadow barely shows, so the edge turns into a faint light line. */
-  --chrome-edge: rgba(255, 255, 255, 0.1);
-  --chrome-shadow: rgba(0, 0, 0, 0.4);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  :root {
-    --motion-fast: 0ms;
-    --motion-medium: 0ms;
-    --motion-draw: 0ms;
-  }
+  --color-accent: #7aa7ff;
+  --color-accent-hover: #9cbcff;
+  --color-accent-tint: #152647;
+  --color-on-accent: #071022;
+  --color-focus: #7aa7ff;
+  --color-primary: #6d9cff;
+  --color-primary-hover: #8fb3ff;
+  --color-primary-pressed: #5788f0;
+  --color-on-primary: #071022;
+  --color-risk-text: #ff9b91;
+  --color-risk-bg: #33141a;
+  --color-risk-border: #f0645a;
+  --color-risk-strong: #ff7468;
+  --color-caution-text: #f8c26a;
+  --color-caution-bg: #2e2110;
+  --color-caution-border: #d9952b;
+  --color-human-text: #6fdba4;
+  --color-human-bg: #0f2a20;
+  --color-human-border: #3bb57a;
+  --color-ai-text: #c0aeff;
+  --color-ai-bg: #231a45;
+  --color-ai-border: #9b83ff;
+  --color-neutral-text: #b4bfd0;
+  --color-neutral-bg: #1b273d;
+  --color-neutral-border: #7d8aa0;
+  --shadow-card: 0 0 0 1px rgba(255, 255, 255, 0.06);
+  --shadow-card-raised: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 8px 24px rgba(0, 0, 0, 0.35);
+  --chrome-edge: rgba(255, 255, 255, 0.08);
 }

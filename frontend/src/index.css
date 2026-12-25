@@ -1,6 +1,6 @@
-/* Base styles for every screen. Accessibility must-haves from the proposal: 16 px base
-   text, WCAG AA contrast (the tokens), and a visible keyboard focus. Component styles
-   live in components/components.css; values live in styles/tokens.css. */
+/* Base styles and the app shell: the navy sidebar, the slim top bar, <main>, the
+   account menu and the sign-in screen. Values live in styles/tokens.css; shared
+   components are in components/components.css; each screen has its own CSS file. */
 @import './styles/tokens.css';
 
 *,
@@ -14,28 +14,32 @@
   font-size: 16px;
   font-weight: var(--weight-regular);
   line-height: var(--leading-prose);
-  /* Every count, dose, lab value and date lines up, wherever it appears. */
   font-variant-numeric: var(--font-numeric);
   color: var(--color-ink);
   background: var(--color-page);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
 }
 
 body {
   margin: 0;
+  font-size: var(--text-14);
 }
 
-/* Heading scale: page h1 24 px, panel h2 16 px, both 600 at 1.3. Hierarchy comes from
-   size and weight, never colour. */
 h1,
 h2,
-h3 {
+h3,
+h4 {
   font-weight: var(--weight-semibold);
   line-height: var(--leading-tight);
+  letter-spacing: -0.01em;
+  color: var(--color-ink);
 }
 
 h1 {
   font-size: var(--text-24);
-  margin: 0 0 var(--space-1);
+  margin: 0;
 }
 
 h2 {
@@ -43,18 +47,41 @@ h2 {
   margin: 0 0 var(--space-3);
 }
 
+h3 {
+  font-size: var(--text-14);
+  margin: 0 0 var(--space-2);
+}
+
+p {
+  margin: 0 0 var(--space-3);
+}
+
 a {
   color: var(--color-accent);
+  text-decoration: none;
 }
 
 a:hover {
-  text-decoration-color: var(--color-accent-hover);
+  color: var(--color-accent-hover);
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
-/* Every focusable element shows the same ring, for the keyboard only. */
 :focus-visible {
   outline: var(--focus-ring);
   outline-offset: var(--focus-offset);
+}
+
+::selection {
+  background: color-mix(in srgb, var(--color-accent) 22%, transparent);
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
 }
 
 table {
@@ -65,46 +92,72 @@ table {
 th,
 td {
   text-align: left;
-  vertical-align: top;
+  vertical-align: middle;
   padding: var(--space-2) var(--space-3);
   border-bottom: 1px solid var(--color-border);
-  font-variant-numeric: var(--font-numeric); /* doses and counts line up in columns */
+  font-variant-numeric: var(--font-numeric);
 }
 
 th {
-  font-size: var(--text-14);
+  font-size: var(--text-12);
   font-weight: var(--weight-semibold);
-  color: var(--color-ink-muted);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  color: var(--color-ink-subtle);
   background: var(--color-surface-subtle);
 }
 
-/* Text helpers */
+hr {
+  border: 0;
+  border-top: 1px solid var(--color-border);
+  margin: var(--space-4) 0;
+}
+
+/* Utilities. */
 .muted {
   color: var(--color-ink-muted);
 }
 
 .small {
-  font-size: var(--text-14);
+  font-size: var(--text-13);
 }
 
 .mono {
   font-family: var(--font-mono);
   font-weight: var(--weight-regular);
-  font-variant-numeric: tabular-nums slashed-zero; /* MRN digits line up; 0 never reads as O */
+  font-variant-numeric: tabular-nums slashed-zero;
+  letter-spacing: -0.01em;
 }
 
-/* Doses, lab values, MRNs, dates and counts: equal-width lining figures, so "500 mg"
-   and "1000 mg" line up. */
 .num {
   font-variant-numeric: var(--font-numeric);
 }
 
-/* A date or other short value that must not split across lines ("2 Dec / 2026"). */
 .nowrap {
   white-space: nowrap;
 }
 
-/* Hidden on screen, still read by screen readers. */
+.plain-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.button-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.overline {
+  font-size: var(--text-12);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  color: var(--color-ink-subtle);
+}
+
 .visually-hidden {
   position: absolute;
   width: 1px;
@@ -117,1219 +170,11 @@ th {
   border: 0;
 }
 
-/* The app shell (proposal section 3, Layout.tsx; look in decisions ymarwaha/031 and
-   ymarwaha/035): the gradient rail down the full height of the window on the left, and
-   the content column beside it: a light 56 px top bar holding the user's controls, then
-   <main>. The chrome is the sign-in backdrop's own gradient, kept dark: one 135 degree
-   run from the backdrop's deep navy into teal (--chrome-gradient), laid out against the
-   window (`fixed`). Only the rail is chrome now; the bar is part of the light page. The
-   page meets the rail on a straight edge, with a crisp 1 px line and a soft shadow, so
-   the rail reads as floating above it (decision ymarwaha/033). Signed out there is no
-   rail, so the shell is one column and the bar holds the brand. The rail is 72 px of
-   icons, or 220 px with words when expanded (decision ymarwaha/032); the column eases
-   between the two. Under 768 px the rail becomes a row at the top. */
-.app-shell {
-  --chrome-gradient: linear-gradient(135deg, var(--color-sign-in-deep) 0%, var(--color-chrome-tide) 100%) fixed;
-
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: var(--topbar-height) minmax(0, 1fr);
-  min-height: 100vh;
-}
-
-/* --rail-current is the rail column's width now. */
-.app-shell--with-rail {
-  --rail-current: var(--rail-width);
-
-  grid-template-columns: var(--rail-current) minmax(0, 1fr);
-}
-
-.app-shell--with-rail > .app-header,
-.app-shell--with-rail > main {
-  grid-column: 2;
-}
-
-.app-shell--rail-expanded {
-  --rail-current: var(--rail-width-expanded);
-}
-
-/* Absolutely placed, so it takes no grid cell. Above the sticky top bar when focused. */
-.skip-link {
-  position: absolute;
-  left: var(--space-4);
-  top: calc(-1 * var(--space-12));
-  z-index: 10;
-  padding: var(--space-2) var(--space-4);
-  background: var(--color-surface);
-  border: 1px solid var(--color-border-control);
-  border-radius: var(--radius-sm);
-}
-
-.skip-link:focus {
-  top: var(--space-2);
-}
-
-/* The top bar, on the light page (decision ymarwaha/035): the user's controls at its
-   right end. Opaque on purpose, with the page's own backdrop (fixed to the window, so
-   it lines up with main's), since the page scrolls under this sticky bar; a hairline
-   under it keeps the edge once content passes beneath. Signed out it holds the brand on
-   the sign-in backdrop instead. */
-.app-header {
-  grid-column: 1 / -1;
-  grid-row: 1;
-  position: sticky;
-  top: 0;
-  z-index: 5;
-  display: flex;
-  align-items: center;
-  gap: var(--space-4);
-  height: var(--topbar-height);
-  padding: 0 var(--space-6);
-  color: var(--color-ink);
-  background: var(--page-backdrop);
-  border-bottom: 1px solid var(--color-border);
-}
-
-/* The shadow the rail casts onto the page (decision ymarwaha/033): a strip just past its
-   edge, a crisp 1 px line (--chrome-edge) fading into a soft shadow (--chrome-shadow).
-   It is above the page, its sticky bands and the top bar, so they all take the same
-   edge, and it lets clicks through. */
-.app-rail::after {
-  content: '';
-  position: absolute;
-  pointer-events: none;
-  top: 0;
-  bottom: 0;
-  left: 100%;
-  width: var(--chrome-shadow-size);
-  background: linear-gradient(to right, var(--rail-edge) 0 1px, var(--rail-shadow) 1px, transparent);
-}
-
-/* On sign-in the bar is clear (decision ymarwaha/030): it floats over the top of the
-   sign-in backdrop, which runs to the top of the window. The brand alone sits on the
-   backdrop's navy corner, where white and the brand teal both pass AA. The shell drops
-   the bar's grid row, so <main> starts at the top. Safe because the sign-in page has
-   nothing that scrolls under the bar; it scrolls away with the page instead. Every
-   other screen draws the same brand in the same place on the same navy. */
-.app-shell--sign-in {
-  grid-template-rows: minmax(0, 1fr);
-}
-
-.app-shell--sign-in .app-header {
-  position: absolute;
-  inset: 0 0 auto;
-  padding: 0 var(--space-5);
-  color: var(--color-on-chrome);
-  background: transparent;
-  border-bottom: 0;
-}
-
-/* Windows high contrast drops backgrounds and shadows: keep a plain edge beside the
-   rail. */
-@media (forced-colors: active) {
-  .app-rail {
-    border-right: 1px solid CanvasText;
-  }
-}
-
-/* On the chrome the focus ring takes the light grey (3:1 on both ends of the
-   gradient); width and offset stay. The light top bar keeps the page's ring. */
-.app-shell--sign-in .app-header :focus-visible {
-  outline-color: var(--color-focus-on-chrome);
-}
-
-.app-rail :focus-visible {
-  outline-color: var(--rail-focus);
-}
-
-/* The brand (decision ymarwaha/030): the ring-and-heartbeat mark, then "Care" in white
-   and "Loop" in the brand teal, one weight, set a touch tight so the halves read as one
-   word. 20 px text and a 32 px mark. It sits on the chrome only: the top of the rail
-   when signed in, the sign-in backdrop's navy corner when not, where white and the
-   brand teal both pass AA. */
-.app-brand {
-  display: inline-flex;
-  align-items: center;
-  gap: calc(var(--space-2) + 2px); /* 10 px: the larger mark needs a touch more air */
-  font-size: var(--text-20);
-  font-weight: var(--weight-semibold);
-  line-height: 1;
-  letter-spacing: -0.015em;
-  color: var(--color-on-chrome);
-  text-decoration: none;
-}
-
-.app-brand__word-loop {
-  color: var(--color-brand-loop);
-}
-
-.app-brand__mark {
-  width: var(--space-8); /* 32 px */
-  height: var(--space-8);
-  /* A faint halo of the ring's own teal, so the mark reads as the chrome's light source. */
-  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--color-brand-loop) 40%, transparent));
-  flex: none;
-}
-
-.app-header__user {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  margin-left: auto;
-  font-size: var(--text-14);
-}
-
-/* The account button (AccountMenu.tsx, decision ymarwaha/035), the top bar's one
-   control: a pill the height of a touch target with the person icon, the name and a
-   chevron, a white fill and a hairline edge like the page's controls. One focus ring,
-   for the keyboard only (the global :focus-visible). */
-.account {
-  /* The panel uses the app's own tokens (decision ymarwaha/037): near-black
-     --color-primary for fills, the icon and the avatar, blue --color-accent and
-     --color-row-selected for the chosen row's edge, tick and tint. Only the two
-     gradients below are the panel's alone: a soft band and a dark initials disc. */
-  --account-band: linear-gradient(180deg, #f8f9fa 0%, #ffffff 100%);
-  --account-avatar: linear-gradient(135deg, #1f2937 0%, #111827 100%);
-
-  position: relative;
-}
-
-:root[data-theme='dark'] .account {
-  --account-band: linear-gradient(180deg, color-mix(in srgb, #ffffff 5%, var(--color-surface)) 0%, var(--color-surface) 100%);
-  --account-avatar: linear-gradient(135deg, #f9fafb 0%, #e5e7eb 100%);
-}
-
-.account__button {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  max-width: 16rem;
-  height: var(--control-height-touch);
-  padding: 0 var(--space-3) 0 var(--space-2);
-  font: inherit;
-  font-size: var(--text-14);
-  font-weight: var(--weight-semibold);
-  color: var(--color-ink);
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-pill);
-  box-shadow: var(--shadow-button);
-  cursor: pointer;
-}
-
-.account__button > svg {
-  flex: none;
-  color: var(--color-primary);
-}
-
-.account__button > .account__chevron {
-  color: var(--color-ink-muted);
-}
-
-.account__button:hover {
-  background: var(--color-row-hover);
-  border-color: var(--color-accent);
-}
-
-/* Open: a faint tint and the chevron turned up, not a second ring, so it never reads as
-   keyboard focus after a click. */
-.account__button[aria-expanded='true'] {
-  background: var(--color-row-selected);
-  border-color: var(--color-accent);
-}
-
-.account__button[aria-expanded='true'] > .account__chevron {
-  transform: rotate(180deg);
-}
-
-.account__button-name {
-  min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.account__panel :focus {
-  outline: none;
-}
-
-.account__panel :focus-visible {
-  outline: var(--focus-ring);
-  outline-offset: var(--focus-offset);
-}
-
-/* The panel: a white card under the button, the same family as the page's cards. */
-.account__panel {
-  position: absolute;
-  top: calc(100% + var(--space-2));
-  right: 0;
-  z-index: 7;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  width: min(18rem, calc(100vw - 2 * var(--space-4)));
-  padding: var(--space-4);
-  color: var(--color-ink);
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  box-shadow: 0 16px 40px rgba(17, 24, 39, 0.12), 0 2px 6px rgba(17, 24, 39, 0.06);
-}
-
-.account__panel :where(p) {
-  margin: 0;
-  overflow-wrap: anywhere;
-}
-
-.account__section-label {
-  font-size: var(--text-14);
-  color: var(--color-ink-muted);
-}
-
-/* The profile band: the panel's top, edge to edge under its rounded corners, on a faint
-   grey tint, with a divider under it. A 44 px avatar of initials on a near-black
-   gradient, then the name, the role as a small tinted pill and the email. */
-.account__who {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  margin: calc(-1 * var(--space-4)) calc(-1 * var(--space-4)) 0;
-  padding: var(--space-4);
-  background: var(--account-band);
-  border-bottom: 1px solid var(--color-border);
-  border-radius: calc(var(--radius-lg) - 1px) calc(var(--radius-lg) - 1px) 0 0;
-}
-
-.account__avatar {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 2.75rem;
-  height: 2.75rem;
-  font-size: var(--text-16);
-  font-weight: var(--weight-semibold);
-  letter-spacing: 0.02em;
-  color: var(--color-on-primary);
-  background: var(--account-avatar);
-  border-radius: var(--radius-pill);
-  box-shadow: 0 0 0 2px var(--color-surface), 0 2px 8px rgba(17, 24, 39, 0.2);
-}
-
-.account__identity {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 2px var(--space-2);
-  min-width: 0;
-}
-
-.account__name {
-  font-size: var(--text-16);
-  font-weight: var(--weight-semibold);
-  line-height: var(--leading-tight);
-}
-
-.account__role {
-  padding: 1px var(--space-2);
-  font-size: 0.75rem;
-  font-weight: var(--weight-semibold);
-  color: var(--color-primary);
-  background: var(--color-surface-subtle);
-  border-radius: var(--radius-pill);
-}
-
-.account__email {
-  display: flex;
-  flex-basis: 100%;
-  align-items: center;
-  gap: var(--space-1);
-  min-width: 0;
-  font-size: 0.8125rem;
-  color: var(--color-ink-muted);
-}
-
-.account__email > svg {
-  flex: none;
-}
-
-.account__rule {
-  width: 100%;
-  margin: 0;
-  border: 0;
-  border-top: 1px solid var(--color-border);
-}
-
-.account__section-label {
-  margin-bottom: var(--space-2);
-  font-weight: var(--weight-semibold);
-}
-
-/* Language: one row per language, a two-letter badge, the language's own name with a
-   hint in the interface's language, and a check on the chosen one, whose row takes a
-   faint blue tint. No flags: a flag names a country, not a language. */
-.account__options {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.account__language {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: var(--space-3);
-  min-height: var(--control-height-touch);
-  padding: var(--space-1) var(--space-2);
-  font: inherit;
-  font-size: var(--text-14);
-  text-align: left;
-  color: var(--color-ink);
-  background: transparent;
-  border: 1px solid transparent;
-  border-radius: var(--radius-md);
-  cursor: pointer;
-}
-
-.account__language:hover {
-  background: var(--color-row-hover);
-}
-
-.account__language[aria-checked='true'] {
-  font-weight: var(--weight-semibold);
-  background: var(--color-row-selected);
-  border-color: var(--color-accent);
-}
-
-.account__badge {
-  display: grid;
-  place-items: center;
-  width: 2rem;
-  height: 1.5rem;
-  font-size: 0.75rem;
-  font-weight: var(--weight-semibold);
-  letter-spacing: 0.04em;
-  color: var(--color-ink-muted);
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-}
-
-.account__language[aria-checked='true'] .account__badge {
-  color: var(--color-on-primary);
-  background: var(--color-primary);
-  border-color: var(--color-primary);
-}
-
-.account__language-words {
-  display: flex;
-  flex-direction: column;
-}
-
-.account__hint {
-  font-size: 0.8125rem;
-  font-weight: var(--weight-regular);
-  color: var(--color-ink-muted);
-}
-
-.account__check {
-  color: var(--color-accent);
-  visibility: hidden;
-}
-
-.account__language[aria-checked='true'] .account__check {
-  visibility: visible;
-}
-
-/* Appearance: Light and Dark as a two-part segmented control, the chosen part white
-   and raised on the track, filled near-black. */
-.account__segmented {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 2px;
-  padding: 3px;
-  background: var(--color-surface-subtle);
-  border-radius: var(--radius-pill);
-}
-
-.account__theme {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-2);
-  min-height: calc(var(--control-height-touch) - 6px);
-  font: inherit;
-  font-size: var(--text-14);
-  font-weight: var(--weight-medium);
-  color: var(--color-ink-muted);
-  background: transparent;
-  border: 1px solid transparent;
-  border-radius: var(--radius-pill);
-  cursor: pointer;
-}
-
-.account__theme:hover {
-  color: var(--color-ink);
-}
-
-.account__theme[aria-checked='true'] {
-  color: var(--color-on-primary);
-  font-weight: var(--weight-semibold);
-  background: var(--color-primary);
-  box-shadow: 0 1px 3px rgba(17, 24, 39, 0.2);
-}
-
-/* Log out: a plain row with its icon, last and apart, so it is never hit by mistake. */
-.account__logout {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  min-height: var(--control-height-touch);
-  padding: 0 var(--space-2);
-  font: inherit;
-  font-size: var(--text-14);
-  font-weight: var(--weight-medium);
-  text-align: left;
-  color: var(--color-ink);
-  background: transparent;
-  border: 0;
-  border-radius: var(--radius-md);
-  cursor: pointer;
-}
-
-.account__logout:hover {
-  background: var(--color-row-hover);
-}
-
-.account__logout > svg {
-  color: var(--color-ink-muted);
-}
-
-/* The rail (decision ymarwaha/032), on the same gradient as the bar: the links at the
-   top, the toggle at the bottom. Each item is a 44 px row, rounded, the icon in the
-   same place in both widths so nothing jumps: collapsed, the 56 px item shows the icon
-   alone (its words visually hidden, so they stay its name) and a tip to its right on
-   hover and keyboard focus; expanded, the words follow the icon. Hover is a faint white
-   wash; the current link (NavLink's aria-current="page") a stronger wash, semibold
-   words and a brand-teal bar on the rail's left edge, so it shows in more than one
-   way. */
-/* The rail's colours (decision ymarwaha/035): every colour the rail draws is one of
-   these, set by its data-rail-theme (RAIL_THEME in Layout.tsx), so trying another look
-   is one change. `dark` is the sign-in gradient with white words (decisions 031 to
-   033); `light`, the current experiment, is a soft cool teal tint with ink words, the
-   open link a white pill with a near-black bar and icon, and a crisp edge and shadow so it
-   stands off the light page. The light set is built from tokens, so dark mode darkens
-   it too. */
-.app-rail[data-rail-theme='dark'] {
-  --rail-bg: var(--chrome-gradient);
-  --rail-ink: var(--color-on-chrome);
-  --rail-ink-muted: color-mix(in srgb, var(--color-on-chrome) 80%, transparent);
-  --rail-hover: color-mix(in srgb, var(--color-on-chrome) 12%, transparent);
-  --rail-active-bg: color-mix(in srgb, var(--color-on-chrome) 18%, transparent);
-  --rail-active-ink: var(--color-on-chrome);
-  --rail-active-icon: var(--color-on-chrome);
-  --rail-active-shadow: none;
-  --rail-bar: var(--color-on-chrome);
-  --rail-focus: var(--color-focus-on-chrome);
-  --rail-field-bg: color-mix(in srgb, var(--color-on-chrome) 10%, transparent);
-  --rail-field-edge: color-mix(in srgb, var(--color-on-chrome) 24%, transparent);
-  --rail-placeholder: color-mix(in srgb, var(--color-on-chrome) 72%, transparent);
-  --rail-clear-bg: var(--color-brand-loop-light);
-  --rail-clear-ink: var(--color-sign-in-deep);
-  --rail-clear-hover: var(--color-on-chrome);
-  --rail-count-bg: color-mix(in srgb, var(--color-on-chrome) 16%, transparent);
-  --rail-count-ink: var(--color-on-chrome);
-  --rail-scrollbar: color-mix(in srgb, var(--color-on-chrome) 30%, transparent);
-  --rail-brand-care: var(--color-on-chrome);
-  --rail-brand-loop: var(--color-brand-loop);
-  --rail-mark-glow: drop-shadow(0 0 6px color-mix(in srgb, var(--color-brand-loop) 40%, transparent));
-  --rail-edge: var(--chrome-edge);
-  --rail-shadow: var(--chrome-shadow);
-}
-
-.app-rail[data-rail-theme='light'] {
-  --rail-bg: linear-gradient(
-      180deg,
-      color-mix(in srgb, var(--color-brand-loop) 8%, var(--color-surface)) 0%,
-      color-mix(in srgb, var(--color-brand-loop) 14%, var(--color-surface)) 100%
-    )
-    fixed;
-  --rail-ink: var(--color-ink);
-  --rail-ink-muted: var(--color-ink-muted);
-  --rail-hover: color-mix(in srgb, var(--color-accent) 9%, transparent);
-  --rail-active-bg: var(--color-surface);
-  --rail-active-ink: var(--color-ink);
-  --rail-active-icon: var(--color-accent);
-  --rail-active-shadow: var(--shadow-button);
-  --rail-bar: var(--color-accent);
-  --rail-focus: var(--color-focus);
-  --rail-field-bg: var(--color-surface);
-  --rail-field-edge: var(--color-border-control);
-  --rail-placeholder: var(--color-ink-muted);
-  --rail-clear-bg: color-mix(in srgb, var(--color-accent) 14%, var(--color-surface));
-  --rail-clear-ink: var(--color-accent);
-  --rail-clear-hover: color-mix(in srgb, var(--color-accent) 24%, var(--color-surface));
-  --rail-count-bg: color-mix(in srgb, var(--color-accent) 14%, var(--color-surface));
-  --rail-count-ink: var(--color-ink);
-  --rail-scrollbar: var(--color-border-control);
-  --rail-brand-care: var(--color-ink);
-  --rail-brand-loop: var(--color-brand-loop-ink);
-  --rail-mark-glow: none;
-  --rail-edge: var(--color-border);
-  --rail-shadow: var(--chrome-shadow);
-}
-
-/* The brand on the rail takes the rail's colours; on the light rail the mark is drawn
-   as on the sign-in card. */
-.app-rail .app-brand {
-  color: var(--rail-brand-care);
-}
-
-.app-rail .app-brand__word-loop {
-  color: var(--rail-brand-loop);
-}
-
-.app-rail .app-brand__mark {
-  filter: var(--rail-mark-glow);
-}
-
-.app-rail[data-rail-theme='light'] .app-brand {
-  --brand-mark-from: var(--color-sign-in-mid);
-  --brand-mark-to: var(--color-brand-loop);
-  --brand-mark-dot: var(--color-brand-loop);
-  --brand-mark-beat: var(--color-brand-beat);
-}
-
-.app-rail {
-  grid-column: 1;
-  grid-row: 1 / -1;
-  position: sticky;
-  top: 0;
-  z-index: 6; /* its tips and shadow float over the top bar and the page's sticky bands */
-  align-self: start;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  height: 100vh;
-  padding: 0 var(--space-2) var(--space-2);
-  color: var(--rail-ink);
-  background: var(--rail-bg);
-}
-
-/* The brand at the top of the rail, as tall as the top bar beside it, its mark where
-   the links' icons are centred (decision ymarwaha/035). Collapsed, the mark alone. */
-.app-rail__brand {
-  flex: 0 1 auto;
-  min-width: 0;
-  min-height: var(--space-10);
-  padding: 0 calc((var(--rail-width) - 2 * var(--space-2) - var(--space-8)) / 2);
-  border-radius: var(--radius-md);
-}
-
-.app-rail__brand .app-brand__word {
-  overflow: hidden;
-  white-space: nowrap;
-}
-
-.app-shell:not(.app-shell--rail-expanded) .app-rail__brand .app-brand__word {
-  display: none;
-}
-
-.app-rail__nav {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  min-height: 0; /* lets the patient list shrink and scroll, so the toggle stays at the bottom */
-}
-
-.app-rail__item {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  min-height: var(--rail-item-height);
-  padding: 0 calc((var(--rail-width) - 2 * var(--space-2) - 20px) / 2); /* centres the 20 px icon in the 56 px item */
-  font: inherit;
-  font-size: var(--text-14);
-  font-weight: var(--weight-medium);
-  line-height: var(--leading-tight);
-  text-align: left;
-  color: var(--rail-ink);
-  text-decoration: none;
-  background: transparent;
-  border: 0;
-  border-radius: var(--radius-md);
-  cursor: pointer;
-}
-
-.app-rail__item:hover {
-  background: var(--rail-hover);
-}
-
-.app-rail__item[aria-current='page'] {
-  font-weight: var(--weight-semibold);
-  color: var(--rail-active-ink);
-  background: var(--rail-active-bg);
-  box-shadow: var(--rail-active-shadow);
-}
-
-.app-rail__item[aria-current='page'] svg {
-  color: var(--rail-active-icon);
-}
-
-/* The current link's bar: 3 px of the rail's bar colour (near-black on the light rail,
-   white on the dark) in the rail's own padding. */
-.app-rail__item[aria-current='page']::before {
-  content: '';
-  position: absolute;
-  top: var(--space-2);
-  bottom: var(--space-2);
-  left: calc(-1 * var(--space-2));
-  width: 3px;
-  background: var(--rail-bar);
-  border-radius: 0 var(--radius-pill) var(--radius-pill) 0;
-}
-
-.app-rail__item svg {
-  flex: none;
-}
-
-/* The brand and the Sidebar toggle (decision ymarwaha/035). Expanded, one row as tall
-   as the top bar: the brand on the left, the toggle at the right end. Collapsed, the
-   mark on top and the toggle under it, both centred in the 72 px column. */
-.app-rail__top {
-  display: flex;
-  flex: none;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-1);
-  min-height: var(--topbar-height);
-  margin-bottom: var(--space-1);
-}
-
-.app-shell:not(.app-shell--rail-expanded) .app-rail__top {
-  flex-direction: column;
-  justify-content: flex-start;
-  padding-top: var(--space-3);
-}
-
-/* A soft 32 px round icon button on the chrome, tinted like the rail's items under the
-   pointer. Its chevrons point at where the rail goes: left to collapse, and turned half a
-   circle to point right when collapsed. Its tip shows in both widths, since it has no
-   words on screen. */
-.app-rail__toggle {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: var(--space-8);
-  height: var(--space-8);
-  padding: 0;
-  color: var(--rail-ink-muted);
-  background: transparent;
-  border: 0;
-  border-radius: var(--radius-pill);
-  cursor: pointer;
-}
-
-.app-rail__toggle:hover {
-  color: var(--rail-ink);
-  background: var(--rail-hover);
-}
-
-.app-rail__toggle[aria-expanded='false'] .app-rail__toggle-icon {
-  transform: rotate(180deg);
-}
-
-/* The resize handle on the rail's right edge (decision ymarwaha/035, RailResizer.tsx):
-   an 8 px strip over the edge, unseen until the pointer or keyboard focus finds it,
-   then a 2 px line in the rail's accent and the col-resize cursor. Held in the rail
-   (sticky, so it places it) at full height. */
-.app-rail__resizer {
-  position: absolute;
-  top: 0;
-  right: -4px;
-  bottom: 0;
-  z-index: 1;
-  width: 8px;
-  cursor: col-resize;
-  touch-action: none;
-}
-
-.app-rail__resizer::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 3px;
-  width: 2px;
-  background: var(--rail-bar);
-  opacity: 0;
-}
-
-.app-rail__resizer:hover::after,
-.app-rail__resizer:focus-visible::after,
-.app-shell--rail-resizing .app-rail__resizer::after {
-  opacity: 1;
-}
-
-/* The line is the focus mark: a ring around an 8 px strip would read as a stray box. */
-.app-rail .app-rail__resizer:focus-visible {
-  outline: none;
-}
-
-.app-rail__resizer:focus-visible::after {
-  left: 2px;
-  width: 4px;
-}
-
-/* While dragging, the column follows the pointer at once, nothing on the page gets
-   selected, and the cursor stays col-resize wherever the pointer strays. */
-.app-shell--rail-resizing {
-  cursor: col-resize;
-  user-select: none;
-}
-
-/* The assigned patients under Patients in the wide rail (decision ymarwaha/033). The
-   group shrinks to the room left above the toggle, and the list scrolls inside it. */
-.app-rail__group {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  min-height: 0;
-}
-
-.app-rail__row {
-  position: relative;
-  flex: none;
-}
-
-.app-rail__row > .app-rail__item {
-  padding-right: calc(var(--space-8) + var(--space-2)); /* clear of the chevron */
-}
-
-/* The chevron: a 32 px round target at the row's right end, pointing right when the
-   list is folded and down when it shows. */
-.app-rail__disclosure {
-  position: absolute;
-  top: 50%;
-  right: var(--space-1);
-  display: grid;
-  place-items: center;
-  width: var(--space-8);
-  height: var(--space-8);
-  padding: 0;
-  color: var(--rail-ink);
-  background: transparent;
-  border: 0;
-  border-radius: var(--radius-pill);
-  transform: translateY(-50%);
-  cursor: pointer;
-}
-
-.app-rail__disclosure:hover {
-  background: var(--rail-hover);
-}
-
-.app-rail__disclosure[aria-expanded='false'] svg {
-  transform: rotate(-90deg);
-}
-
-/* The names, indented to the Patients link's words. Padding keeps each link's focus
-   ring inside the scrolling box, which would clip it at the edge. */
-.app-rail__patients {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-height: 0;
-  overflow-y: auto;
-  padding: var(--space-1);
-  scrollbar-width: thin;
-  scrollbar-color: var(--rail-scrollbar) transparent;
-}
-
-.app-rail__patients[hidden] {
-  display: none;
-}
-
-.app-rail__patient {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: var(--space-8);
-  /* The Patients icon's left edge, plus the icon and its gap, less the list's padding. */
-  padding: 0 var(--space-2) 0 calc((var(--rail-width) - 2 * var(--space-2) - 20px) / 2 + 20px + var(--space-3) - var(--space-1));
-  font-size: var(--text-14);
-  line-height: var(--leading-tight);
-  color: var(--rail-ink);
-  text-decoration: none;
-  border-radius: var(--radius-md);
-}
-
-.app-rail__patient:hover {
-  background: var(--rail-hover);
-}
-
-/* The open patient: a wash and semibold words, quieter than a top-level link's bar. */
-.app-rail__patient[aria-current='page'] {
-  font-weight: var(--weight-semibold);
-  background: var(--rail-active-bg);
-}
-
-/* The full name's Tip: fixed to the window beside the row (RailPatients.tsx sets
-   --tip-x and --tip-y), since the scrolling list would clip it in place. */
-.app-rail__patient > .tip {
-  position: fixed;
-  top: var(--tip-y, 0);
-  left: calc(var(--tip-x, 0) + var(--space-3));
-}
-
-.app-rail__patient-name {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-/* What waits on the patient: a small count on a faint wash, never a status colour. */
-.app-rail__count {
-  flex: none;
-  min-width: 1.25rem;
-  padding: 0 var(--space-1);
-  font-size: var(--text-14);
-  font-weight: var(--weight-semibold);
-  line-height: 1.25rem;
-  text-align: center;
-  font-variant-numeric: tabular-nums;
-  color: var(--rail-count-ink);
-  background: var(--rail-count-bg);
-  border-radius: var(--radius-pill);
-}
-
-/* Collapsed, each rail icon shows its words in a Tip to its right on hover and focus;
-   expanded, the words are on the item itself, so no tip. */
-.app-shell:not(.app-shell--rail-expanded) .app-rail__item:hover > .tip,
-.app-shell:not(.app-shell--rail-expanded) .app-rail__item:focus-visible > .tip {
-  opacity: 1;
-  visibility: visible;
-}
-
-/* The search over the assigned patients (decision ymarwaha/035): a 32 px rounded field
-   on a faint white wash, a search icon inside its left edge and a round clear button
-   inside its right. The browser's own clear button is off, so there is one. */
-.app-rail__search {
-  position: relative;
-  display: flex;
-  flex: none;
-  align-items: center;
-  margin: 0 0 var(--space-1);
-}
-
-.app-rail__search input {
-  width: 100%;
-  min-height: var(--control-height);
-  padding: 0 calc(var(--space-8) + var(--space-1)) 0 calc(var(--space-3) + 16px + var(--space-2));
-  font: inherit;
-  font-size: var(--text-14);
-  color: var(--rail-ink);
-  background: var(--rail-field-bg);
-  border: 1px solid var(--rail-field-edge);
-  border-radius: var(--radius-pill);
-  outline: none;
-}
-
-.app-rail__search input::placeholder {
-  color: var(--rail-placeholder);
-  opacity: 1;
-}
-
-.app-rail__search input::-webkit-search-cancel-button {
-  appearance: none;
-}
-
-/* One ring, on the field itself: its edge turns the focus colour and doubles to 2 px
-   while it has focus (any focus, since typing starts there), instead of the page's
-   offset outline drawn around a field that already has an edge. */
-.app-rail__search input:focus,
-.app-rail__search input:focus-visible {
-  outline: none;
-  border-color: var(--rail-focus);
-  box-shadow: inset 0 0 0 1px var(--rail-focus);
-}
-
-.app-rail__search-icon {
-  position: absolute;
-  left: var(--space-3);
-  pointer-events: none;
-}
-
-/* The clear button, inside the field's right end, shown only while there is text: a
-   24 px round button in the light brand teal with a navy cross (well over 3:1 against
-   the rail, and the cross over 4.5:1 on it), white under the pointer. The selector is
-   doubled so it outranks .has-tip's position: relative. */
-.app-rail__search .app-rail__search-clear {
-  position: absolute;
-  top: 50%;
-  right: var(--space-1);
-  display: grid;
-  place-items: center;
-  width: var(--space-6);
-  height: var(--space-6);
-  padding: 0;
-  color: var(--rail-clear-ink);
-  background: var(--rail-clear-bg);
-  border: 0;
-  border-radius: var(--radius-pill);
-  transform: translateY(-50%);
-  cursor: pointer;
-}
-
-.app-rail__search .app-rail__search-clear:hover {
-  background: var(--rail-clear-hover);
-}
-
-.app-rail__search .app-rail__search-clear:focus-visible {
-  outline: var(--focus-width) solid var(--rail-focus);
-  outline-offset: 1px;
-}
-
-.app-rail__names {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-/* "No match": in the names' place, in their indent. Empty, it takes no room but stays
-   on the page, so its words are announced when they appear. */
-.app-rail__empty {
-  margin: 0;
-  padding: 0 var(--space-2);
-  font-size: var(--text-14);
-  color: var(--rail-ink-muted);
-}
-
-.app-rail__empty:not(:empty) {
-  padding-block: var(--space-2);
-}
-
-/* Collapsed: the words are hidden as .visually-hidden hides them, so the link and the
-   toggle keep them as their names. Expanded: shown on one line, cut with an ellipsis
-   while the column is still widening. */
-.app-rail__label {
-  min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.app-shell:not(.app-shell--rail-expanded) .app-rail__label {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: -1px;
-  clip-path: inset(50%);
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .account__button,
-  .account__language,
-  .account__theme,
-  .account__logout,
-  .app-rail__item,
-  .app-rail__toggle,
-  .app-rail__patient,
-  .app-rail__disclosure {
-    transition:
-      background-color var(--motion-fast),
-      border-color var(--motion-fast),
-      color var(--motion-fast);
-  }
-
-  .app-rail__toggle-icon {
-    transition: transform 200ms ease;
-  }
-
-  /* The rail's column eases open and shut; with reduced motion it snaps. Not while its
-     edge is dragged, where it follows the pointer. */
-  .app-shell--with-rail:not(.app-shell--rail-resizing) {
-    transition: grid-template-columns var(--motion-medium) ease-out;
-  }
-
-  .app-rail__resizer::after {
-    transition: opacity var(--motion-fast) ease-out;
-  }
-
-  .app-rail__disclosure svg {
-    transition: transform var(--motion-fast) ease-out;
-  }
-
-  /* A rail tip waits a moment, as every Tip does (components.css). */
-  .app-rail__item:hover > .tip,
-  .app-rail__item:focus-visible > .tip {
-    transition:
-      opacity var(--motion-fast) ease-out 400ms,
-      visibility 0s linear 400ms;
-  }
-}
-
-/* The page: a calm, faintly teal near-white with one wide, soft wash in the top right
-   (--page-backdrop), and nothing else, so dense tables stay easy to read. */
-main {
-  min-width: 0;
-  padding: var(--space-6);
-  background: var(--page-backdrop);
-}
-
-main:focus {
-  outline: none; /* focused only by the skip link, never by the user */
-}
-
-/* Under 768 px the rail is a row at the top of the window: the brand's mark, then the
-   links as tiles with icon and words, whatever the stored width (there is room for the
-   words and no column to widen, so no toggle, no tips and no patient list). It scrolls
-   away; the light bar with the user's controls follows it and stays stuck to the top,
-   as on a wide screen, so sticky table headers keep their offset. */
-@media (max-width: 47.9375rem) {
-  .app-shell--with-rail,
-  .app-shell--rail-expanded {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto var(--topbar-height) minmax(0, 1fr);
-  }
-
-  .app-shell--with-rail > .app-header,
-  .app-shell--with-rail > main {
-    grid-column: 1;
-  }
-
-  .app-shell--with-rail > .app-header {
-    grid-row: 2;
-    padding: 0 var(--space-3);
-  }
-
-  .app-shell--with-rail > main {
-    grid-row: 3;
-  }
-
-  /* The row casts its shadow down onto the bar. */
-  .app-rail::after {
-    top: 100%;
-    right: 0;
-    bottom: auto;
-    left: 0;
-    width: auto;
-    height: var(--chrome-shadow-size);
-    background: linear-gradient(to bottom, var(--rail-edge) 0 1px, var(--rail-shadow) 1px, transparent);
-  }
-
-  .app-rail {
-    grid-row: 1;
-    position: relative;
-    flex-direction: row;
-    align-items: center;
-    height: auto;
-    padding: var(--space-2);
-  }
-
-  .app-shell:not(.app-shell--rail-expanded) .app-rail__top,
-  .app-shell .app-rail__top {
-    flex-direction: row;
-    min-height: 0;
-    margin: 0;
-    padding: 0;
-  }
-
-  .app-rail__brand {
-    min-height: var(--rail-item-height);
-    padding: 0 var(--space-2);
-  }
-
-  .app-shell .app-rail__brand .app-brand__word {
-    display: none;
-  }
-
-  .app-rail__nav {
-    flex-direction: row;
-  }
-
-  .app-rail__item {
-    padding: 0 var(--space-4) 0 var(--space-3);
-    gap: var(--space-2);
-  }
-
-  /* The bar sits under the tile instead, in the row's own padding. */
-  .app-rail__item[aria-current='page']::before {
-    top: auto;
-    right: var(--space-3);
-    bottom: calc(-1 * var(--space-2));
-    left: var(--space-3);
-    width: auto;
-    height: 3px;
-    border-radius: var(--radius-pill) var(--radius-pill) 0 0;
-  }
-
-  .app-shell .app-rail__label {
-    position: static;
-    width: auto;
-    height: auto;
-    margin: 0;
-    clip-path: none;
-  }
-
-  .app-rail .tip,
-  .app-rail__toggle,
-  .app-rail__resizer,
-  .app-rail__disclosure,
-  .app-rail__patients {
-    display: none;
-  }
-
-  .app-rail__group {
-    flex-direction: row;
-  }
-
-  .app-rail__row > .app-rail__item {
-    padding-right: var(--space-4);
-  }
-
-  /* The account button shrinks to its icon and chevron; its name still says who. */
-  .account__button-name {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    clip-path: inset(50%);
-  }
-
-  .account__button {
-    padding: 0 var(--space-2);
-  }
-}
-
-/* Paper gets the page only. SummaryPage.css hides the skip link and the top bar. */
-@media print {
-  .app-shell,
-  .app-shell--with-rail {
-    display: block;
-    min-height: 0;
-    background: none;
-  }
-
-  .app-rail {
-    display: none;
-  }
-
-  main {
-    background: none;
-  }
-}
-
-/* 12-column grid for a screen's regions: .grid-12 on the parent, .col-N on each child
-   (N columns wide). 24 px gutters; everything stacks to one column under 768 px, in DOM
-   order, so put the task first. A child with no .col-N spans all 12. A .col-N child
-   needs min-width 0 so wide tables scroll inside it instead of widening the page. */
+/* 12-column grid for a screen's regions. Everything stacks under 768 px, in DOM order. */
 .grid-12 {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
-  gap: var(--space-6);
+  gap: var(--space-5);
   align-items: start;
 }
 
@@ -1347,413 +192,1143 @@ main:focus {
 .grid-12 > .col-12 { grid-column: span 12; }
 
 @media (max-width: 47.9375rem) {
-  .grid-12 {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .grid-12 > *,
   .grid-12 > [class*='col-'] {
-    grid-column: 1 / -1;
+    grid-column: span 12;
   }
 }
 
-/* The sign-in screen (mock-up 1, decision ymarwaha/029, which restyles sbhargava24/025):
-   a soft navy-to-teal backdrop fills the whole window, cancelling <main>'s padding and
-   running under the clear top bar (.app-shell--sign-in), and a white card with 36 px
-   corners sits in the middle of it, both ways. Two soft teal glows, one up and left of
-   the card and one down and right, give the backdrop depth; they are static, and kept
-   off the top bar's corner, where the brand sits. Equal padding above and below, each
-   the bar's height and a little more, centres the card in the window while keeping it
-   clear of the bar. The min-height is exactly the window (border-box), so a desktop
-   window shows no scrollbar; a short window or a phone grows the backdrop and scrolls. */
-.sign-in {
+/* ---- The shell ------------------------------------------------------------------ */
+
+.app-shell {
   display: grid;
-  place-items: center;
-  margin: calc(-1 * var(--space-6));
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: var(--topbar-height) minmax(0, 1fr);
   min-height: 100vh;
-  min-height: 100dvh;
-  padding: calc(var(--topbar-height) + var(--space-4)) var(--space-4);
-  background:
-    radial-gradient(
-      circle at 18% 58%,
-      color-mix(in srgb, var(--color-brand-loop) 26%, transparent) 0,
-      transparent 28rem
-    ),
-    radial-gradient(
-      circle at 86% 82%,
-      color-mix(in srgb, var(--color-sign-in-mid) 30%, transparent) 0,
-      transparent 32rem
-    ),
-    linear-gradient(
-      135deg,
-      var(--color-sign-in-deep) 0%,
-      var(--color-sign-in-mid) 45%,
-      var(--color-sign-in-light) 100%
-    );
 }
 
-.sign-in__panel {
-  width: min(clamp(25rem, 28vw, 30rem), 100%);
+.app-shell--with-rail {
+  --rail-current: var(--rail-width);
+
+  grid-template-columns: var(--rail-current) minmax(0, 1fr);
 }
 
-.sign-in .card {
-  margin: 0;
-  padding: var(--space-10) var(--space-8);
-  border: 0;
-  border-radius: var(--radius-xl);
-  box-shadow: var(--shadow-card-float);
+.app-shell--rail-expanded {
+  --rail-current: var(--rail-width-expanded);
 }
 
-/* The mark, then "Welcome back" with "Sign in to CareLoop" under it, centred. */
-.sign-in__mark {
-  display: block;
-  width: var(--space-12); /* 48 px */
-  height: var(--space-12);
-  margin: 0 auto var(--space-5);
-  /* On white the near-white end of the ring and the white beat would vanish: the ring
-     runs from the backdrop's teal to the brand teal, and the beat takes brand-beat, the
-     chrome's navy, which turns white on the dark card in dark mode. */
-  --brand-mark-from: var(--color-sign-in-mid);
-  --brand-mark-to: var(--color-brand-loop);
-  --brand-mark-dot: var(--color-brand-loop);
-  --brand-mark-beat: var(--color-brand-beat);
-}
-
-.sign-in .page-heading {
-  margin-bottom: var(--space-10);
-  text-align: center;
-}
-
-.sign-in .page-heading h1 {
-  font-size: var(--text-32);
-  letter-spacing: -0.015em;
-}
-
-.sign-in .page-heading__subtitle {
-  margin-top: var(--space-2);
-  font-size: var(--text-18);
-}
-
-.sign-in .field {
-  margin-bottom: var(--space-8);
-}
-
-/* The icon and the input share one underline (3:1 on white). */
-.sign-in__control {
-  display: flex;
-  align-items: center;
-  gap: var(--space-4);
-  border-bottom: 1px solid var(--color-border-control);
-}
-
-/* Focus is the underline itself: it turns the brand teal and thickens to 2 px (the inset shadow
-   adds the second pixel without moving the layout), and the icon turns teal (the brand's, not the app accent; decision ymarwaha/037). That is
-   the keyboard indicator here, so the global ring is switched off for these inputs
-   only; every other input in the app keeps it. */
-.sign-in__control:focus-within {
-  border-bottom-color: var(--color-brand-loop-ink);
-  box-shadow: inset 0 -1px 0 var(--color-brand-loop-ink);
-}
-
-.sign-in__control input:focus,
-.sign-in__control input:focus-visible {
-  outline: none;
-  box-shadow: none;
-}
-
-.sign-in__icon {
-  flex: none;
-  color: var(--color-ink-muted);
-}
-
-.sign-in__control:focus-within .sign-in__icon {
-  color: var(--color-brand-loop-ink);
-}
-
-.sign-in .field .sign-in__control input {
-  flex: 1;
-  min-width: 0;
-  min-height: calc(var(--space-12) + var(--space-2)); /* 56 px */
-  padding: var(--space-2) 0;
-  font-size: var(--text-18);
-  background: transparent;
-  border: 0;
-  border-radius: 0;
-  /* The shared `.field [aria-invalid='true']` rule (components.css) marks a bad field
-     with an amber inset ring. Here the underline and icon already turn red, so the
-     ring would draw a stray box round the text: this more specific rule turns it off. */
-  box-shadow: none;
-}
-
-.sign-in .field input::placeholder {
-  color: var(--color-ink-muted);
-  opacity: 1;
-}
-
-/* Wide and round, inside the card: the shared primary Button (near-black pill, a step
-   lighter under the pointer; decision ymarwaha/037), made 56 px tall and full
-   width here. The card's bottom padding (40 px, 32 px under 640 px) keeps it clear of
-   the edge. On white, the global near-black focus ring shows on its own. Disabled ("Signing
-   in…", "Signed in") keeps the shared neutral grey and no hover. */
-.sign-in__submit.button {
-  display: flex;
-  justify-content: center;
-  width: 100%;
-  min-height: calc(var(--space-12) + var(--space-2)); /* 56 px */
-  margin: var(--space-12) 0 0;
-  font-size: var(--text-18);
-  font-weight: var(--weight-semibold);
-  letter-spacing: 0.04em;
-  box-shadow: var(--shadow-float);
-}
-
-.sign-in__submit.button:disabled {
-  box-shadow: var(--shadow-float);
-}
-
-.sign-in__submit.button:not(:disabled):active {
-  box-shadow: none;
-}
-
-/* The two endings of a sign-in, decision ymarwaha/029. Both are answers to the click,
-   so they move (unless the user asked for less motion); nothing else on the card does.
-
-   Accepted: a green underline sweeps left to right over each field's grey one, then a
-   tick draws itself in at the field's end as a stroke and settles with a small scale.
-   The password's follows the email's 200 ms later, so the two read as one sequence of
-   checks; the last settles at about 1 s, inside SUCCESS_PAUSE_MS (1300 ms). The sweep
-   is a pseudo-element over the border, so the layout never moves. */
-.sign-in__control {
-  position: relative;
-}
-
-.sign-in__control::after {
-  position: absolute;
-  right: 0;
-  bottom: -1px;
-  left: 0;
-  height: 2px;
-  content: "";
-  background: var(--color-sign-in-success);
-  transform: scaleX(0);
-  transform-origin: left center;
-  pointer-events: none;
-}
-
-.sign-in__control--done::after {
-  transform: scaleX(1);
-}
-
-.sign-in__control--done .sign-in__icon,
-.sign-in__control--done:focus-within .sign-in__icon,
-.sign-in__tick {
-  flex: none;
-  color: var(--color-sign-in-success);
-}
-
-/* pathLength="1" on the path, so the dash pattern is one whole tick long. */
-.sign-in__tick path {
-  stroke-dasharray: 1;
-  stroke-dashoffset: 0;
-}
-
-/* Refused, or any other error: both underlines and icons turn red, with an alert mark
-   at each field's end where the tick would be, and one red line under the password.
-   The thicker red underline also stands in for the teal focus line on the focused
-   (password) field, so the error is never hidden by focus. */
-.sign-in__control--error,
-.sign-in__control--error:focus-within {
-  border-bottom-color: var(--color-sign-in-error);
-  box-shadow: inset 0 -1px 0 var(--color-sign-in-error);
-}
-
-.sign-in__control--error .sign-in__icon,
-.sign-in__control--error:focus-within .sign-in__icon,
-.sign-in__error-mark {
-  flex: none;
-  color: var(--color-sign-in-error);
-}
-
-/* Pulled up toward the password's underline (32 - 20 = 12 px under it), with the
-   button a little closer than usual, so the card grows by only the line itself. */
-.sign-in__message {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-2);
-  margin: calc(-1 * var(--space-5)) 0 0;
-  font-size: var(--text-16);
-  font-weight: var(--weight-medium);
-  line-height: 1.4;
-  color: var(--color-sign-in-error);
-}
-
-.sign-in__message-icon {
-  flex: none;
-  margin-top: 0.1em;
-}
-
-.sign-in__message + .sign-in__submit.button {
-  margin-top: var(--space-8);
+.app-shell--with-rail > .app-header,
+.app-shell--with-rail > main {
+  grid-column: 2;
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .sign-in__control,
-  .sign-in__icon {
-    transition:
-      color var(--motion-fast) ease-out,
-      border-color var(--motion-fast) ease-out,
-      box-shadow var(--motion-fast) ease-out;
-  }
-
-  /* Accepted: sweep (0 to 450 ms), tick drawn (150 to 600 ms), settle (to 820 ms);
-     the password field runs the same 200 ms later. The icon sits where the sweep
-     starts, so it turns green with it. */
-  .sign-in__control--done::after {
-    animation: sign-in-sweep var(--motion-draw) cubic-bezier(0.22, 1, 0.36, 1) both;
-  }
-
-  .sign-in__control--done .sign-in__tick {
-    animation: sign-in-settle 220ms ease-out calc(var(--sign-in-step) + 600ms) both;
-  }
-
-  .sign-in__control--done .sign-in__tick path {
-    animation: sign-in-draw var(--motion-draw) cubic-bezier(0.33, 1, 0.68, 1)
-      calc(var(--sign-in-step) + 150ms) both;
-  }
-
-  .sign-in__control--done {
-    --sign-in-step: 0ms;
-  }
-
-  .sign-in .field + .field .sign-in__control--done {
-    --sign-in-step: 200ms;
-  }
-
-  .sign-in .field + .field .sign-in__control--done::after {
-    animation-delay: 200ms;
-  }
-
-  /* Refused: one short, damped shake of the whole card, the alert marks pop in, and
-     the message fades and slides down into place. */
-  .sign-in__panel--shake {
-    animation: sign-in-shake 400ms cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
-  }
-
-  .sign-in__error-mark {
-    animation: sign-in-pop var(--motion-medium) cubic-bezier(0.34, 1.56, 0.64, 1) both;
-  }
-
-  .sign-in__message {
-    animation: sign-in-message 280ms ease-out both;
+  .app-shell--with-rail:not(.app-shell--rail-resizing) {
+    transition: grid-template-columns var(--motion-medium) var(--ease-out);
   }
 }
 
-@keyframes sign-in-sweep {
-  from {
-    transform: scaleX(0);
-  }
-  to {
-    transform: scaleX(1);
-  }
+.skip-link {
+  position: absolute;
+  left: var(--space-4);
+  top: calc(-1 * var(--space-12));
+  z-index: 50;
+  padding: var(--space-2) var(--space-4);
+  font-weight: var(--weight-medium);
+  background: var(--color-surface);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-float);
 }
 
-@keyframes sign-in-draw {
-  from {
-    stroke-dashoffset: 1;
-    opacity: 0;
-  }
-  10% {
-    opacity: 1;
-  }
-  to {
-    stroke-dashoffset: 0;
-    opacity: 1;
-  }
+.skip-link:focus {
+  top: var(--space-2);
 }
 
-@keyframes sign-in-settle {
-  0%,
-  100% {
-    transform: scale(1);
-  }
-  45% {
-    transform: scale(1.14);
-  }
+main {
+  grid-row: 2;
+  min-width: 0;
+  padding: var(--space-6) var(--space-8) var(--space-12);
 }
 
-@keyframes sign-in-shake {
-  0%,
-  100% {
-    transform: translateX(0);
-  }
-  15% {
-    transform: translateX(-6px);
-  }
-  35% {
-    transform: translateX(5px);
-  }
-  55% {
-    transform: translateX(-3px);
-  }
-  75% {
-    transform: translateX(2px);
-  }
+main:focus {
+  outline: none;
 }
 
-@keyframes sign-in-pop {
-  from {
-    opacity: 0;
-    transform: scale(0.5);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
-}
-
-@keyframes sign-in-message {
-  from {
-    opacity: 0;
-    transform: translateY(-4px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@media (max-width: 39.9375rem) {
-  .sign-in {
-    padding-bottom: var(--space-8);
-  }
-
-  .sign-in .page-heading {
-    margin-bottom: var(--space-8);
-  }
-
-  .sign-in__submit.button {
-    margin-top: var(--space-10);
-  }
-
-  .sign-in .card {
-    padding: var(--space-8) var(--space-5);
-    border-radius: calc(var(--radius-xl) - var(--space-2));
-  }
-}
-
-/* Buttons side by side, such as Add user and Cancel. */
-.button-row {
+/* The top bar: a quiet strip on the page, with the account at its end. */
+.app-header {
+  grid-column: 1 / -1;
+  grid-row: 1;
+  position: sticky;
+  top: 0;
+  z-index: 20;
   display: flex;
-  gap: var(--space-2);
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-4);
+  height: var(--topbar-height);
+  padding: 0 var(--space-6);
+  background: color-mix(in srgb, var(--color-page) 85%, transparent);
+  backdrop-filter: saturate(1.4) blur(10px);
+  border-bottom: 1px solid var(--color-border);
 }
 
-/* A list without bullets, one entry per line, such as a conflict's reasons. */
-.plain-list {
+.app-header__brand {
+  margin-right: auto;
+}
+
+.app-header__user {
+  display: flex;
+  align-items: center;
+}
+
+/* The brand: the mark and the wordmark. */
+.app-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-ink);
+  text-decoration: none;
+  border-radius: var(--radius-md);
+}
+
+.app-brand:hover {
+  text-decoration: none;
+  color: inherit;
+}
+
+.app-brand__mark {
+  width: 28px;
+  height: 28px;
+  flex: none;
+}
+
+.app-brand__word {
+  font-size: var(--text-16);
+  font-weight: var(--weight-semibold);
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+
+.app-brand__word-loop {
+  color: var(--color-brand-loop-ink);
+}
+
+/* ---- The sidebar ------------------------------------------------------------------ */
+
+.app-rail {
+  grid-column: 1;
+  grid-row: 1 / -1;
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  min-width: 0;
+  color: var(--color-on-chrome);
+  background:
+    radial-gradient(120% 60% at 0% 0%, color-mix(in srgb, var(--color-accent) 16%, transparent), transparent 60%),
+    linear-gradient(180deg, var(--color-chrome) 0%, var(--color-chrome-tide) 100%);
+  border-right: 1px solid var(--color-chrome-line);
+}
+
+.app-rail :focus-visible {
+  outline-color: var(--color-focus-on-chrome);
+}
+
+.app-rail__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  height: var(--topbar-height);
+  padding: 0 var(--space-3) 0 var(--space-4);
+  border-bottom: 1px solid var(--color-chrome-line);
+}
+
+.app-rail .app-brand {
+  color: var(--color-on-chrome);
+  min-width: 0;
+}
+
+.app-rail .app-brand__word-loop {
+  color: var(--color-brand-loop);
+}
+
+.app-rail__toggle {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  color: var(--color-on-chrome-muted);
+  background: none;
+  border: 0;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+
+.app-rail__toggle:hover {
+  color: var(--color-on-chrome);
+  background: var(--color-chrome-raised);
+}
+
+.app-rail__toggle-icon {
+  transform: rotate(180deg);
+}
+
+.app-shell--rail-expanded .app-rail__toggle-icon {
+  transform: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .app-rail__toggle-icon {
+    transition: transform var(--motion-medium) var(--ease-out);
+  }
+}
+
+.app-rail__nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-height: 0;
+  padding: var(--space-3) var(--space-2);
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-chrome-line) transparent;
+}
+
+.app-rail__item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  height: var(--rail-item-height);
+  padding: 0 var(--space-3);
+  font-size: var(--text-14);
+  font-weight: var(--weight-medium);
+  color: var(--color-on-chrome-muted);
+  text-decoration: none;
+  border-radius: var(--radius-md);
+  flex: none;
+  min-width: 0;
+}
+
+.app-rail__row > .app-rail__item {
+  flex: 1;
+}
+
+.app-rail__item svg {
+  flex: none;
+}
+
+.app-rail__item:hover {
+  color: var(--color-on-chrome);
+  background: color-mix(in srgb, var(--color-chrome-raised) 70%, transparent);
+  text-decoration: none;
+}
+
+.app-rail__item[aria-current='page'],
+.app-rail__item.active {
+  color: var(--color-on-chrome);
+  background: var(--color-chrome-raised);
+}
+
+.app-rail__item[aria-current='page']::before,
+.app-rail__item.active::before {
+  content: '';
+  position: absolute;
+  left: calc(-1 * var(--space-2));
+  top: 8px;
+  bottom: 8px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--color-brand-loop);
+}
+
+.app-rail__label {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Collapsed: icons only, words hidden but still the link's name; the brand is the mark. */
+.app-shell--with-rail:not(.app-shell--rail-expanded) .app-rail__label,
+.app-shell--with-rail:not(.app-shell--rail-expanded) .app-rail .app-brand__word {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
+.app-shell--with-rail:not(.app-shell--rail-expanded) .app-rail__top {
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--space-2);
+  height: auto;
+  padding: var(--space-3) 0;
+}
+
+.app-shell--with-rail:not(.app-shell--rail-expanded) .app-rail__item {
+  justify-content: center;
+  padding: 0;
+}
+
+/* The tips name an icon only while the words are hidden. */
+.app-shell--rail-expanded .app-rail__item > .tip {
+  display: none;
+}
+
+/* Patients, with the assigned patients under it in the wide sidebar. */
+.app-rail__group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.app-rail__row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.app-rail__disclosure {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  color: var(--color-on-chrome-muted);
+  background: none;
+  border: 0;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+
+.app-rail__disclosure:hover {
+  color: var(--color-on-chrome);
+  background: var(--color-chrome-raised);
+}
+
+.app-rail__disclosure[aria-expanded='false'] svg {
+  transform: rotate(-90deg);
+}
+
+.app-rail__patients {
+  padding: var(--space-1) 0 var(--space-2) var(--space-2);
+}
+
+.app-rail__search {
+  position: relative;
+  margin: var(--space-1) 0 var(--space-2);
+}
+
+.app-rail__search input {
+  width: 100%;
+  height: 30px;
+  padding: 0 var(--space-8) 0 30px;
+  font-size: var(--text-13);
+  color: var(--color-on-chrome);
+  background: color-mix(in srgb, var(--color-chrome-raised) 60%, transparent);
+  border: 1px solid var(--color-chrome-line);
+  border-radius: var(--radius-md);
+}
+
+.app-rail__search input::placeholder {
+  color: var(--color-on-chrome-muted);
+}
+
+.app-rail__search input:focus-visible {
+  outline: var(--focus-width) solid var(--color-focus-on-chrome);
+  outline-offset: 0;
+}
+
+.app-rail__search-icon {
+  position: absolute;
+  left: 9px;
+  top: 7px;
+  color: var(--color-on-chrome-muted);
+  pointer-events: none;
+}
+
+.app-rail__search-clear {
+  position: absolute;
+  right: 4px;
+  top: 4px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  color: var(--color-on-chrome-muted);
+  background: none;
+  border: 0;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.app-rail__search-clear:hover {
+  color: var(--color-on-chrome);
+}
+
+.app-rail__empty {
+  margin: var(--space-1) var(--space-2);
+  font-size: var(--text-13);
+  color: var(--color-on-chrome-muted);
+}
+
+.app-rail__empty:empty {
+  display: none;
+}
+
+.app-rail__names {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  border-left: 1px solid var(--color-chrome-line);
+  margin-left: var(--space-3);
+  padding-left: var(--space-2);
+}
+
+.app-rail__patient {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 30px;
+  padding: 0 var(--space-2);
+  font-size: var(--text-13);
+  color: var(--color-on-chrome-muted);
+  text-decoration: none;
+  border-radius: var(--radius-md);
+}
+
+.app-rail__patient:hover {
+  color: var(--color-on-chrome);
+  background: color-mix(in srgb, var(--color-chrome-raised) 70%, transparent);
+  text-decoration: none;
+}
+
+.app-rail__patient[aria-current='page'],
+.app-rail__patient.active {
+  color: var(--color-on-chrome);
+  background: var(--color-chrome-raised);
+}
+
+.app-rail__patient-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.app-rail__count {
+  flex: none;
+  min-width: 20px;
+  height: 18px;
+  padding: 0 6px;
+  font-size: var(--text-12);
+  font-weight: var(--weight-semibold);
+  line-height: 18px;
+  text-align: center;
+  color: var(--color-on-chrome);
+  background: var(--color-chrome-line);
+  border-radius: var(--radius-pill);
+}
+
+.app-rail__patient > .tip {
+  display: none;
+}
+
+/* The drag handle on the wide sidebar's edge. */
+.app-rail__resizer {
+  position: absolute;
+  top: 0;
+  right: -3px;
+  bottom: 0;
+  width: 6px;
+  cursor: col-resize;
+  background: none;
+  border: 0;
+  padding: 0;
+  z-index: 2;
+}
+
+.app-rail__resizer::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 2px;
+  width: 2px;
+  background: transparent;
+  transition: background var(--motion-fast);
+}
+
+.app-rail__resizer:hover::after,
+.app-rail__resizer:focus-visible::after,
+.app-shell--rail-resizing .app-rail__resizer::after {
+  background: var(--color-accent);
+}
+
+.app-shell--rail-resizing {
+  cursor: col-resize;
+  user-select: none;
+}
+
+/* Phones: the sidebar becomes a navy bar across the top. */
+@media (max-width: 47.9375rem) {
+  .app-shell--with-rail,
+  .app-shell--rail-expanded {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto var(--topbar-height) minmax(0, 1fr);
+  }
+
+  .app-shell--with-rail > .app-header,
+  .app-shell--with-rail > main {
+    grid-column: 1;
+  }
+
+  .app-shell--with-rail > .app-header {
+    grid-row: 2;
+    top: 0;
+  }
+
+  .app-shell--with-rail > main {
+    grid-row: 3;
+  }
+
+  .app-rail {
+    grid-row: 1;
+    position: static;
+    height: auto;
+    flex-direction: row;
+    align-items: center;
+    border-right: 0;
+  }
+
+  .app-rail__top {
+    border-bottom: 0;
+    height: var(--topbar-height);
+  }
+
+  .app-rail__nav {
+    flex-direction: row;
+    padding: var(--space-2);
+    overflow-x: auto;
+  }
+
+  .app-rail__toggle,
+  .app-rail__disclosure,
+  .app-rail__patients,
+  .app-rail__resizer {
+    display: none;
+  }
+
+  .app-rail__item[aria-current='page']::before {
+    display: none;
+  }
+
+  main {
+    padding: var(--space-4);
+  }
+}
+
+/* ---- The account menu ------------------------------------------------------------ */
+
+.account {
+  position: relative;
+}
+
+.account__button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: var(--control-height-touch);
+  padding: 0 var(--space-2) 0 var(--space-1);
+  font-size: var(--text-14);
+  font-weight: var(--weight-medium);
+  color: var(--color-ink);
+  background: none;
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+}
+
+.account__button:hover,
+.account__button[aria-expanded='true'] {
+  background: var(--color-surface);
+  border-color: var(--color-border-strong);
+}
+
+.account__button-avatar {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  font-size: var(--text-12);
+  font-weight: var(--weight-semibold);
+  color: #ffffff;
+  background: linear-gradient(135deg, #1f5bd6, #2bb8b0);
+  border-radius: var(--radius-pill);
+}
+
+.account__chevron {
+  color: var(--color-ink-subtle);
+}
+
+.account__panel {
+  position: absolute;
+  right: 0;
+  top: calc(100% + var(--space-2));
+  z-index: 40;
+  width: 18rem;
+  padding: var(--space-2);
+  background: var(--color-surface);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-overlay);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .account__panel {
+    animation: pop-in var(--motion-medium) var(--ease-out);
+  }
+}
+
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+}
+
+.account__who {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3);
+}
+
+.account__avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  font-size: var(--text-14);
+  font-weight: var(--weight-semibold);
+  color: #ffffff;
+  background: linear-gradient(135deg, #1f5bd6, #2bb8b0);
+  border-radius: var(--radius-pill);
+}
+
+.account__identity {
+  min-width: 0;
+}
+
+.account__identity p {
   margin: 0;
+}
+
+.account__name {
+  font-weight: var(--weight-semibold);
+}
+
+.account__role,
+.account__email {
+  font-size: var(--text-13);
+  color: var(--color-ink-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.account__section {
+  padding: var(--space-2) var(--space-3);
+  border-top: 1px solid var(--color-border);
+}
+
+.account__section-label {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-12);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  color: var(--color-ink-subtle);
+}
+
+.account__options {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.account__language {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  padding: var(--space-2);
+  text-align: left;
+  background: none;
+  border: 0;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+
+.account__language:hover {
+  background: var(--color-row-hover);
+}
+
+.account__badge {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 22px;
+  font-size: var(--text-12);
+  font-weight: var(--weight-semibold);
+  color: var(--color-ink-muted);
+  background: var(--color-neutral-bg);
+  border-radius: var(--radius-sm);
+}
+
+.account__language-words {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  line-height: var(--leading-tight);
+}
+
+.account__hint {
+  font-size: var(--text-12);
+  color: var(--color-ink-subtle);
+}
+
+.account__check {
+  visibility: hidden;
+  color: var(--color-accent);
+}
+
+[aria-checked='true'] > .account__check {
+  visibility: visible;
+}
+
+.account__segmented {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 2px;
+  padding: 2px;
+  background: var(--color-neutral-bg);
+  border-radius: var(--radius-md);
+}
+
+.account__theme {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  height: 28px;
+  font-size: var(--text-13);
+  font-weight: var(--weight-medium);
+  color: var(--color-ink-muted);
+  background: none;
+  border: 0;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.account__theme[aria-checked='true'] {
+  color: var(--color-ink);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-button), 0 0 0 1px var(--color-border);
+}
+
+.account__rule {
+  margin: var(--space-1) 0;
+}
+
+.account__logout {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  font-weight: var(--weight-medium);
+  text-align: left;
+  color: var(--color-ink);
+  background: none;
+  border: 0;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+
+.account__logout:hover {
+  background: var(--color-row-hover);
+}
+
+/* ---- Sign in ---------------------------------------------------------------------- */
+
+/* Signed out, the top bar floats over the sign-in screen, holding the brand on navy. */
+.app-shell--sign-in {
+  grid-template-rows: minmax(0, 1fr);
+}
+
+.app-shell--sign-in > .app-header {
+  position: absolute;
+  inset: 0 auto auto 0;
+  justify-content: flex-start;
+  background: none;
+  backdrop-filter: none;
+  border: 0;
+  padding: 0 var(--space-8);
+  height: 5rem;
+}
+
+.app-shell--sign-in .app-header__brand {
+  color: #ffffff;
+}
+
+.app-shell--sign-in .app-header__brand .app-brand__word-loop {
+  color: var(--color-brand-loop);
+}
+
+.app-shell--sign-in > main {
+  grid-row: 1;
+  padding: 0;
+}
+
+.sign-in {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(26rem, 1fr);
+  min-height: 100vh;
+  background: var(--color-surface);
+}
+
+.sign-in__art {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: var(--space-12) var(--space-12) var(--space-10);
+  color: #ffffff;
+  background: var(--color-sign-in-deep);
+  isolation: isolate;
+}
+
+.sign-in__art-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+}
+
+.sign-in__pitch {
+  max-width: 30rem;
+}
+
+.sign-in__pitch-title {
+  margin: 0 0 var(--space-3);
+  font-size: 2.25rem;
+  font-weight: var(--weight-semibold);
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+  color: #ffffff;
+}
+
+.sign-in__pitch-text {
+  margin: 0;
+  font-size: var(--text-16);
+  color: #c3cee2;
+  max-width: 26rem;
+}
+
+.sign-in__points {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: var(--space-6) 0 0;
   padding: 0;
   list-style: none;
 }
 
-.plain-list > li + li {
+.sign-in__points li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 6px var(--space-3);
+  font-size: var(--text-13);
+  font-weight: var(--weight-medium);
+  color: #dfe7f5;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: var(--radius-pill);
+  backdrop-filter: blur(6px);
+}
+
+.sign-in__points svg {
+  color: var(--color-brand-loop);
+}
+
+.sign-in__panel {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-12) var(--space-8);
+}
+
+.sign-in__panel > .card {
+  width: 100%;
+  max-width: 24rem;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  border: 0;
+}
+
+.sign-in__mark {
+  width: 44px;
+  height: 44px;
+  margin-bottom: var(--space-6);
+}
+
+.sign-in .page-heading {
+  margin-bottom: var(--space-8);
+}
+
+.sign-in .page-heading h1 {
+  font-size: 1.75rem;
+  letter-spacing: -0.025em;
+}
+
+.sign-in .page-heading__subtitle {
+  margin-top: var(--space-1);
+  font-size: var(--text-16);
+  color: var(--color-ink-muted);
+}
+
+.sign-in form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.sign-in .field {
+  margin: 0;
+}
+
+.sign-in__control {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  height: 3rem;
+  padding: 0 var(--space-4);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-button);
+  transition: border-color var(--motion-fast), box-shadow var(--motion-fast);
+}
+
+.sign-in__control:hover {
+  border-color: var(--color-border-control);
+}
+
+.sign-in__control:focus-within {
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-accent) 16%, transparent);
+}
+
+.sign-in__control input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  font-size: var(--text-16);
+  background: none;
+  border: 0;
+  outline: none;
+}
+
+.sign-in__control input::placeholder {
+  color: var(--color-ink-subtle);
+}
+
+.sign-in__icon {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--color-ink-subtle);
+}
+
+.sign-in__control--error {
+  border-color: var(--color-sign-in-error);
+}
+
+.sign-in__control--done {
+  border-color: var(--color-sign-in-success);
+}
+
+.sign-in__error-mark {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--color-sign-in-error);
+}
+
+.sign-in__tick {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  color: var(--color-sign-in-success);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sign-in__tick path {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    animation: draw var(--motion-draw) var(--ease-out) forwards;
+  }
+
+  .sign-in .field + .field .sign-in__tick path {
+    animation-delay: 200ms;
+  }
+
+  .sign-in__panel--shake {
+    animation: shake 360ms var(--ease-out);
+  }
+
+  .sign-in__art-trace {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    animation: draw 2.4s var(--ease-out) 200ms forwards;
+  }
+
+  .sign-in__art-link {
+    animation: march 1.6s linear infinite;
+  }
+}
+
+@keyframes march {
+  to {
+    stroke-dashoffset: -22;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sign-in__panel > .card {
+    animation: rise 480ms var(--ease-out);
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@keyframes draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes shake {
+  20%,
+  60% {
+    transform: translateX(-6px);
+  }
+
+  40%,
+  80% {
+    transform: translateX(6px);
+  }
+}
+
+.sign-in__message {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-3);
+  font-size: var(--text-14);
+  color: var(--color-sign-in-error);
+  background: var(--color-risk-bg);
+  border-radius: var(--radius-md);
+}
+
+.sign-in__message-icon {
+  flex: none;
+  margin-top: 1px;
+}
+
+.sign-in__submit.button {
+  height: 3rem;
   margin-top: var(--space-2);
+  font-size: var(--text-16);
+  border-radius: var(--radius-lg);
+}
+
+.sign-in__footer {
+  margin: var(--space-8) 0 0;
+  font-size: var(--text-13);
+  color: var(--color-ink-subtle);
+}
+
+@media (max-width: 63.9375rem) {
+  .sign-in {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sign-in__art {
+    min-height: 18rem;
+    padding: var(--space-12) var(--space-6) var(--space-6);
+  }
+
+  .sign-in__pitch-title {
+    font-size: var(--text-24);
+  }
+
+  .sign-in__points {
+    display: none;
+  }
+}
+
+/* Forced colours: give the borders back their system colours. */
+@media (forced-colors: active) {
+  .app-rail {
+    border-right: 1px solid CanvasText;
+  }
+
+  .sign-in__control {
+    border: 1px solid CanvasText;
+  }
+}
+
+/* Paper gets the page only. */
+@media print {
+  .app-shell,
+  .app-shell--with-rail {
+    display: block;
+    min-height: 0;
+    background: none;
+  }
+
+  .app-rail,
+  .app-header,
+  .skip-link {
+    display: none;
+  }
+
+  main {
+    padding: 0;
+  }
 }

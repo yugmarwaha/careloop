@@ -42,6 +42,9 @@ export function PatientHeader({
   const failed = patient?.failed_document_count ?? 0
   return (
     <header className="patient-header">
+      <span className="patient-header__avatar" aria-hidden="true">
+        {patient ? initials(patient.full_name) : ''}
+      </span>
       <PageHeading
         title={patient?.full_name ?? 'Patient'}
         documentTitle={documentTitle}
@@ -106,4 +109,10 @@ function Chip({ icon: Icon, label, children }: { icon: LucideIcon; label: string
       <Tip placement="start" names>{label}</Tip> <span>{children}</span>{' '}
     </span>
   )
+}
+
+/** "Khalilah Sirena Feest" -> "KF": the first and last name's first letters. */
+function initials(name: string): string {
+  const parts = name.trim().split(/\s+/)
+  return ((parts[0]?.[0] ?? '') + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase()
 }

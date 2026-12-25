@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Button } from './Button'
+import { EmptyArt, type EmptyArtKind } from './EmptyArt'
 import { Notice } from './Notice'
 import { useText } from '../preferences/context'
 
@@ -24,6 +25,8 @@ export type StateMessageProps =
       children?: ReactNode
       /** The next step, such as a link or a Button. Leave out when there is none. */
       action?: ReactNode
+      /** A small code-drawn picture above the title. Leave out for an inline empty state. */
+      art?: EmptyArtKind
     }
   | {
       variant: 'error'
@@ -44,7 +47,8 @@ export function StateMessage(props: StateMessageProps) {
   if (props.variant === 'loading') return <Loading label={props.label} rows={props.rows ?? 3} />
   if (props.variant === 'empty') {
     return (
-      <div className="state-message">
+      <div className={props.art ? 'state-message state-message--art' : 'state-message'}>
+        {props.art && <EmptyArt kind={props.art} />}
         <p className="state-message__title">{props.title}</p>
         {props.children && <p className="state-message__text">{props.children}</p>}
         {props.action && <div className="state-message__action">{props.action}</div>}

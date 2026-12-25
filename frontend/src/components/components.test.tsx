@@ -113,7 +113,7 @@ describe('BrandMark', () => {
     const ids = [...marks].map((mark) => {
       expect(mark).toHaveAttribute('aria-hidden', 'true')
       const id = mark.querySelector('linearGradient')?.id ?? ''
-      expect(mark.querySelector('.brand-mark__ring')).toHaveAttribute('stroke', `url(#${id})`)
+      expect(mark.querySelector('.brand-mark__tile')).toHaveAttribute('fill', `url(#${id})`)
       return id
     })
     expect(ids[0]).not.toBe(ids[1])

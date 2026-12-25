@@ -1,9 +1,10 @@
 import { useEffect, useId, useRef, useState, type AnimationEvent, type FormEvent } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router'
-import { CircleAlert, LockKeyhole, Mail } from 'lucide-react'
+import { CircleAlert, FileSearch, GitCompareArrows, LockKeyhole, Mail, ShieldCheck } from 'lucide-react'
 import { ApiError, type Role } from '../api/client'
 import { homeFor, useAuth } from '../auth/context'
 import { BrandMark, Button, Card, Field, PageHeading } from '../components'
+import { SignInArt } from './SignInArt'
 
 /** How long the green ticks show after the server accepts the details, before the page
  * moves on (decision ymarwaha/029). The ticks draw in over about a second (the
@@ -106,6 +107,31 @@ export default function SignInPage() {
 
   return (
     <div className="sign-in">
+      {/* The left half: the idea in one picture and one line. Decorative but for the
+          words, which say what the tool is for. */}
+      <div className="sign-in__art">
+        <SignInArt className="sign-in__art-svg" />
+        <div className="sign-in__pitch">
+          <p className="sign-in__pitch-title">Every fact, traced to its source.</p>
+          <p className="sign-in__pitch-text">
+            Read clinical documents, verify what they say, and resolve conflicts with the evidence one click away.
+          </p>
+          <ul className="sign-in__points" aria-label="What CareLoop does">
+            <li>
+              <FileSearch aria-hidden="true" size={15} />
+              Source-linked facts
+            </li>
+            <li>
+              <GitCompareArrows aria-hidden="true" size={15} />
+              Conflict detection
+            </li>
+            <li>
+              <ShieldCheck aria-hidden="true" size={15} />
+              Clinician sign-off
+            </li>
+          </ul>
+        </div>
+      </div>
       <div
         className={shaking ? 'sign-in__panel sign-in__panel--shake' : 'sign-in__panel'}
         onAnimationEnd={shakeEnded}
@@ -164,6 +190,7 @@ export default function SignInPage() {
               {succeeded ? 'Signed in' : sending ? 'Signing in…' : 'Sign in'}
             </Button>
           </form>
+          <p className="sign-in__footer">Synthetic data only. Accounts are created by your administrator.</p>
         </Card>
       </div>
     </div>

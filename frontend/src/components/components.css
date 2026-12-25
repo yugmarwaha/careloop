@@ -1,39 +1,45 @@
-/* Styles for the shared components. Every value comes from styles/tokens.css; nothing
-   here names a raw colour, font size or weight. */
+/* Shared component styles, built from the tokens in ../styles/tokens.css. Each screen
+   composes these; a screen's own file holds only its layout. */
 
-/* Button: 32 px, 14 px medium text, a pill like the sign-in button (decision
-   ymarwaha/031). One primary per area. */
+/* ---- Button ---------------------------------------------------------------------- */
 .button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
-  min-height: var(--control-height);
-  padding: 0 var(--space-4);
-  font: inherit;
+  height: var(--control-height);
+  padding: 0 var(--space-3);
   font-size: var(--text-14);
   font-weight: var(--weight-medium);
-  line-height: var(--leading-tight);
+  line-height: 1;
   white-space: nowrap;
   color: var(--color-ink);
   background: var(--color-surface);
-  border: 1px solid var(--color-border-control);
-  border-radius: var(--radius-pill);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-button);
   cursor: pointer;
+  transition:
+    background var(--motion-fast),
+    border-color var(--motion-fast),
+    box-shadow var(--motion-fast),
+    transform var(--motion-fast);
 }
 
 .button:hover {
-  background: var(--color-row-hover);
+  background: var(--color-surface-subtle);
+  border-color: var(--color-border-control);
 }
 
-/* The sign-in button's colours, now the app's primary (decision ymarwaha/037): near-black
-   at rest, a step lighter under the pointer, almost black pressed (near-white with dark
-   text in dark mode). A soft shadow lifts it off its card; pressing drops it. */
+.button:active {
+  transform: translateY(0.5px);
+}
+
 .button--primary {
   color: var(--color-on-primary);
   background: var(--color-primary);
   border-color: var(--color-primary);
-  box-shadow: var(--shadow-button);
+  box-shadow: var(--shadow-button), inset 0 1px 0 rgba(255, 255, 255, 0.12);
 }
 
 .button--primary:hover {
@@ -44,167 +50,62 @@
 .button--primary:active {
   background: var(--color-primary-pressed);
   border-color: var(--color-primary-pressed);
-  box-shadow: none;
 }
 
 .button--quiet {
-  border-color: transparent;
+  color: var(--color-ink-muted);
   background: transparent;
+  border-color: transparent;
+  box-shadow: none;
 }
 
 .button--quiet:hover {
-  background: var(--color-surface-subtle);
+  color: var(--color-ink);
+  background: var(--color-row-hover);
+  border-color: transparent;
 }
 
 .button--small {
-  min-height: calc(var(--control-height) - var(--space-1));
-  padding: 0 var(--space-3);
+  height: 1.75rem;
+  padding: 0 var(--space-2);
+  font-size: var(--text-13);
+  gap: var(--space-1);
+}
+
+.button:disabled,
+.button:disabled:hover {
+  color: var(--color-disabled-text);
+  background: var(--color-disabled-bg);
+  border-color: transparent;
+  box-shadow: none;
+  cursor: not-allowed;
+  transform: none;
 }
 
 .button__icon {
   flex: none;
+  width: 16px;
+  height: 16px;
 }
 
-/* Disabled is a neutral pair, not opacity: opacity lowers the contrast of whatever
-   colours sit under it, and nothing tests that. This pair is in tokens.test.ts. */
-.button:disabled {
-  color: var(--color-disabled-text);
-  background: var(--color-disabled-bg);
-  border-color: var(--color-disabled-bg);
-  box-shadow: none;
-  cursor: not-allowed;
+.button--small .button__icon {
+  width: 14px;
+  height: 14px;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .button {
-    transition:
-      background-color var(--motion-fast) ease-out,
-      border-color var(--motion-fast) ease-out,
-      box-shadow var(--motion-fast) ease-out;
-  }
-}
-
-/* Field: a 14 px label over a 36 px control. */
-.field {
-  margin-bottom: var(--space-4);
-}
-
-.field__label {
-  display: block;
-  margin-bottom: var(--space-1);
-  font-size: var(--text-14);
-  font-weight: var(--weight-semibold);
-  line-height: var(--leading-tight);
-}
-
-.field__hint {
-  margin: 0 0 var(--space-1);
-  font-size: var(--text-14);
-  color: var(--color-ink-muted);
-}
-
-.field input,
-.field select,
-.field textarea {
-  width: 100%;
-  min-height: calc(var(--control-height) + var(--space-1));
-  padding: var(--space-1) var(--space-2);
-  font: inherit;
-  color: var(--color-ink);
-  background: var(--color-surface);
-  border: 1px solid var(--color-border-control);
-  border-radius: var(--radius-sm);
-}
-
-.field [aria-invalid='true'] {
-  border-color: var(--color-caution-border);
-  box-shadow: inset 0 0 0 1px var(--color-caution-border);
-}
-
-.field__error {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-  margin: var(--space-1) 0 0;
-  font-size: var(--text-14);
-  font-weight: var(--weight-semibold);
-  color: var(--color-caution-text);
-}
-
-.field__error-icon {
-  flex: none;
-}
-
-/* Notice: a slim strip, icon then words, a 4 px edge in the tone. Red is reserved for
-   patient risk, so errors are amber with a circle icon and warnings amber with a
-   triangle. */
-.notice {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-2);
-  margin-bottom: var(--space-4);
-  padding: var(--space-2) var(--space-3);
-  max-width: none;
-  font-size: var(--text-16);
-  line-height: var(--leading-prose);
-  border: 1px solid;
-  border-left-width: 4px;
-  border-radius: var(--radius-sm);
-}
-
-.notice__icon {
-  flex: none;
-  margin-top: 0.125rem;
-}
-
-.notice__body {
-  min-width: 0;
-  max-width: var(--measure);
-}
-
-.notice__body > :first-child {
-  margin-top: 0;
-}
-
-.notice__body > :last-child {
-  margin-bottom: 0;
-}
-
-.notice--info {
-  color: var(--color-ink);
-  background: var(--color-surface);
-  border-color: var(--color-neutral-border);
-}
-
-.notice--info .notice__icon {
-  color: var(--color-neutral-text);
-}
-
-.notice--warn,
-.notice--error {
-  color: var(--color-caution-text);
-  background: var(--color-caution-bg);
-  border-color: var(--color-caution-border);
-}
-
-/* Card: the sign-in card's family on the page (decision ymarwaha/031). White, 20 px
-   corners, no border, a soft shadow (--shadow-card) that lifts it off the page, and
-   24 px of room inside. Other panels drawn as one surface (the Conflicts and Timeline
-   tables) use the same three tokens.
-   .card--raised  the panel the task is in, lifted a little more
-   .card--quiet   no fill, edge or shadow, only a rule above: supporting material
-   .card__header  a heading row: title on the left, counts or actions on the right */
+/* ---- Card ------------------------------------------------------------------------ */
 .card {
-  margin-bottom: var(--space-5);
-  padding: var(--space-6);
+  min-width: 0;
+  padding: var(--space-5);
   background: var(--color-surface);
-  border: 0;
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-card);
 }
 
-.card > h2 {
-  font-size: var(--text-16);
+.card > h2:first-child,
+.card__header h2 {
+  font-size: var(--text-14);
+  font-weight: var(--weight-semibold);
 }
 
 .card--raised {
@@ -212,67 +113,33 @@
 }
 
 .card--quiet {
-  background: transparent;
-  border: 0 solid var(--color-border);
-  border-top-width: 1px;
-  border-radius: 0;
-  box-shadow: none;
-  padding-inline: 0;
+  background: var(--color-surface-subtle);
+  box-shadow: inset 0 0 0 1px var(--color-border);
 }
 
-@media (max-width: 39.9375rem) {
-  .card {
-    padding: var(--space-4);
-  }
+.card--flush {
+  padding: 0;
+  overflow: clip;
+}
+
+.card--flush > h2 {
+  padding: var(--space-4) var(--space-5) 0;
 }
 
 .card__header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  flex-wrap: wrap;
-  gap: var(--space-2) var(--space-4);
-  margin-bottom: var(--space-3);
-  padding-bottom: var(--space-2);
+  gap: var(--space-3);
+  min-height: 3.25rem;
+  padding: var(--space-3) var(--space-5);
   border-bottom: 1px solid var(--color-border);
 }
 
-.card__header > h2,
-.card__header > h3 {
+.card__header h2 {
   margin: 0;
-  font-size: var(--text-16);
 }
 
-.card--flush {
-  padding: 0;
-}
-
-/* A table that fills a flush card follows its rounded corners: the header band's
-   outer cells round the top, the last row's the bottom. Rounding the cells, not
-   clipping the card, keeps the header free to stick (no overflow on the card). */
-.card--flush > .data-table:first-child thead tr:first-child > :first-child {
-  border-top-left-radius: var(--radius-lg);
-}
-
-.card--flush > .data-table:first-child thead tr:first-child > :last-child {
-  border-top-right-radius: var(--radius-lg);
-}
-
-.card--flush > .data-table:last-child tbody tr:last-child > :first-child {
-  border-bottom-left-radius: var(--radius-lg);
-}
-
-.card--flush > .data-table:last-child tbody tr:last-child > :last-child {
-  border-bottom-right-radius: var(--radius-lg);
-}
-
-/* A wide table scrolls sideways inside its card on a narrow screen only. A scroll box
-   is what a sticky header sticks to, so where the table fits the card must not be one,
-   or the header would never stick.
-   Where the card does scroll, its header sticks to the card, not the page, and the
-   card never scrolls down, so the header stays at the card's top (top: 0). The page's
-   offset (--sticky-top) would push it down that far inside the card, over the first
-   rows (decision sbhargava24/034). */
 @media (max-width: 63.9375rem) {
   .card--flush {
     overflow-x: auto;
@@ -283,102 +150,286 @@
   }
 }
 
-.card--flush > h2 {
-  padding: var(--space-4) var(--space-5) 0;
+/* ---- Page heading ---------------------------------------------------------------- */
+.page-heading {
+  margin-bottom: var(--space-5);
 }
 
-/* Page heading: the 24 px title, with a 14 px breadcrumb above it. */
-.page-heading {
-  margin-bottom: var(--space-4);
+.page-heading h1 {
+  font-size: var(--text-24);
+  letter-spacing: -0.02em;
 }
 
 .page-heading__breadcrumb {
   margin-bottom: var(--space-1);
-  font-size: var(--text-14);
+  font-size: var(--text-13);
   line-height: var(--leading-tight);
+  color: var(--color-ink-subtle);
 }
 
-.page-heading h1 {
-  margin: 0;
-  font-size: var(--text-24);
+.page-heading__breadcrumb a {
+  color: var(--color-ink-muted);
 }
 
 .page-heading__subtitle {
   margin: var(--space-1) 0 0;
-  max-width: var(--measure);
+  font-size: var(--text-14);
+  color: var(--color-ink-muted);
 }
 
-/* Tab navigation (decision ymarwaha/034): 48 px tabs of 16 px words, each with its
-   icon and any count pill. The current one is ink, semibold, with a 3 px accent
-   underline and its icon in the accent; the others are muted ink (AA) that darkens
-   under the pointer on a rounded tint. */
-.tab-nav {
+/* ---- Field ----------------------------------------------------------------------- */
+.field {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
   gap: var(--space-1);
   margin-bottom: var(--space-4);
-  border-bottom: 1px solid var(--color-border);
+}
+
+.field__label {
+  display: flex;
+  gap: var(--space-1);
+  align-items: baseline;
+  font-size: var(--text-13);
+  font-weight: var(--weight-medium);
+  color: var(--color-ink);
+}
+
+.field__label .muted {
+  font-weight: var(--weight-regular);
+  color: var(--color-ink-subtle);
+}
+
+.field__hint {
+  margin: 0;
+  font-size: var(--text-13);
+  color: var(--color-ink-muted);
+}
+
+.field__error {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-1);
+  margin: 0;
+  font-size: var(--text-13);
+  color: var(--color-caution-text);
+}
+
+.field__error-icon {
+  flex: none;
+  margin-top: 1px;
+}
+
+/* Every text control looks the same, whatever screen it is on. */
+.field input:not([type='checkbox'], [type='radio'], [type='file']),
+.field select,
+.field textarea,
+.input {
+  width: 100%;
+  min-height: var(--control-height);
+  padding: 0 var(--space-3);
+  font-size: var(--text-14);
+  color: var(--color-ink);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-button);
+  transition:
+    border-color var(--motion-fast),
+    box-shadow var(--motion-fast);
+}
+
+.field textarea {
+  min-height: 5rem;
+  padding: var(--space-2) var(--space-3);
+  line-height: var(--leading-prose);
+  resize: vertical;
+}
+
+.field input:not([type='checkbox'], [type='radio'], [type='file']):hover,
+.field select:hover,
+.field textarea:hover,
+.input:hover {
+  border-color: var(--color-border-control);
+}
+
+.field input:not([type='checkbox'], [type='radio'], [type='file']):focus-visible,
+.field select:focus-visible,
+.field textarea:focus-visible,
+.input:focus-visible {
+  outline: none;
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 18%, transparent);
+}
+
+.field [aria-invalid='true'] {
+  border-color: var(--color-caution-border);
+}
+
+input[type='checkbox'],
+input[type='radio'] {
+  accent-color: var(--color-accent);
+  width: 16px;
+  height: 16px;
+}
+
+/* ---- Notice ---------------------------------------------------------------------- */
+.notice {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  font-size: var(--text-14);
+  color: var(--color-ink);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+.notice__icon {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+}
+
+.notice__body {
+  flex: 1;
+  min-width: 0;
+}
+
+.notice__body > :last-child {
+  margin-bottom: 0;
+}
+
+.notice__body > p {
+  margin: 0 0 var(--space-2);
+}
+
+.notice--info {
+  background: var(--color-accent-tint);
+  border-color: color-mix(in srgb, var(--color-accent) 22%, transparent);
+}
+
+.notice--info .notice__icon {
+  color: var(--color-accent);
+}
+
+.notice--warn,
+.notice--error {
+  background: var(--color-caution-bg);
+  border-color: color-mix(in srgb, var(--color-caution-border) 35%, transparent);
+}
+
+.notice--warn .notice__icon,
+.notice--error .notice__icon {
+  color: var(--color-caution-text);
+}
+
+/* ---- Tabs ------------------------------------------------------------------------ */
+.tab-nav {
+  display: flex;
+  gap: var(--space-1);
+  overflow-x: auto;
+  scrollbar-width: none;
 }
 
 .tab-nav__tab {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  min-height: calc(var(--tab-height) + var(--space-1));
-  padding: 0 var(--space-4);
-  margin-bottom: -1px;
-  font-size: var(--text-16);
+  height: var(--tab-height);
+  padding: 0 var(--space-3);
+  font-size: var(--text-14);
   font-weight: var(--weight-medium);
+  white-space: nowrap;
   color: var(--color-ink-muted);
   text-decoration: none;
-  border-bottom: 3px solid transparent;
   border-radius: var(--radius-md) var(--radius-md) 0 0;
-}
-
-.tab-nav__icon {
-  flex: none;
 }
 
 .tab-nav__tab:hover {
   color: var(--color-ink);
-  background: var(--color-row-hover);
+  text-decoration: none;
+}
+
+.tab-nav__tab:hover::after {
+  background: var(--color-border-strong);
+}
+
+.tab-nav__tab::after {
+  content: '';
+  position: absolute;
+  left: var(--space-2);
+  right: var(--space-2);
+  bottom: 0;
+  height: 2px;
+  border-radius: 2px 2px 0 0;
+  background: transparent;
 }
 
 .tab-nav__tab[aria-current='page'] {
   color: var(--color-ink);
   font-weight: var(--weight-semibold);
-  border-bottom-color: var(--color-accent);
 }
 
-.tab-nav__tab[aria-current='page'] .tab-nav__icon {
-  color: var(--color-accent);
+.tab-nav__tab[aria-current='page']::after {
+  background: var(--color-accent);
 }
 
 .tab-nav__tab:focus-visible {
   outline-offset: var(--focus-offset-inset);
 }
 
-/* On a phone the five tabs scroll sideways in one row instead of wrapping into three. */
-@media (max-width: 47.9375rem) {
-  .tab-nav {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: thin;
-  }
-
-  .tab-nav__tab {
-    flex: none;
-    padding: 0 var(--space-3);
-  }
+.tab-nav__icon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--color-ink-subtle);
 }
 
-/* Data table: every work queue and list. 40 px rows, a 36 px sticky header band,
-   14 px cells at 1.3, hairline rules, no zebra. Text left, numbers right (.data-table__num).
-   .data-table--interactive  rows that open something: hover tint, and the row shows
-                             focus (tint and a 3 px accent edge) while its link has it.
-   --sticky-top              the height of the bars above the table: the top bar by
-                             default, the top bar and patient banner in the workspace
-                             (PatientWorkspace sets it). */
+.tab-nav__tab[aria-current='page'] .tab-nav__icon {
+  color: var(--color-accent);
+}
+
+/* ---- Count pill ------------------------------------------------------------------ */
+.count-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.25rem;
+  height: 1.25rem;
+  padding: 0 6px;
+  font-size: var(--text-12);
+  font-weight: var(--weight-semibold);
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--color-neutral-text);
+  background: var(--color-neutral-bg);
+  border-radius: var(--radius-pill);
+}
+
+.count-pill--ai {
+  color: var(--color-ai-text);
+  background: var(--color-ai-bg);
+}
+
+.count-pill--caution {
+  color: var(--color-caution-text);
+  background: var(--color-caution-bg);
+}
+
+.count-pill--human {
+  color: var(--color-human-text);
+  background: var(--color-human-bg);
+}
+
+.count-pill--risk {
+  color: var(--color-risk-text);
+  background: var(--color-risk-bg);
+}
+
+/* ---- Data table ------------------------------------------------------------------ */
 .data-table {
   width: 100%;
   border-collapse: separate;
@@ -390,22 +441,24 @@
 .data-table thead th {
   position: sticky;
   top: var(--sticky-top, var(--topbar-height));
-  z-index: 2; /* above the controls lifted over the row link's cover (z-index 1) */
+  z-index: 2;
   height: var(--header-row-height);
-  padding: 0 var(--space-3);
+  padding: 0 var(--space-4);
   vertical-align: middle;
   white-space: nowrap;
-  font-size: var(--text-14);
+  font-size: var(--text-12);
   font-weight: var(--weight-semibold);
-  color: var(--color-ink-muted);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  color: var(--color-ink-subtle);
   background: var(--color-surface-subtle);
-  border-bottom: 1px solid var(--color-border-control);
+  border-bottom: 1px solid var(--color-border);
 }
 
 .data-table tbody th,
 .data-table tbody td {
   height: var(--row-height);
-  padding: var(--space-2) var(--space-3);
+  padding: var(--space-2) var(--space-4);
   vertical-align: middle;
   font-weight: var(--weight-regular);
   border-bottom: 1px solid var(--color-border);
@@ -415,19 +468,26 @@
   border-bottom: 0;
 }
 
-/* A row's heading cell reads as data, not as a header band. */
 .data-table tbody th {
   color: var(--color-ink);
   background: transparent;
+  text-transform: none;
+  letter-spacing: normal;
+  font-size: var(--text-14);
 }
 
 .data-table .data-table__num {
   text-align: right;
+  white-space: nowrap;
 }
 
-/* A right-aligned figure never splits across two lines. */
-.data-table .data-table__num {
-  white-space: nowrap;
+.data-table--interactive tbody tr {
+  position: relative;
+  cursor: pointer;
+}
+
+.data-table--interactive tbody tr > * {
+  transition: background var(--motion-fast);
 }
 
 .data-table--interactive tbody tr:hover > * {
@@ -439,34 +499,23 @@
 }
 
 .data-table--interactive tbody tr:focus-within > :first-child {
-  box-shadow: inset 3px 0 0 var(--color-accent);
+  box-shadow: inset 2px 0 0 var(--color-accent);
 }
 
 .data-table--interactive tbody a:focus-visible {
   outline-offset: var(--focus-offset);
 }
 
-/* The link that opens a row: the row's one tab stop. Its ::after covers the row, so a
-   click anywhere on the row follows it; cells with their own controls sit above it. */
 .data-table__row-link {
   font-weight: var(--weight-semibold);
   color: var(--color-ink);
   text-decoration: none;
 }
 
-.data-table__row-link:hover {
-  text-decoration: underline;
-}
-
-/* The whole row is the link's target, so it takes the pointer, and under the pointer
-   the name underlines as the link it is (decision ymarwaha/032). */
-.data-table--interactive tbody tr {
-  position: relative;
-  cursor: pointer;
-}
-
+.data-table__row-link:hover,
 .data-table--interactive tbody tr:hover .data-table__row-link {
-  text-decoration: underline;
+  color: var(--color-accent);
+  text-decoration: none;
 }
 
 .data-table--interactive .data-table__row-link::after {
@@ -480,7 +529,6 @@
   z-index: 1;
 }
 
-/* A sortable column header (SortHeader): a button with the sort direction icon. */
 .sort-header {
   display: inline-flex;
   align-items: center;
@@ -488,48 +536,67 @@
   padding: 0;
   font: inherit;
   font-weight: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
   color: inherit;
   background: none;
   border: 0;
   cursor: pointer;
 }
 
-.sort-header:hover {
+.sort-header:hover,
+[aria-sort] .sort-header {
   color: var(--color-ink);
 }
 
 .sort-header__icon {
   flex: none;
+  width: 14px;
+  height: 14px;
 }
 
-/* Confirm dialog: the one place, with the citation popover, that floats and casts a
-   shadow. The backdrop dims the page so the question is the only thing in reach. */
+/* ---- Dialog ---------------------------------------------------------------------- */
 .dialog-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 10;
+  z-index: 60;
   display: grid;
   place-items: center;
   padding: var(--space-6);
   background: var(--color-backdrop);
+  backdrop-filter: blur(2px);
 }
 
 .dialog {
-  width: min(32rem, 100%);
+  width: min(30rem, 100%);
   padding: var(--space-6);
   background: var(--color-surface);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-xl);
   box-shadow: var(--shadow-overlay);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .dialog {
+    animation: dialog-in var(--motion-medium) var(--ease-out);
+  }
+}
+
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.98);
+  }
 }
 
 .dialog h2 {
   margin: 0 0 var(--space-2);
-  font-size: var(--text-20);
+  font-size: var(--text-18);
 }
 
 .dialog__body {
-  margin: 0 0 var(--space-5);
+  margin: 0 0 var(--space-6);
   max-width: var(--measure);
+  color: var(--color-ink-muted);
 }
 
 .dialog__actions {
@@ -538,44 +605,12 @@
   gap: var(--space-2);
 }
 
-/* BrandMark (decision ymarwaha/030): the ring-and-heartbeat mark. Its colours are custom
-   properties so one SVG serves both surfaces: unset, they fall back to the dark chrome's
-   colours (teal to near-white ring, white beat); a light surface sets them on the mark
-   or an ancestor (the sign-in card). The user of the mark sets its size. */
+/* ---- Brand mark ------------------------------------------------------------------ */
 .brand-mark {
-  flex: none;
+  display: block;
 }
 
-.brand-mark__from {
-  stop-color: var(--brand-mark-from, var(--color-brand-loop));
-}
-
-.brand-mark__to {
-  stop-color: var(--brand-mark-to, var(--color-brand-loop-light));
-}
-
-.brand-mark__ring {
-  fill: none;
-  stroke-width: 2.75;
-  stroke-linecap: round;
-}
-
-.brand-mark__dot {
-  fill: var(--brand-mark-dot, var(--color-brand-loop-light));
-}
-
-.brand-mark__beat {
-  fill: none;
-  stroke: var(--brand-mark-beat, var(--color-on-chrome));
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-/* Tip: the one tooltip (Tip.tsx, decisions ymarwaha/031 and ymarwaha/034). The icon's
-   words in ink on white, in a small bubble with the floating shadow. Hidden until its
-   parent (.has-tip, or a rule of the parent's own such as the collapsed rail's) is
-   hovered or holds keyboard focus. It never takes the pointer. */
+/* ---- Tip ------------------------------------------------------------------------- */
 .has-tip {
   position: relative;
 }
@@ -584,16 +619,17 @@
   position: absolute;
   top: calc(100% + var(--space-2));
   right: 0;
-  z-index: 6;
-  padding: var(--space-1) var(--space-2);
-  font-size: var(--text-14);
+  z-index: 45;
+  padding: 5px var(--space-2);
+  font-size: var(--text-12);
   font-weight: var(--weight-medium);
   letter-spacing: normal;
+  text-transform: none;
   line-height: var(--leading-tight);
   white-space: nowrap;
-  color: var(--color-ink);
-  background: var(--color-surface);
-  border-radius: var(--radius-sm);
+  color: #ffffff;
+  background: #0f1728;
+  border-radius: var(--radius-md);
   box-shadow: var(--shadow-float);
   pointer-events: none;
   opacity: 0;
@@ -605,7 +641,6 @@
   left: 0;
 }
 
-/* Beside the element instead: to its right, centred on it (the rail's icons). */
 .tip--side {
   top: 50%;
   right: auto;
@@ -613,8 +648,6 @@
   transform: translateY(-50%);
 }
 
-/* A tip that names its element stays in the accessibility tree while hidden: clipped
-   to nothing, as .visually-hidden clips, instead of visibility: hidden. */
 .tip--names {
   visibility: visible;
   clip-path: inset(50%);
@@ -629,8 +662,6 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  /* The tip waits a moment, so passing the pointer over a row of icons does not flash
-     every bubble. */
   .tip {
     transition:
       opacity var(--motion-fast) ease-out,
@@ -641,60 +672,154 @@
   .has-tip:focus-visible > .tip,
   .has-tip:has(:focus-visible) > .tip {
     transition:
-      opacity var(--motion-fast) ease-out 400ms,
-      visibility 0s linear 400ms;
+      opacity var(--motion-fast) ease-out 350ms,
+      visibility 0s linear 350ms;
   }
 }
 
-/* Paper has no pointer. */
 @media print {
   .tip {
     display: none;
   }
 }
 
-/* CountPill: a solid, rounded count, such as a tab's "4" (decision ymarwaha/034). The
-   tone's tint as a fill with its text colour, no edge and no icon: a count is a number
-   to read at a glance, and the tab's words say what it counts. */
-.count-pill {
+/* ---- Shared building blocks for screens ------------------------------------------ */
+
+/* A row of filter chips, one of them current: a segmented control. */
+.segmented {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  background: var(--color-neutral-bg);
+  border-radius: var(--radius-lg);
+}
+
+.segmented > button,
+.segmented > a {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  min-width: 1.5rem;
-  height: 1.5rem;
-  padding: 0 var(--space-2);
+  gap: var(--space-2);
+  height: 28px;
+  padding: 0 var(--space-3);
+  font-size: var(--text-13);
+  font-weight: var(--weight-medium);
+  color: var(--color-ink-muted);
+  background: none;
+  border: 0;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.segmented > :hover {
+  color: var(--color-ink);
+}
+
+.segmented > [aria-pressed='true'],
+.segmented > [aria-current='page'],
+.segmented > [aria-checked='true'] {
+  color: var(--color-ink);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-button), 0 0 0 1px var(--color-border);
+}
+
+/* A search box with its icon inside. */
+.search-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.search-box > svg {
+  position: absolute;
+  left: 10px;
+  color: var(--color-ink-subtle);
+  pointer-events: none;
+}
+
+.search-box > input {
+  width: 100%;
+  height: var(--control-height);
+  padding: 0 var(--space-3) 0 32px;
   font-size: var(--text-14);
-  font-weight: var(--weight-semibold);
-  line-height: 1;
-  font-variant-numeric: var(--font-numeric);
-  color: var(--color-neutral-text);
-  background: var(--color-neutral-bg);
-  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-button);
 }
 
-.count-pill--ai {
-  color: var(--color-ai-text);
-  background: var(--color-ai-bg);
+.search-box > input:focus-visible {
+  outline: none;
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 18%, transparent);
 }
 
-.count-pill--human {
-  color: var(--color-human-text);
-  background: var(--color-human-bg);
+/* A label-over-value pair in a key facts strip. */
+.kv {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
 }
 
-.count-pill--caution {
-  color: var(--color-caution-text);
-  background: var(--color-caution-bg);
+.kv__label {
+  font-size: var(--text-12);
+  font-weight: var(--weight-medium);
+  color: var(--color-ink-subtle);
 }
 
-.count-pill--risk {
-  color: var(--color-risk-text);
-  background: var(--color-risk-bg);
+.kv__value {
+  font-size: var(--text-14);
+  font-weight: var(--weight-medium);
+  color: var(--color-ink);
 }
 
-/* Windows high contrast drops the fill: keep an edge so the pill still reads as one. */
-@media (forced-colors: active) {
-  .count-pill {
-    border: 1px solid CanvasText;
+/* A skeleton bar while something loads. */
+.skeleton {
+  display: block;
+  height: 12px;
+  border-radius: var(--radius-sm);
+  background: linear-gradient(90deg, var(--color-neutral-bg) 0%, var(--color-surface-subtle) 50%, var(--color-neutral-bg) 100%);
+  background-size: 200% 100%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .skeleton {
+    animation: shimmer 1.4s linear infinite;
   }
 }
+
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+/* An empty-state illustration's frame (EmptyArt). */
+.empty-art {
+  display: block;
+  width: 120px;
+  height: auto;
+  margin: 0 auto var(--space-4);
+}
+
+.empty-art .ea-halo { fill: var(--color-accent-tint); }
+.empty-art .ea-sheet { fill: var(--color-surface); stroke: var(--color-border-strong); stroke-width: 1; }
+.empty-art .ea-ink { fill: var(--color-ink-subtle); opacity: 0.55; }
+.empty-art .ea-ink-soft { fill: var(--color-ink-subtle); opacity: 0.35; }
+.empty-art .ea-line { fill: var(--color-neutral-bg); }
+.empty-art .ea-mark { fill: var(--color-mark-selected); }
+.empty-art .ea-dot { fill: var(--color-border-strong); }
+.empty-art .ea-accent { fill: var(--color-accent); }
+.empty-art .ea-accent-soft { fill: var(--color-accent); opacity: 0.45; }
+.empty-art .ea-tint { fill: var(--color-surface); stroke: var(--color-accent); stroke-opacity: 0.4; }
+.empty-art .ea-on-accent { fill: none; stroke: var(--color-on-accent); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.empty-art .ea-ai { fill: none; stroke: var(--color-ai-border); stroke-width: 1.5; stroke-dasharray: 2 2; }
+.empty-art .ea-ai-bg { fill: var(--color-ai-bg); stroke: var(--color-ai-border); stroke-dasharray: 3 3; }
+.empty-art .ea-ai-stroke { fill: var(--color-ai-border); }
+.empty-art .ea-ok-bg { fill: var(--color-human-bg); stroke: var(--color-human-border); }
+.empty-art .ea-ok { fill: none; stroke: var(--color-human-text); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.empty-art .ea-dash { fill: none; stroke: var(--color-accent); stroke-width: 1.5; stroke-dasharray: 3 3; }
+.empty-art .ea-rule { fill: none; stroke: var(--color-border-strong); stroke-width: 2; }
+.empty-art .ea-rule-strong { fill: none; stroke: var(--color-ink-subtle); stroke-width: 4; stroke-linecap: round; }
+.empty-art .ea-lens { fill: var(--color-accent-tint); fill-opacity: 0.6; stroke: var(--color-ink-subtle); stroke-width: 3; }

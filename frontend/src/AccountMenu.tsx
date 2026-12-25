@@ -1,4 +1,4 @@
-import { Check, ChevronDown, CircleUserRound, LogOut, Mail, Moon, Sun, type LucideIcon } from 'lucide-react'
+import { Check, ChevronDown, LogOut, Mail, Moon, Sun, type LucideIcon } from 'lucide-react'
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import type { User } from './api/client'
 import { initials } from './format'
@@ -79,7 +79,9 @@ export function AccountMenu({ user, onLogOut }: { user: User; onLogOut: () => vo
         aria-controls={open ? panelId : undefined}
         onClick={() => (open ? close() : setOpen(true))}
       >
-        <CircleUserRound aria-hidden="true" size={20} />
+        <span className="account__button-avatar" aria-hidden="true">
+          {initials(user.full_name)}
+        </span>
         {/* Names are never translated. The role is its own text node while the panel is
             shut, so tests find both on every screen. */}
         <span className="account__button-name app-header__name">{user.full_name}</span>

@@ -1,21 +1,19 @@
 import { useId } from 'react'
 
 export interface BrandMarkProps {
-  /** Sizes and places the mark; its colours come from the `--brand-mark-*` custom
-   * properties, which a light surface overrides (the sign-in card does). */
+  /** Sizes and places the mark. */
   className?: string
 }
 
-/** The CareLoop mark (decision ymarwaha/030): a ring, open at the top, that fades the
- * way it runs and closes on a dot, around one heartbeat. The loop is the care that
- * comes back round; the beat is the patient. Always `aria-hidden`: the word "CareLoop"
- * or the page's heading names it. The top bar and the sign-in card both draw it, so the
- * gradient's id comes from `useId` and two copies never share one. The browser icon,
- * `public/favicon.png`, is rendered from these paths: render it again when they change
- * (decision raggarwal24/019). */
+/** The CareLoop mark (decision ymarwaha/040): a rounded tile in a blue-to-teal gradient
+ * with one heartbeat that runs across it and closes into a loop, the record that comes
+ * back to its source. Drawn in code so it stays sharp at any size. Always `aria-hidden`:
+ * the word "CareLoop" or the page's heading names it. The gradient id comes from
+ * `useId`, so two copies on one page never share one. `public/favicon.svg` draws the
+ * same paths: change both together. */
 export function BrandMark({ className }: BrandMarkProps) {
   // useId's colons are legal in an id but not safe inside url(#...) everywhere.
-  const gradient = `brand-mark-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
+  const id = useId().replace(/[^a-zA-Z0-9_-]/g, '')
   return (
     <svg
       className={className ? `brand-mark ${className}` : 'brand-mark'}
@@ -24,15 +22,28 @@ export function BrandMark({ className }: BrandMarkProps) {
       focusable="false"
     >
       <defs>
-        <linearGradient id={gradient} x1="4" y1="16" x2="28" y2="16" gradientUnits="userSpaceOnUse">
-          <stop className="brand-mark__from" offset="0" />
-          <stop className="brand-mark__to" offset="1" />
+        <linearGradient id={`bm-fill-${id}`} x1="2" y1="30" x2="30" y2="2" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stopColor="#1f5bd6" />
+          <stop offset="1" stopColor="#2bb8b0" />
+        </linearGradient>
+        <linearGradient id={`bm-shine-${id}`} x1="16" y1="0" x2="16" y2="32" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stopColor="#ffffff" stopOpacity="0.22" />
+          <stop offset="0.55" stopColor="#ffffff" stopOpacity="0" />
         </linearGradient>
       </defs>
-      {/* From the top left, down and round the long way to the top right. */}
-      <path className="brand-mark__ring" d="M10.93 5.12A12 12 0 1 0 21.07 5.12" stroke={`url(#${gradient})`} />
-      <circle className="brand-mark__dot" cx="21.07" cy="5.12" r="2.4" />
-      <path className="brand-mark__beat" d="M8.5 17h3.5l2-4.5 3.5 8.5 2-4h4" />
+      <rect className="brand-mark__tile" x="1" y="1" width="30" height="30" rx="8.5" fill={`url(#bm-fill-${id})`} />
+      <rect x="1" y="1" width="30" height="30" rx="8.5" fill={`url(#bm-shine-${id})`} />
+      {/* The beat, then up and round into the loop that closes on itself. */}
+      <path
+        className="brand-mark__beat"
+        d="M5 17.5h4.2l2.1-5.2 3.4 9.4 2.6-7.1 1.6 2.9h2.1a4.4 4.4 0 1 0-4.4-4.4"
+        fill="none"
+        stroke="#ffffff"
+        strokeWidth="2.3"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <circle className="brand-mark__dot" cx="21.9" cy="17.5" r="1.6" fill="#ffffff" />
     </svg>
   )
 }

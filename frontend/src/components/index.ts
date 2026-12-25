@@ -19,6 +19,7 @@ export { Button, type ButtonProps } from "./Button";
 export { Card } from "./Card";
 export { ConfirmDialog, type ConfirmDialogProps } from "./ConfirmDialog";
 export { CountPill } from "./CountPill";
+export { EmptyArt, type EmptyArtKind } from "./EmptyArt";
 export {
   CitationChip,
   type CitationChipProps,
