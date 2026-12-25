@@ -1,321 +1,515 @@
-/* ConflictComparison: one possible conflict as a row of the Possible conflicts list.
-   Values come from styles/tokens.css. The severity's words and icon carry the meaning;
-   its colour only repeats it (WCAG 1.4.1, decision ymarwaha/020).
+/* ConflictComparison: one row of the conflict review queue. The page's list is the card
+   and the size container (ConflictsPage.css); a hairline separates rows. Values come
+   from styles/tokens.css. */
 
-   .conflict-columns  the grid every row's line and the page's column header share:
-                      Severity, Subject, Sources, Status, Decided by, actions. Below
-                      60rem of list width the cells stack and show their own labels. */
-.conflict-columns,
-.conflict-card--decided > .conflict-card__history {
-  display: grid;
-  grid-template-columns:
-    minmax(12rem, 1.4fr) minmax(8rem, 1fr) minmax(10rem, 1.2fr)
-    7rem 8.5rem 10.5rem;
-  column-gap: var(--space-3);
-  padding-inline: var(--space-3);
-}
-
-.conflict-card {
-  container-type: inline-size;
+/* ---- The row ------------------------------------------------------------------- */
+.conflict-row {
+  position: relative;
   border-bottom: 1px solid var(--color-border);
 }
 
-.conflict-card:last-child {
+.conflict-row:last-child {
   border-bottom: 0;
 }
 
-/* --- the line: 40 px, the whole of it toggles the row ---------------------------------- */
-.conflict-card__line {
-  position: relative; /* the toggle's ::after covers the line */
-  align-items: center;
-  min-height: var(--row-height);
-  padding-block: var(--space-1);
-  font-size: var(--text-16);
-  line-height: var(--leading-tight);
+/* The tier as a 3 px edge on an open row's line; a decided row has none. */
+.conflict-row__line::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 3px;
 }
 
-.conflict-card__line:hover {
+.conflict-row--risk:not(.conflict-row--decided) > .conflict-row__line::before {
+  background: var(--color-risk-border);
+}
+
+.conflict-row--caution:not(.conflict-row--decided) > .conflict-row__line::before {
+  background: var(--color-caution-border);
+}
+
+.conflict-row--neutral:not(.conflict-row--decided) > .conflict-row__line::before {
+  background: var(--color-neutral-border);
+}
+
+/* The list card has no overflow clip (the viewer's tips must escape it), so the first
+   and last lines round their own corners. */
+.conflict-row:first-child > .conflict-row__line,
+.conflict-row:first-child > .conflict-row__line::before {
+  border-top-left-radius: var(--radius-lg);
+}
+
+.conflict-row:first-child > .conflict-row__line {
+  border-top-right-radius: var(--radius-lg);
+}
+
+.conflict-row:last-child:not(.conflict-row--expanded) > .conflict-row__line,
+.conflict-row:last-child:not(.conflict-row--expanded) > .conflict-row__line::before {
+  border-bottom-left-radius: var(--radius-lg);
+}
+
+.conflict-row:last-child:not(.conflict-row--expanded) > .conflict-row__line {
+  border-bottom-right-radius: var(--radius-lg);
+}
+
+.conflict-row:last-child > .conflict-row__body {
+  border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+}
+
+.conflict-row__line {
+  position: relative;
+  display: grid;
+  grid-template-columns: 9.5rem minmax(10rem, 1fr) minmax(0, 15rem) 6.5rem 8.5rem 6.5rem;
+  align-items: center;
+  column-gap: var(--space-4);
+  min-height: 3rem;
+  padding: var(--space-2) var(--space-3) var(--space-2) var(--space-5);
+  font-size: var(--text-14);
+  cursor: pointer;
+}
+
+.conflict-row__line:hover {
   background: var(--color-row-hover);
 }
 
-.conflict-card__line:focus-within {
-  background: var(--color-row-selected);
-  box-shadow: inset 3px 0 0 var(--color-accent);
-}
-
-.conflict-card__cell {
-  min-width: 0;
-  padding-block: var(--space-1);
-}
-
-/* Each cell's own words, for screen readers on a wide list and for everyone on a
-   narrow one, where the column header is gone. */
-.conflict-card__label {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-}
-
-.conflict-card__severity {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-1) var(--space-2);
-}
-
-/* The long labels ("High risk · Dose, frequency or route differs") wrap in the column. */
-.conflict-card__severity .status-label {
-  white-space: normal;
-}
-
-.conflict-card__severity-decided {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  color: var(--color-ink-muted);
-}
-
-.conflict-card__icon {
-  flex: none;
-  width: 16px;
-  height: 16px;
-}
-
-.conflict-card__rule {
-  font-size: var(--text-14);
-  color: var(--color-ink-muted);
-}
-
-.conflict-card__subject {
-  margin: 0;
-  font-size: var(--text-16);
-  overflow-wrap: anywhere;
-}
-
-.conflict-card__subject:focus-visible {
-  outline-offset: var(--focus-offset);
-}
-
-.conflict-card__files {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1);
-}
-
-/* A source file: a quiet chip, not a control. */
-.conflict-card__file {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  max-width: 100%;
-  padding: 0.125rem var(--space-2) 0.125rem 0.375rem;
-  overflow-wrap: anywhere;
-  color: var(--color-ink);
+.conflict-row--expanded > .conflict-row__line {
   background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
 }
 
-.conflict-card__file .conflict-card__icon {
-  color: var(--color-ink-muted);
+.conflict-row__line > * {
+  min-width: 0;
 }
 
-.conflict-card__decider {
-  font-variant-numeric: var(--font-numeric);
-}
-
-.conflict-card__actions {
+.conflict-row__severity {
   display: flex;
-  justify-content: flex-end;
+  align-items: center;
   gap: var(--space-2);
 }
 
-.conflict-card__toggle::after {
+.conflict-row__severity-decided {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: var(--text-13);
+  font-weight: var(--weight-medium);
+  color: var(--color-ink-subtle);
+  white-space: nowrap;
+}
+
+.conflict-row__rule {
+  font-size: var(--text-12);
+  color: var(--color-ink-subtle);
+}
+
+.conflict-row__subject {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.conflict-row__title {
+  flex: none;
+  max-width: 60%;
+  margin: 0;
+  overflow: hidden;
+  font-size: var(--text-14);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-tight);
+  text-overflow: ellipsis;
+  color: var(--color-ink);
+}
+
+.conflict-row__title:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
+  border-radius: var(--radius-sm);
+}
+
+.conflict-row__what {
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--text-13);
+  text-overflow: ellipsis;
+  color: var(--color-ink-subtle);
+}
+
+.conflict-row--decided .conflict-row__title {
+  font-weight: var(--weight-medium);
+}
+
+.conflict-row__files {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.conflict-row__file {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--text-13);
+  color: var(--color-ink-muted);
+}
+
+.conflict-row__file > svg {
+  flex: none;
+  color: var(--color-ink-subtle);
+}
+
+.conflict-row__file-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.conflict-row__decider {
+  font-size: var(--text-13);
+  color: var(--color-ink-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.conflict-row__actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-1);
+}
+
+/* Reopen sits above the toggle's stretched layer, so it takes its own clicks. */
+.conflict-row__reopen {
+  position: relative;
+  z-index: 1;
+}
+
+.conflict-row__toggle {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  color: var(--color-ink-muted);
+  background: none;
+  border: 0;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+
+.conflict-row__toggle::after {
   content: '';
   position: absolute;
   inset: 0;
 }
 
-/* Reopen sits above the toggle's cover, so it gets its own clicks. */
-.conflict-card__actions > .button:not(.conflict-card__toggle) {
-  position: relative;
-  z-index: 1;
+.conflict-row__toggle:hover {
+  color: var(--color-ink);
+  background: var(--color-neutral-bg);
 }
 
-/* --- under the line ------------------------------------------------------------------- */
-.conflict-card--decided > .conflict-card__history {
-  padding-bottom: var(--space-2);
+.conflict-row__toggle:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset-inset);
 }
 
-.conflict-card--decided > .conflict-card__history > * {
-  grid-column: 2 / -1;
-  margin-top: 0;
+.conflict-row__toggle > svg {
+  transform: rotate(-90deg);
 }
 
-.conflict-card__refusal {
-  padding: 0 var(--space-3) var(--space-3);
+.conflict-row__toggle[aria-expanded='true'] > svg {
+  transform: none;
 }
 
-.conflict-card__refusal .notice {
+/* A decided row's last decision, under the subject column. */
+.conflict-row__history {
+  padding: 0 var(--space-5) var(--space-3) calc(var(--space-5) + 9.5rem + var(--space-4));
+  margin-top: calc(-1 * var(--space-1));
+}
+
+.conflict-row__history .audit-trail {
   margin: 0;
+  font-size: var(--text-13);
 }
 
-/* The opened row: on the page tint, so it reads as part of the line above it. */
-.conflict-card__body {
-  padding: var(--space-4);
-  background: var(--color-page);
+.conflict-row__refusal,
+.conflict-row__reopen-form {
+  padding: 0 var(--space-5) var(--space-4) calc(var(--space-5) + 9.5rem + var(--space-4));
+}
+
+.conflict-row__reopen-form {
+  display: grid;
+  gap: var(--space-3);
+  max-width: calc(44rem + 9.5rem);
+}
+
+/* ---- The opened row ------------------------------------------------------------ */
+.conflict-row__body:not([hidden]) {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-5) var(--space-5);
+  background: var(--color-surface-subtle);
   border-top: 1px solid var(--color-border);
 }
 
-/* The alert: icon, then hazard, instruction and consequence, then the reasons. */
+/* The alert: one sentence on the tier's tint, the reasons under it. */
 .conflict-alert {
   display: flex;
   gap: var(--space-3);
   padding: var(--space-3) var(--space-4);
-  border: 1px solid;
-  border-radius: var(--radius-sm);
-}
-
-.conflict-alert--risk {
-  background: var(--color-risk-bg);
-  border-color: var(--color-risk-border);
-  box-shadow: inset 4px 0 0 var(--color-risk-strong);
-}
-
-.conflict-alert--caution {
-  background: var(--color-caution-bg);
-  border-color: var(--color-caution-border);
-  box-shadow: inset 4px 0 0 var(--color-caution-border);
-}
-
-.conflict-alert--neutral {
   background: var(--color-surface);
-  border-color: var(--color-border);
-  box-shadow: inset 4px 0 0 var(--color-neutral-border);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
 }
 
 .conflict-alert__icon {
   flex: none;
-  width: 20px;
-  height: 20px;
-  margin-top: 0.125rem;
+  margin-top: 2px;
 }
 
-.conflict-alert--risk .conflict-alert__icon { color: var(--color-risk-strong); }
-.conflict-alert--caution .conflict-alert__icon { color: var(--color-caution-text); }
-.conflict-alert--neutral .conflict-alert__icon { color: var(--color-neutral-text); }
+.conflict-alert--risk {
+  background: var(--color-risk-bg);
+  border-color: color-mix(in srgb, var(--color-risk-border) 35%, transparent);
+}
+
+.conflict-alert--risk .conflict-alert__icon {
+  color: var(--color-risk-text);
+}
+
+.conflict-alert--caution {
+  background: var(--color-caution-bg);
+  border-color: color-mix(in srgb, var(--color-caution-border) 35%, transparent);
+}
+
+.conflict-alert--caution .conflict-alert__icon {
+  color: var(--color-caution-text);
+}
+
+.conflict-alert--neutral .conflict-alert__icon {
+  color: var(--color-ink-subtle);
+}
 
 .conflict-alert__body {
+  display: grid;
+  gap: var(--space-2);
   min-width: 0;
-  max-width: var(--measure);
 }
 
 .conflict-alert__text {
   margin: 0;
-  color: var(--color-ink);
+  max-width: 90ch;
+  font-size: var(--text-14);
+  font-weight: var(--weight-medium);
   line-height: var(--leading-prose);
+  color: var(--color-ink);
 }
 
-.conflict-card__why {
-  margin-top: var(--space-2);
-}
-
-.conflict-card__why-label {
-  margin: 0 0 var(--space-1);
-  font-weight: var(--weight-semibold);
+.conflict-alert__why {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  font-size: var(--text-13);
   color: var(--color-ink-muted);
 }
 
-/* A C5's reasons are the model's words: the AI marker, a dashed slate edge. */
-.conflict-card__why--ai {
-  padding-left: var(--space-3);
-  border-left: 2px dashed var(--color-ai-border);
+.conflict-alert__why-label {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-1);
+  margin: 0;
+  font-size: var(--text-12);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  color: var(--color-ink-subtle);
 }
 
-.conflict-card__why--ai .conflict-card__why-label {
+/* A C5's reasons are the model's words: the AI marker, a dashed violet chip. */
+.conflict-alert__why--ai .conflict-alert__why-label {
+  padding: 1px var(--space-2);
+  letter-spacing: normal;
+  text-transform: none;
   color: var(--color-ai-text);
+  background: var(--color-ai-bg);
+  border: 1px dashed var(--color-ai-border);
+  border-radius: var(--radius-sm);
 }
 
-.conflict-card__reasons {
+.conflict-alert__reasons {
+  display: grid;
+  gap: 2px;
+}
+
+/* The sources, side by side: two columns, or one for a C4. */
+.conflict-sides {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.conflict-sides--two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.conflict-side {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: var(--color-surface);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+}
+
+.conflict-sides--one .conflict-side {
+  display: grid;
+  grid-template-columns: minmax(16rem, 22rem) minmax(0, 1fr);
+}
+
+.conflict-sides--one .conflict-side__head {
+  grid-column: 1 / -1;
+}
+
+.conflict-side__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 2.5rem;
+  padding: 0 var(--space-4);
+  font-size: var(--text-13);
+  color: var(--color-ink-muted);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.conflict-side__head > svg {
+  flex: none;
+  color: var(--color-ink-subtle);
+}
+
+.conflict-side__letter {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  font-size: var(--text-12);
+  font-weight: var(--weight-semibold);
+  color: var(--color-ink-muted);
+  background: var(--color-neutral-bg);
+  border-radius: var(--radius-sm);
+}
+
+.conflict-side__file {
+  min-width: 0;
+  overflow: hidden;
+  font-weight: var(--weight-medium);
   color: var(--color-ink);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.conflict-card__reasons > li + li {
-  margin-top: var(--space-1);
+.conflict-side__page {
+  flex: none;
+  color: var(--color-ink-subtle);
 }
 
-.conflict-card__sides {
-  margin-top: var(--space-4);
+.conflict-side__summary {
+  display: grid;
+  align-content: start;
+  gap: var(--space-3);
+  padding: var(--space-4);
 }
 
 .conflict-side__fact {
-  margin: 0 0 var(--space-2);
+  margin: 0;
+  font-size: var(--text-14);
   font-weight: var(--weight-semibold);
-  overflow-wrap: anywhere;
+  color: var(--color-ink);
 }
 
 .conflict-side__matched {
-  margin: var(--space-2) 0 0;
+  margin: 0;
+  font-size: var(--text-13);
+  color: var(--color-ink-subtle);
 }
 
 .conflict-side__source {
-  margin-top: var(--space-3);
+  min-width: 0;
+  padding: 0 var(--space-4) var(--space-4);
 }
 
-/* The page is a short excerpt here, scrolled to the quote, so two fit side by side. */
+.conflict-sides--one .conflict-side__source {
+  padding: var(--space-3) var(--space-4) var(--space-4) 0;
+}
+
+/* The viewer joins the source's card: no card of its own, and its title, which the
+   column's header already shows, kept for screen readers only. */
+.conflict-side__source .source-viewer__card {
+  padding: 0;
+  background: none;
+  box-shadow: none;
+}
+
+/* A queue shows several sources at once, so each sheet scrolls in a shorter box; Expand
+   page still gives the full reading view. */
 .conflict-side__source .source-viewer__page {
-  max-height: 12rem;
+  max-height: 20rem;
 }
 
-.conflict-side__source > .card {
-  margin-bottom: 0;
+.conflict-side__source .source-viewer__title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
-.conflict-side__source > .card > h2 {
-  margin: 0 0 var(--space-2);
-  font-size: var(--text-14);
-  font-weight: var(--weight-regular);
-  color: var(--color-ink-muted);
-}
-
-/* The fields, label then value, in tabular figures so 500 and 1000 line up. */
+/* A source's field table: label over a hairline, value; a differing value amber. */
 .conflict-fields {
   width: 100%;
-  font-size: var(--text-16);
-  line-height: var(--leading-tight);
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
   border-collapse: collapse;
+  font-size: var(--text-14);
 }
 
 .conflict-fields th,
 .conflict-fields td {
-  padding: var(--space-2) var(--space-3);
-  text-align: start;
-  vertical-align: top;
+  height: 2rem;
+  padding: 0 var(--space-3);
+  text-align: left;
+  border-top: 1px solid var(--color-border);
   border-bottom: 1px solid var(--color-border);
 }
 
 .conflict-fields th {
-  width: 40%;
-  font-weight: var(--weight-regular);
-  color: var(--color-ink-muted);
-  background: transparent;
+  width: 7rem;
+  padding-left: 0;
+  font-size: var(--text-12);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  color: var(--color-ink-subtle);
+}
+
+.conflict-fields td {
+  color: var(--color-ink);
+}
+
+.conflict-fields__value {
+  display: inline;
 }
 
 .conflict-fields__unit {
   color: var(--color-ink-muted);
 }
 
-/* A field that differs from the other source: amber, a triangle and the words. */
-.conflict-fields__differs {
+.conflict-fields td.conflict-fields__differs {
   font-weight: var(--weight-semibold);
   color: var(--color-caution-text);
   background: var(--color-caution-bg);
+  box-shadow: inset 2px 0 0 var(--color-caution-border);
 }
 
 .conflict-fields__differs .conflict-fields__unit {
@@ -323,92 +517,112 @@
 }
 
 .conflict-fields__icon {
-  width: 16px;
-  height: 16px;
-  margin-right: var(--space-1);
-  vertical-align: -0.1875rem;
+  float: right;
+  margin-top: 1px;
 }
 
-.conflict-fields__note {
-  display: block;
-  font-weight: var(--weight-regular);
+/* ---- History and the decision -------------------------------------------------- */
+.conflict-row__decide {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+  gap: var(--space-6);
+  align-items: start;
+  padding: var(--space-4);
+  background: var(--color-surface);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
 }
 
-/* --- the decision area and the Reopen note -------------------------------------------- */
-.conflict-card__history {
-  margin-top: var(--space-4);
+.conflict-row__decide > :only-child {
+  grid-column: 1 / -1;
 }
 
-.conflict-card--decided > .conflict-card__history {
-  margin-top: 0;
+.conflict-row__trail .audit-trail {
+  margin: 0;
+  font-size: var(--text-13);
 }
 
-.conflict-card__decision {
-  margin-top: var(--space-4);
-  padding-top: var(--space-4);
-  border-top: 1px solid var(--color-border);
+/* The note and the two decisions on one line, buttons level with the field's foot. */
+.conflict-row__decision {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: var(--space-3);
 }
 
-.conflict-card__reopen {
-  padding: var(--space-3) var(--space-3) var(--space-4);
-  background: var(--color-page);
-  border-top: 1px solid var(--color-border);
+.conflict-row__decision > .notice {
+  grid-column: 1 / -1;
+  grid-row: 2;
 }
 
-.conflict-card__decision textarea,
-.conflict-card__reopen textarea {
-  width: 100%;
-  max-width: var(--measure);
+.conflict-row__decision .field,
+.conflict-row__reopen-form .field {
+  margin: 0;
 }
 
-/* --- a narrow list: the cells stack, each with its own words --------------------------- */
-@container (max-width: 60rem) {
-  .conflict-card__line,
-  .conflict-card--decided > .conflict-card__history {
-    grid-template-columns: minmax(0, 1fr) auto;
+.conflict-row__buttons {
+  justify-content: flex-end;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .conflict-row__toggle > svg {
+    transition: transform var(--motion-fast) var(--ease-out);
   }
 
-  .conflict-card__line {
+  .conflict-row__line {
+    transition: background var(--motion-fast);
+  }
+}
+
+/* ---- Narrow: the line wraps, cells say their own words -------------------------- */
+@container (max-width: 58rem) {
+  .conflict-row__line {
+    grid-template-columns: auto minmax(0, 1fr) auto;
     grid-template-areas:
-      'severity actions'
-      'subject subject'
-      'files files'
-      'status status'
-      'decider decider';
-    row-gap: var(--space-1);
-    padding-block: var(--space-2);
+      'severity subject actions'
+      'files files files'
+      'status decider decider';
+    row-gap: var(--space-2);
+    padding-block: var(--space-3);
   }
 
-  .conflict-card__line > :nth-child(1) { grid-area: severity; }
-  .conflict-card__line > :nth-child(2) { grid-area: subject; }
-  .conflict-card__line > :nth-child(3) { grid-area: files; }
-  .conflict-card__line > :nth-child(4) { grid-area: status; }
-  .conflict-card__line > :nth-child(5) { grid-area: decider; }
-  .conflict-card__line > :nth-child(6) { grid-area: actions; align-self: start; }
-
-  .conflict-card__line > :nth-child(5):empty {
-    display: none;
+  .conflict-row__severity {
+    grid-area: severity;
   }
 
-  .conflict-card__label {
-    position: static;
-    width: auto;
-    height: auto;
-    margin: 0 var(--space-2) 0 0;
-    overflow: visible;
-    clip: auto;
-    color: var(--color-ink-muted);
+  .conflict-row__subject {
+    grid-area: subject;
   }
 
-  .conflict-card__severity > .conflict-card__label {
-    display: none; /* the label's own words say it is the severity */
+  .conflict-row__files {
+    grid-area: files;
   }
 
-  .conflict-card--decided > .conflict-card__history > * {
-    grid-column: 1 / -1;
+  .conflict-row__status {
+    grid-area: status;
   }
 
-  .conflict-card__body {
-    padding: var(--space-3);
+  .conflict-row__decider {
+    grid-area: decider;
+  }
+
+  .conflict-row__actions {
+    grid-area: actions;
+  }
+
+  .conflict-row__history,
+  .conflict-row__refusal,
+  .conflict-row__reopen-form {
+    padding-left: var(--space-5);
+  }
+
+  .conflict-sides--two,
+  .conflict-row__decide,
+  .conflict-sides--one .conflict-side {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .conflict-sides--one .conflict-side__source {
+    padding: 0 var(--space-4) var(--space-4);
   }
 }

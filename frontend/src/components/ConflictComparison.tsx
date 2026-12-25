@@ -2,8 +2,8 @@ import { useEffect, useId, useRef, useState, type MouseEvent, type ReactNode } f
 import {
   Ban,
   ChevronDown,
-  ChevronRight,
   CircleCheck,
+  CircleDashed,
   FileText,
   RotateCcw,
   TriangleAlert,
@@ -21,7 +21,7 @@ import {
 } from '../api/client'
 import { drugClassName, factText, kindName } from '../facts'
 import { formatDate, shortName } from '../format'
-import { CONFLICT_RULES, conflictAlert, conflictSubject, TIER_ICON } from './conflictSeverity'
+import { CONFLICT_RULES, conflictAlert, conflictSubject, TIER_ICON, TIER_LABEL } from './conflictSeverity'
 import { AuditTrailStrip, type AuditEvent } from './AuditTrailStrip'
 import { Button } from './Button'
 import { Field } from './Field'
@@ -103,20 +103,20 @@ export interface ConflictComparisonProps {
   onDecidedElsewhere: (message: string) => void
 }
 
-/** One possible conflict as a row of the Possible conflicts list (proposal section 5):
- * a dense line in the `.conflict-columns` grid the page's column header shares
- * (Severity with the rule code in mono, the subject as an `<h2>`, the source files,
- * Status, Decided by, then **Show** or **Hide**), and under it the opened row: the alert
- * (hazard, instruction, consequence), the reasons, the one or two sources side by side,
- * each with its field table (the fields that differ amber, with words and an icon), its
- * quote in a `SourceViewer` and the names the rules compared, then the history and the
- * note with **Mark resolved** and **Dismiss**.
+/** One possible conflict as a row of the review queue (proposal section 5), a region
+ * named by its subject. Collapsed, a 48 px line: the severity badge with the rule code in
+ * mono, the subject as an `<h2>` with what the rule found, the source files, the status,
+ * who decided and when, and a chevron (**Show details** / **Hide details**, which the
+ * whole line answers to) with **Reopen** for a decided one. Opened: one alert sentence and
+ * the reasons, the sources side by side (each a file · page header, the fact in words, a
+ * field table whose differing cells are amber with an icon and hidden words, and its quote
+ * in a `SourceViewer`), then the history and the note with **Mark resolved** and
+ * **Dismiss**.
  *
- * An open conflict is opened by default and a decided one closed, showing its history
- * and **Reopen**; **Show** or **Hide** changes that until the status changes. The whole
- * line toggles on a click, with **Show** or **Hide** its one tab stop besides **Reopen**.
- * CareLoop never says which source is right, and nothing here changes a fact (decisions
- * `dgupta57/025`, `ymarwaha/021`, `ymarwaha/025`, `sbhargava24/023`). */
+ * An open conflict starts opened and a decided one closed, its last decision kept in view
+ * under the line; the reader's toggle holds until the status changes. CareLoop never says
+ * which source is right, and nothing here changes a fact (decisions `dgupta57/025`,
+ * `ymarwaha/021`, `ymarwaha/025`, `sbhargava24/023`). */
 export function ConflictComparison({
   conflict,
   canDecide,
@@ -144,50 +144,49 @@ export function ConflictComparison({
   const reopening = !open && reopeningIn === conflict.status
   const reopenButton = useRef<HTMLButtonElement>(null)
   const history = conflict.history.length > 0 && <AuditTrailStrip events={historyEvents(conflict)} />
-
-  const tierClass = open
-    ? `conflict-card--${rule.tier}`
-    : `conflict-card--${conflict.status === 'resolved' ? 'human' : 'neutral'}`
+  // The row's edge: the tier while open; green once resolved, grey once dismissed.
+  const tone = open ? rule.tier : conflict.status === 'resolved' ? 'human' : 'neutral'
 
   return (
     <section
-      className={`conflict-card ${tierClass}${open ? '' : ' conflict-card--decided'}`}
+      className={`conflict-row conflict-row--${tone}${open ? '' : ' conflict-row--decided'}${expanded ? ' conflict-row--expanded' : ''}`}
       aria-labelledby={headingId}
     >
-      <div className="conflict-columns conflict-card__line">
-        <div className="conflict-card__cell conflict-card__severity">
-          <span className="conflict-card__label">Severity </span>
+      <div className="conflict-row__line">
+        <div className="conflict-row__severity">
+          <span className="visually-hidden">Severity </span>
           {open ? (
             <StatusLabel tone={rule.tier} icon={TierIcon}>
-              {rule.label}
+              {TIER_LABEL[rule.tier]}
             </StatusLabel>
           ) : (
             // Decided, so no longer a live risk: the same words and shape, without colour.
-            <span className="conflict-card__severity-decided">
-              <TierIcon className="conflict-card__icon" aria-hidden="true" focusable="false" size={16} />
-              {rule.label}
+            <span className="conflict-row__severity-decided">
+              <TierIcon aria-hidden="true" focusable="false" size={14} />
+              {TIER_LABEL[rule.tier]}
             </span>
           )}
           <span className="visually-hidden">, rule </span>
-          <span className="mono conflict-card__rule">{conflict.rule}</span>
+          <span className="mono conflict-row__rule">{conflict.rule}</span>
         </div>
-        <div className="conflict-card__cell">
+        <div className="conflict-row__subject">
           {/* Focusable from code only: decisions move focus here (decision raggarwal24/010). */}
-          <h2 id={headingId} ref={headingRef} tabIndex={-1} className="conflict-card__subject">
+          <h2 id={headingId} ref={headingRef} tabIndex={-1} className="conflict-row__title">
             {subject}
           </h2>
+          <span className="conflict-row__what">{rule.what}</span>
         </div>
-        <div className="conflict-card__cell conflict-card__files">
-          <span className="conflict-card__label">Sources </span>
+        <div className="conflict-row__files">
+          <span className="visually-hidden">Sources </span>
           {sourcesOf(conflict).map((source) => (
-            <span key={source} className="conflict-card__file">
-              <FileText className="conflict-card__icon" aria-hidden="true" focusable="false" size={16} />
-              {source}
+            <span key={source} className="conflict-row__file">
+              <FileText aria-hidden="true" focusable="false" size={14} />
+              <span className="conflict-row__file-name">{source}</span>
             </span>
           ))}
         </div>
-        <div className="conflict-card__cell">
-          <span className="conflict-card__label">Status </span>
+        <div className="conflict-row__status">
+          <span className="visually-hidden">Status </span>
           {decided === null ? (
             <StatusLabel tone="neutral" icon={null}>
               Open
@@ -198,32 +197,22 @@ export function ConflictComparison({
             </StatusLabel>
           )}
         </div>
-        <div className="conflict-card__cell conflict-card__decider">
+        <div className="conflict-row__decider num">
           {conflict.decision && (
             <>
-              <span className="conflict-card__label">Decided by </span>
+              <span className="visually-hidden">Decided by </span>
               {shortName(conflict.decision.decider_name)} · {formatDate(conflict.decision.decided_at)}
             </>
           )}
         </div>
-        <div className="conflict-card__cell conflict-card__actions">
-          <Button
-            variant="quiet"
-            size="small"
-            icon={expanded ? ChevronDown : ChevronRight}
-            className="conflict-card__toggle"
-            aria-expanded={expanded}
-            aria-controls={detailsId}
-            aria-label={`${expanded ? 'Hide' : 'Show'} details: ${subject}`}
-            onClick={() => setToggled({ status: conflict.status, shown: !expanded })}
-          >
-            {expanded ? 'Hide' : 'Show'}
-          </Button>
+        <div className="conflict-row__actions">
           {canDecide && !open && (
             <Button
               ref={reopenButton}
+              variant="quiet"
               size="small"
               icon={RotateCcw}
+              className="conflict-row__reopen"
               aria-expanded={reopening}
               aria-controls={reopening ? reopenId : undefined}
               aria-label={`Reopen: ${subject}`}
@@ -232,11 +221,23 @@ export function ConflictComparison({
               Reopen
             </Button>
           )}
+          {/* Its ::after stretches over the whole line, so a click anywhere on it toggles;
+              Reopen sits above that layer. */}
+          <button
+            type="button"
+            className="conflict-row__toggle"
+            aria-expanded={expanded}
+            aria-controls={detailsId}
+            aria-label={`${expanded ? 'Hide' : 'Show'} details: ${subject}`}
+            onClick={() => setToggled({ status: conflict.status, shown: !expanded })}
+          >
+            <ChevronDown aria-hidden="true" focusable="false" size={16} />
+          </button>
         </div>
       </div>
 
       {/* A decided row keeps its decision in view: who, when and the note. */}
-      {!open && history && <div className="conflict-card__history">{history}</div>}
+      {!open && history && <div className="conflict-row__history">{history}</div>}
       {canDecide && reopening && (
         <ReopenForm
           id={reopenId}
@@ -251,21 +252,25 @@ export function ConflictComparison({
         />
       )}
       {refusal && (
-        <div className="conflict-card__refusal">
+        <div className="conflict-row__refusal">
           <Notice tone="error">{refusal}</Notice>
         </div>
       )}
 
-      <div id={detailsId} className="conflict-card__body" hidden={!expanded}>
+      <div id={detailsId} className="conflict-row__body" hidden={!expanded}>
         {expanded && <Details conflict={conflict} />}
-        {open && history && <div className="conflict-card__history">{history}</div>}
-        {canDecide && open && (
-          <DecisionForm
-            conflict={conflict}
-            subject={subject}
-            onDecided={onDecided}
-            onDecidedElsewhere={onDecidedElsewhere}
-          />
+        {open && (history || canDecide) && (
+          <div className="conflict-row__decide">
+            {history && <div className="conflict-row__trail">{history}</div>}
+            {canDecide && (
+              <DecisionForm
+                conflict={conflict}
+                subject={subject}
+                onDecided={onDecided}
+                onDecidedElsewhere={onDecidedElsewhere}
+              />
+            )}
+          </div>
         )}
       </div>
     </section>
@@ -294,29 +299,33 @@ function historyEvents(conflict: Conflict): AuditEvent[] {
     .reverse()
 }
 
-/** The opened row: the alert, then the sources side by side. The alert takes the rule's
- * tier while the conflict is open and grey once it is decided. A C5's reasons are the
- * model's words, so they carry the AI marker. */
+/** The opened row: the alert and its reasons, then the sources side by side. The alert
+ * takes the rule's tier while the conflict is open and grey once it is decided. A C5's
+ * reasons are the model's words, so they carry the AI marker. */
 function Details({ conflict }: { conflict: Conflict }) {
   const differs = differingLabels(conflict.facts)
   const rule = CONFLICT_RULES[conflict.rule]
   const tone = conflict.status === 'open' ? rule.tier : 'neutral'
   const Icon = TIER_ICON[rule.tier]
-  const alert = conflictAlert(conflict)
   const byModel = conflict.rule === 'C5'
   return (
     <>
       <div className={`conflict-alert conflict-alert--${tone}`}>
-        <Icon className="conflict-alert__icon" aria-hidden="true" focusable="false" size={20} />
+        <Icon className="conflict-alert__icon" aria-hidden="true" focusable="false" size={16} />
         <div className="conflict-alert__body">
-          <p className="conflict-alert__text">
-            {alert.hazard} {alert.instruction} {alert.consequence}
-          </p>
-          <div className={byModel ? 'conflict-card__why conflict-card__why--ai' : 'conflict-card__why'}>
-            <p className="small conflict-card__why-label">
-              {byModel ? 'Why the AI flagged it (AI-suggested, not checked)' : 'Why the rules flagged it'}
+          <p className="conflict-alert__text">{conflictAlert(conflict)}</p>
+          <div className={byModel ? 'conflict-alert__why conflict-alert__why--ai' : 'conflict-alert__why'}>
+            <p className="conflict-alert__why-label">
+              {byModel ? (
+                <>
+                  <CircleDashed aria-hidden="true" focusable="false" size={12} />
+                  AI-suggested, not checked
+                </>
+              ) : (
+                'Why flagged'
+              )}
             </p>
-            <ul className="plain-list conflict-card__reasons">
+            <ul className="plain-list conflict-alert__reasons">
               {conflict.reasons.map((reason) => (
                 <li key={reason}>{reason}</li>
               ))}
@@ -324,19 +333,19 @@ function Details({ conflict }: { conflict: Conflict }) {
           </div>
         </div>
       </div>
-      <div className="grid-12 conflict-card__sides">
-        {conflict.facts.map((fact) => (
-          <Side key={fact.id} fact={fact} differs={differs} />
+      <div className={`conflict-sides conflict-sides--${conflict.facts.length === 1 ? 'one' : 'two'}`}>
+        {conflict.facts.map((fact, index) => (
+          <Side key={fact.id} fact={fact} letter={String.fromCharCode(65 + index)} differs={differs} />
         ))}
       </div>
     </>
   )
 }
 
-/** One source of a conflict: what the fact says now, its fields, its quote on its page,
- * and the generic name and class the rules compared. The quote came from an uploaded
- * file: `SourceViewer` renders it as text. */
-function Side({ fact, differs }: { fact: ReviewFact; differs: Set<string> }) {
+/** One source of a conflict: a file · page header, the fact in words, its fields, the
+ * generic name and class the rules compared, and its quote on its page. The quote came
+ * from an uploaded file: `SourceViewer` renders it as text. */
+function Side({ fact, letter, differs }: { fact: ReviewFact; letter: string; differs: Set<string> }) {
   const rows = fieldsOf(fact.current)
   const generic =
     fact.normalized_name && fact.normalized_name.toLowerCase() !== fact.current.name.toLowerCase()
@@ -348,24 +357,32 @@ function Side({ fact, differs }: { fact: ReviewFact; differs: Set<string> }) {
     .join(', ')
 
   return (
-    <div className="col-6 conflict-side">
-      <p className="conflict-side__fact">
-        {kindName(fact.current.kind, 1)}: {factText(fact.current)}
-        {fact.status === 'corrected' && ' (corrected by a clinician)'}
-      </p>
-      {rows.length > 0 && (
-        <table className="conflict-fields">
-          <caption className="visually-hidden">
-            Fields in {fact.document_filename}, page {fact.extracted.page}
-          </caption>
-          <tbody>
-            {rows.map((row) => (
-              <FieldLine key={row.label} row={row} differs={differs.has(row.label)} />
-            ))}
-          </tbody>
-        </table>
-      )}
-      {matched && <p className="small muted conflict-side__matched">Compared by {matched}.</p>}
+    <div className="conflict-side">
+      <div className="conflict-side__head" aria-hidden="true">
+        <span className="conflict-side__letter">{letter}</span>
+        <FileText aria-hidden="true" focusable="false" size={14} />
+        <span className="conflict-side__file">{fact.document_filename}</span>
+        <span className="conflict-side__page num">p.{fact.extracted.page}</span>
+      </div>
+      <div className="conflict-side__summary">
+        <p className="conflict-side__fact">
+          {kindName(fact.current.kind, 1)}: {factText(fact.current)}
+          {fact.status === 'corrected' && ' (corrected by a clinician)'}
+        </p>
+        {rows.length > 0 && (
+          <table className="conflict-fields">
+            <caption className="visually-hidden">
+              Fields in {fact.document_filename}, page {fact.extracted.page}
+            </caption>
+            <tbody>
+              {rows.map((row) => (
+                <FieldLine key={row.label} row={row} differs={differs.has(row.label)} />
+              ))}
+            </tbody>
+          </table>
+        )}
+        {matched && <p className="conflict-side__matched">Compared by {matched}.</p>}
+      </div>
       <div className="conflict-side__source">
         <SourceViewer fact={fact} quotes={[fact]} />
       </div>
@@ -373,9 +390,9 @@ function Side({ fact, differs }: { fact: ReviewFact; differs: Set<string> }) {
   )
 }
 
-/** One field. A value that differs from the other source is amber with a triangle and
- * the words "differs from the other source" under it; a screen reader hears them in
- * brackets after the value, so the colour never carries the meaning alone. */
+/** One field. A value that differs from the other source is amber with a triangle, and
+ * a screen reader hears "(differs from the other source)" after it, so colour never
+ * carries the meaning alone. */
 function FieldLine({ row, differs }: { row: FieldRow; differs: boolean }) {
   let value: ReactNode = row.compare
   if (row.amount !== undefined) {
@@ -389,16 +406,13 @@ function FieldLine({ row, differs }: { row: FieldRow; differs: boolean }) {
     <tr>
       <th scope="row">{row.label}</th>
       <td className={differs ? 'num conflict-fields__differs' : 'num'}>
-        {differs && (
-          <TriangleAlert className="conflict-fields__icon" aria-hidden="true" focusable="false" size={16} />
-        )}
-        {value}
-        {differs && (
-          <span className="conflict-fields__note">
-            <span className="visually-hidden"> (</span>differs from the other source
-            <span className="visually-hidden">)</span>
-          </span>
-        )}
+        <span className="conflict-fields__value">
+          {value}
+          {differs && (
+            <span className="visually-hidden"> (differs from the other source)</span>
+          )}
+        </span>
+        {differs && <TriangleAlert className="conflict-fields__icon" aria-hidden="true" focusable="false" size={14} />}
       </td>
     </tr>
   )
@@ -471,7 +485,7 @@ function DecisionForm({
   }
 
   return (
-    <div className="conflict-card__decision">
+    <div className="conflict-row__decision">
       <Field
         label="Note"
         hint="Say what you confirmed, or why this is not a conflict."
@@ -484,7 +498,7 @@ function DecisionForm({
         )}
       </Field>
       {error && <Notice tone="error">{error}</Notice>}
-      <div className="button-row">
+      <div className="button-row conflict-row__buttons">
         <Button variant="primary" icon={CircleCheck} onClick={(event) => decide('resolve', event)}
           aria-label={`Mark resolved: ${subject}`}>
           Mark resolved
@@ -523,7 +537,7 @@ function ReopenForm({
   }, [noteInput])
 
   return (
-    <div id={id} className="conflict-card__reopen">
+    <div id={id} className="conflict-row__reopen-form">
       <Field
         label="Why reopen"
         hint="Say what changed, such as a new document or a call with the prescriber."
@@ -536,7 +550,7 @@ function ReopenForm({
         )}
       </Field>
       {error && <Notice tone="error">{error}</Notice>}
-      <div className="button-row">
+      <div className="button-row conflict-row__buttons">
         <Button variant="primary" icon={RotateCcw}
           onClick={(event) => run(event, async () => onReopened(await api.reopenConflict(conflict.id, note)))}
           aria-label={`Reopen conflict: ${subject}`}>

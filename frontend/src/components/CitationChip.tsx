@@ -25,14 +25,14 @@ export interface CitationChipProps {
   facts: CitedFact[]
 }
 
-/** A citation to one source page, written "1 · p.2" with a file icon, in the AI's slate
- * blue on a dashed edge: the chip belongs to the model's sentence. It opens a popover
- * with the cited facts and **Open original**, so a claim and its source are on one
- * screen. The facts themselves are clinician-verified, so the popover is neutral, with
- * the reviewer in the human green. A disclosure, not a dialog: Enter or Space toggles it, focus stays on the
- * chip and Tab goes on into the popover, and Escape or a click outside closes it, with
- * Escape returning focus to the chip. On paper it prints as "[1]", as a plain citation
- * did before. */
+/** A citation to one source page, "1 · p.2", set small and raised like a superscript
+ * after the sentence, in the AI's violet on a dashed edge: the chip belongs to the model's
+ * sentence. It opens a popover with the cited facts and **Open original**, so a claim and
+ * its source are on one screen. The facts themselves are clinician-verified, so the
+ * popover is neutral, with the reviewer in the human green. A disclosure, not a dialog:
+ * Enter or Space toggles it, focus stays on the chip and Tab goes on into the popover,
+ * and Escape or a click outside closes it, with Escape returning focus to the chip. On
+ * paper it prints as "[1]". */
 export function CitationChip({ number, filename, page, href, facts }: CitationChipProps) {
   const [open, setOpen] = useState(false)
   const popoverId = useId()
@@ -74,14 +74,16 @@ export function CitationChip({ number, filename, page, href, facts }: CitationCh
         aria-controls={popoverId}
         onClick={() => setOpen((was) => !was)}
       >
-        <FileText className="citation-chip__icon" aria-hidden="true" focusable="false" size={14} />
         {number} · p.{page}
       </button>
       {/* Spans, not divs: the chip sits inside a sentence's <p>. */}
       <span id={popoverId} className="citation-chip__popover" role="group" aria-label={`Source ${number}`} hidden={!open}>
         <span className="citation-chip__source num">
-          <FileText className="citation-chip__icon" aria-hidden="true" focusable="false" size={16} />
-          <span>
+          <span className="citation-chip__number" aria-hidden="true">
+            {number}
+          </span>
+          <FileText className="citation-chip__icon" aria-hidden="true" focusable="false" size={14} />
+          <span className="citation-chip__file">
             {filename} · p. {page}
           </span>
         </span>
@@ -92,7 +94,7 @@ export function CitationChip({ number, filename, page, href, facts }: CitationCh
               {fact.quote && <span className="citation-chip__quote">“{fact.quote}”</span>}
               {fact.reviewer && (
                 <span className="citation-chip__reviewer">
-                  <CircleCheck className="citation-chip__icon" aria-hidden="true" focusable="false" size={16} />
+                  <CircleCheck className="citation-chip__icon" aria-hidden="true" focusable="false" size={14} />
                   <span>Verified by {fact.reviewer}</span>
                 </span>
               )}

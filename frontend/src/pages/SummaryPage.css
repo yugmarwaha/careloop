@@ -1,18 +1,95 @@
-/* The Summary tab (proposal section 5): the summary on 8 of 12 columns, its Sources
-   table on the other 4, stacking under 768 px (.grid-12). Values come from
-   styles/tokens.css. */
-.summary-page__notice-text {
+/* The Summary tab: a clinical document. The summary card (header with the actions, then a
+   paper-like reading column) beside a slim Sources rail; the rail drops under it on a
+   narrow screen. Values come from styles/tokens.css. */
+.summary-page {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.summary-page .notice p {
   margin: 0 0 var(--space-2);
 }
 
-/* The AI marking: the model wrote what follows. Slate blue on a dashed edge, as every
-   piece of model output is, with the circle-dashed icon and the words saying so. */
+.summary-page .notice p:last-child {
+  margin-bottom: 0;
+}
+
+.summary-page .notice .button {
+  margin-top: var(--space-1);
+}
+
+.summary-doc {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 18rem;
+  gap: var(--space-4);
+  align-items: start;
+}
+
+/* ---- The document --------------------------------------------------------------- */
+/* No card padding, and no overflow clip (unlike .card--flush): a citation's popover must
+   float past the card's edge. */
+.summary-doc__main {
+  padding: 0;
+}
+
+.summary-doc__header {
+  flex-wrap: wrap;
+  min-height: 4rem;
+}
+
+.summary-doc__heading {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.summary-doc__heading h2:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
+  border-radius: var(--radius-sm);
+}
+
+.summary-doc__meta {
+  margin: 0;
+  font-size: var(--text-13);
+  color: var(--color-ink-subtle);
+}
+
+.summary-doc__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* "Copied" lives in its own status line, shown only while it has words. */
+.summary-doc__copied {
+  margin: 0;
+  font-size: var(--text-13);
+  color: var(--color-ink-muted);
+}
+
+.summary-doc__copied:not(:empty) {
+  padding: var(--space-2) var(--space-5);
+  background: var(--color-surface-subtle);
+  border-bottom: 1px solid var(--color-border);
+}
+
+/* The paper: one column at reading width, generous margins, 16/1.6. */
+.summary-doc__paper {
+  max-width: calc(var(--measure) + 2 * var(--space-10));
+  margin: 0 auto;
+  padding: var(--space-8) var(--space-10) var(--space-8);
+}
+
+/* The AI marker: violet on a dashed edge, as every piece of model output is. */
 .summary-page__ai-mark {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-2);
-  margin: 0 0 var(--space-2);
-  padding: var(--space-1) var(--space-2);
+  gap: var(--space-1);
+  margin: 0 0 var(--space-5);
+  padding: 2px var(--space-2);
+  font-size: var(--text-12);
   font-weight: var(--weight-medium);
   line-height: var(--leading-tight);
   color: var(--color-ai-text);
@@ -21,69 +98,118 @@
   border-radius: var(--radius-sm);
 }
 
-.summary-page__ai-icon {
-  flex: none;
-}
-
-.summary-page__meta {
-  margin: 0 0 var(--space-3);
-}
-
-.summary-page__actions {
-  flex-wrap: wrap;
-  align-items: center;
-  padding-bottom: var(--space-4);
-  border-bottom: 1px solid var(--color-border);
-}
-
-.summary-page__copied {
+.summary-doc__body {
   margin: 0;
-}
-
-/* The prose: 16 px at 1.5, never wider than 70ch. Each sentence carries the dashed AI
-   rule and ends in its citation chips. */
-.summary-page__body {
-  max-width: var(--measure);
-  padding-top: var(--space-4);
   font-size: var(--text-16);
-  line-height: var(--leading-prose);
+  line-height: 1.75;
+  color: var(--color-ink);
 }
 
+/* A sentence lights up faintly with the AI's tint while its chip or text is pointed
+   at, so a claim and its citations read as one. */
 .summary-page__sentence {
-  margin: 0 0 var(--space-3);
-  padding-left: var(--space-3);
-  border-left: 2px dashed var(--color-ai-border);
+  border-radius: var(--radius-sm);
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
 }
 
-.summary-page__footer {
-  max-width: var(--measure);
-  margin: var(--space-4) 0 0;
+.summary-page__sentence:hover,
+.summary-page__sentence:has(.citation-chip__button[aria-expanded='true']) {
+  background: var(--color-ai-bg);
+}
+
+.summary-doc__footer {
+  margin: var(--space-8) 0 0;
   padding-top: var(--space-3);
+  font-size: var(--text-13);
+  color: var(--color-ink-subtle);
   border-top: 1px solid var(--color-border);
 }
 
-.summary-page__file {
-  overflow-wrap: anywhere;
+/* ---- The Sources rail ----------------------------------------------------------- */
+/* As tall as the summary's header, so the two cards' hairlines line up. */
+.summary-doc__rail-header {
+  justify-content: flex-start;
+  gap: var(--space-2);
+  min-height: 4rem;
 }
 
-.summary-page__sources .summary-page__view {
+.summary-sources {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-13);
+}
+
+.summary-sources tbody th,
+.summary-sources tbody td {
+  height: 2.5rem;
+  padding: var(--space-2) var(--space-2);
+  vertical-align: middle;
+  text-align: left;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.summary-sources tbody tr:last-child > * {
+  border-bottom: 0;
+}
+
+.summary-sources tbody .summary-sources__number {
   width: 1%;
-  text-align: right;
+  padding-left: var(--space-4);
+  font-weight: var(--weight-semibold);
+  color: var(--color-ai-text);
   white-space: nowrap;
 }
 
-.summary-page__view-link {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  font-weight: var(--weight-medium);
+.summary-sources__file {
+  overflow-wrap: anywhere;
+  color: var(--color-ink);
+}
+
+.summary-sources__page {
+  width: 1%;
+  white-space: nowrap;
+  color: var(--color-ink-subtle);
+}
+
+.summary-sources__page::before {
+  content: 'p.';
+}
+
+.summary-sources tbody .summary-sources__view {
+  width: 1%;
+  padding-right: var(--space-3);
+}
+
+.summary-sources__link {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  color: var(--color-ink-muted);
+  border-radius: var(--radius-md);
+}
+
+.summary-sources__link:hover {
+  color: var(--color-accent);
+  background: var(--color-accent-tint);
 }
 
 /* The sources stay beside the sentences while a long summary scrolls. */
-@media (min-width: 48rem) {
-  .summary-page__aside {
+@media (min-width: 64rem) {
+  .summary-doc__rail {
     position: sticky;
     top: calc(var(--sticky-top, var(--topbar-height)) + var(--space-4));
+  }
+}
+
+@media (max-width: 63.9375rem) {
+  .summary-doc {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .summary-doc__paper {
+    padding: var(--space-6) var(--space-5);
   }
 }
 
@@ -91,6 +217,10 @@
 @media (prefers-reduced-motion: no-preference) {
   .summary-page__writing .notice__icon {
     animation: summary-page-spin 2s linear infinite;
+  }
+
+  .summary-page__sentence {
+    transition: background var(--motion-fast);
   }
 }
 
@@ -100,42 +230,46 @@
   }
 }
 
-/* Printing gives the summary and its sources, with any notice (an out-of-date summary
-   must say so on paper too), but no header, tabs or buttons; the sources go under the
-   summary rather than beside it, without their View links. */
+/* Paper gets the summary and its sources, with any notice (an out-of-date summary must
+   say so on paper too), but no buttons, AI chip or links; the sources go under the
+   summary, and the chips print as "[1]" (CitationChip.css). */
 @media print {
-  .skip-link,
-  .app-header,
-  .page-heading__breadcrumb,
-  .tab-nav,
   .summary-page .button,
-  .summary-page__copied,
+  .summary-doc__actions,
+  .summary-doc__copied,
   .summary-page__ai-mark,
-  .summary-page__view {
+  .summary-sources__view {
     display: none;
   }
 
-  /* Paper keeps today's output: no rule, and the chips print as "[1]" (CitationChip.css). */
-  .summary-page__sentence {
-    padding-left: 0;
-    border-left: 0;
-  }
-
-  .summary-page__actions {
-    padding: 0;
-    border: 0;
-  }
-
-  .summary-page .summary-page__summary {
+  .summary-doc {
     display: block;
   }
 
-  .summary-page__aside {
-    position: static;
+  .summary-page .card {
+    box-shadow: none;
   }
 
-  .summary-page .card {
-    border: 0;
-    padding: 0;
+  .summary-doc__header {
+    padding: 0 0 var(--space-2);
+  }
+
+  .summary-doc__paper {
+    max-width: none;
+    padding: var(--space-4) 0;
+  }
+
+  .summary-page__sentence,
+  .summary-page__sentence:hover {
+    background: none;
+  }
+
+  .summary-doc__rail {
+    position: static;
+    margin-top: var(--space-4);
+  }
+
+  .summary-doc__rail-header {
+    padding: 0 0 var(--space-2);
   }
 }

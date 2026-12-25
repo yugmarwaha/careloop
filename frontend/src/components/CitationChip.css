@@ -1,12 +1,13 @@
-/* CitationChip: a source citation in the AI's slate blue on a dashed edge (the AI
-   marker, as on StatusLabel's ai tone), with its popover. The popover floats, so it is
-   one of the two things that cast a shadow (--shadow-float). Values come from
-   styles/tokens.css. Every part is a span, since the chip sits inside a <p>. */
+/* CitationChip: a small raised citation after a sentence, in the AI's violet on a dashed
+   edge (the AI marker, as on StatusLabel's ai tone), with its popover. The popover floats,
+   so it casts a shadow (--shadow-float). Every part is a span, since the chip sits inside
+   a <p>. Values come from styles/tokens.css. */
 .citation-chip {
   position: relative;
   display: inline-block;
-  margin-left: var(--space-1);
-  vertical-align: middle;
+  margin-left: 2px;
+  vertical-align: 0.4em;
+  line-height: 1;
 }
 
 /* The "[1]" a printed page shows instead of the chip. */
@@ -18,20 +19,24 @@
   flex: none;
 }
 
+/* 18 px high, 12 px figures: it reads as a footnote mark, yet keeps a usable target
+   through its padding. */
 .citation-chip__button {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-1);
-  padding: 0 var(--space-2) 0 var(--space-1);
+  height: 1.125rem;
+  padding: 0 5px;
+  font: inherit;
+  font-family: var(--font-sans);
+  font-size: var(--text-12);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: var(--font-numeric);
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--color-ai-text);
+  background: var(--color-ai-bg);
   border: 1px dashed var(--color-ai-border);
   border-radius: var(--radius-sm);
-  background: var(--color-ai-bg);
-  color: var(--color-ai-text);
-  font: inherit;
-  font-size: var(--text-14);
-  font-weight: var(--weight-medium);
-  line-height: var(--leading-tight);
-  white-space: nowrap;
   cursor: pointer;
 }
 
@@ -41,40 +46,70 @@
   border-color: var(--color-ai-text);
 }
 
+.citation-chip__button:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 1px;
+}
+
 /* [hidden] must win, so the open state alone sets display. */
 .citation-chip__popover:not([hidden]) {
   position: absolute;
-  top: 100%;
+  top: calc(100% + var(--space-2));
   left: 0;
   z-index: 10;
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
   width: min(22rem, 80vw);
-  margin-top: var(--space-1);
-  padding: var(--space-3);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
-  box-shadow: var(--shadow-float);
-  color: var(--color-ink);
+  padding: var(--space-3) var(--space-4) var(--space-4);
   font-family: var(--font-sans);
-  font-size: var(--text-14);
+  font-size: var(--text-13);
   font-weight: var(--weight-regular);
   line-height: var(--leading-prose);
   text-align: left;
   white-space: normal;
+  color: var(--color-ink);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-float);
 }
 
 .citation-chip__source,
 .citation-chip__reviewer {
   display: flex;
   align-items: center;
-  gap: var(--space-1);
+  gap: var(--space-2);
 }
 
 .citation-chip__source {
-  color: var(--color-ink-muted);
+  padding-bottom: var(--space-3);
+  font-weight: var(--weight-medium);
+  color: var(--color-ink);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.citation-chip__source > .citation-chip__icon {
+  color: var(--color-ink-subtle);
+}
+
+.citation-chip__number {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  min-width: 1.25rem;
+  height: 1.25rem;
+  padding: 0 4px;
+  font-size: var(--text-12);
+  font-weight: var(--weight-semibold);
+  color: var(--color-ai-text);
+  background: var(--color-ai-bg);
+  border: 1px dashed var(--color-ai-border);
+  border-radius: var(--radius-sm);
+}
+
+.citation-chip__file {
+  min-width: 0;
   overflow-wrap: anywhere;
 }
 
@@ -82,35 +117,38 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
+  color: var(--color-ink-muted);
 }
 
 .citation-chip__fact-text {
   font-weight: var(--weight-medium);
+  color: var(--color-ink);
 }
 
 /* The words on the source page: the document's own text on a white sheet, upright,
-   never italic, in the one sans (no serif, proposal section 10). */
+   in the one sans (proposal section 10). */
 .citation-chip__quote {
   padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  background: var(--color-paper);
-  color: var(--color-paper-ink);
   font-family: var(--font-sans);
   font-style: normal;
+  color: var(--color-paper-ink);
+  background: var(--color-paper);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
 }
 
 /* A clinician decided the fact, so the reviewer is the human green with its check. */
 .citation-chip__reviewer {
-  color: var(--color-human-text);
+  gap: var(--space-1);
   font-weight: var(--weight-medium);
+  color: var(--color-human-text);
 }
 
 .citation-chip__open {
   display: inline-flex;
+  align-self: flex-start;
   align-items: center;
   gap: var(--space-1);
-  align-self: flex-start;
   font-weight: var(--weight-medium);
 }
 

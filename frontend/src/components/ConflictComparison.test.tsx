@@ -71,25 +71,28 @@ describe('ConflictComparison', () => {
       fact(2, { kind: 'medication', name: 'amoxicillin', dose: 500, dose_unit_text: 'mg' }),
     ]))
     expect(screen.queryByText(/differs from the other source/)).not.toBeInTheDocument()
-    expect(screen.getByText('High risk · Allergy and medication')).toHaveClass('status-label--risk')
+    expect(screen.getByText('High risk')).toHaveClass('status-label--risk')
+    expect(screen.getByText('Allergy and medication')).toBeInTheDocument()
   })
 
   it('draws a dismissed conflict on one line, neutral, with Show and Reopen', () => {
     draw(conflict(1, 'C2', 'dismissed', [fact(1, { kind: 'allergy', name: 'penicillin' })]))
     expect(screen.getByText('Dismissed')).toHaveClass('status-label--neutral')
-    expect(screen.getByRole('region', { name: 'penicillin' })).toHaveClass('conflict-card--neutral')
+    expect(screen.getByRole('region', { name: 'penicillin' })).toHaveClass('conflict-row--neutral')
+    // Decided, so the severity keeps its words but loses its colour.
+    expect(screen.getByText('High risk')).not.toHaveClass('status-label--risk')
     expect(screen.getByRole('button', { name: 'Show details: penicillin' })).toHaveAttribute('aria-expanded', 'false')
     expect(screen.getByRole('button', { name: 'Reopen: penicillin' })).toBeInTheDocument()
     expect(screen.queryByRole('table')).not.toBeInTheDocument()
   })
 
-  it('opens an open conflict under its line with an alert naming both sources, and Hide closes it', () => {
+  it('opens an open conflict under its line with a one-sentence alert, and Hide closes it', () => {
     draw(conflict(1, 'C2', 'open', [
       fact(1, { kind: 'allergy', name: 'penicillin', reaction: 'rash' }),
       fact(2, { kind: 'medication', name: 'amoxicillin', dose: 500, dose_unit_text: 'mg' }),
     ]))
-    expect(screen.getByText(/^doc_1\.pdf, page 1 lists an allergy to penicillin, and doc_2\.pdf, page 1 lists amoxicillin/))
-      .toHaveTextContent(/before the medication is given\./)
+    expect(screen.getByText('Amoxicillin matches the listed allergy to penicillin: confirm the allergy with the patient before it is given.'))
+      .toHaveClass('conflict-alert__text')
     expect(screen.getByText('doc_1.pdf · p.1')).toBeInTheDocument()
     expect(screen.getByText('reason 1')).toBeInTheDocument()
 

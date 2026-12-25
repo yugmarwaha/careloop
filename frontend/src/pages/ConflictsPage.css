@@ -1,52 +1,48 @@
-/* The Possible conflicts tab. Each row's own styles, and the .conflict-columns grid
-   the column header shares with the rows, are in components/ConflictComparison.css.
-   Values come from styles/tokens.css. */
-.conflicts__intro {
-  margin-bottom: var(--space-3);
+/* The Possible conflicts tab: a toolbar, a one-line notice, then the queue. Each row's
+   own styles are in components/ConflictComparison.css. Values come from
+   styles/tokens.css. */
+.conflicts {
+  display: grid;
+  gap: var(--space-3);
 }
 
-.conflicts__intro > p {
-  max-width: var(--measure);
-  margin: 0;
+.conflicts__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
 }
 
-.conflicts__intro > .conflicts__counts {
-  margin-top: var(--space-1);
+.conflicts__toolbar .count-pill {
   font-variant-numeric: var(--font-numeric);
 }
 
-.conflicts > .notice {
-  margin-bottom: var(--space-3);
+.conflicts__read-only {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--text-13);
+  color: var(--color-ink-subtle);
 }
 
-/* The list: one panel, the column header band on top, a hairline between rows. No
-   overflow on the panel, so the header can stick. */
-.conflicts__table {
+.conflicts > .notice {
+  padding-block: var(--space-2);
+  font-size: var(--text-13);
+}
+
+.conflicts > .notice .notice__icon {
+  width: 16px;
+  height: 16px;
+  margin-top: 1px;
+}
+
+/* The queue: one card, a hairline between rows, and the size container the rows read
+   to stack on a narrow screen. */
+.conflicts__list {
   container-type: inline-size;
   background: var(--color-surface);
-  border-radius: var(--radius-lg); /* a card (components.css): white, rounded, lifted */
+  border-radius: var(--radius-lg);
   box-shadow: var(--shadow-card);
-}
-
-.conflicts__head {
-  position: sticky;
-  top: var(--sticky-top, var(--topbar-height));
-  z-index: 2;
-  align-items: center;
-  min-height: var(--header-row-height);
-  font-size: var(--text-14);
-  font-weight: var(--weight-semibold);
-  line-height: var(--leading-tight);
-  white-space: nowrap;
-  color: var(--color-ink-muted);
-  background: var(--color-surface-subtle);
-  border-bottom: 1px solid var(--color-border-control);
-  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
-}
-
-/* Narrower than the columns need: the rows stack and label their own cells. */
-@container (max-width: 60rem) {
-  .conflicts__head {
-    display: none;
-  }
 }

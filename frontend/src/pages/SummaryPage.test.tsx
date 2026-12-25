@@ -58,7 +58,7 @@ function fakeServer(options: { role?: Role; views: (SummaryView | Response)[]; g
 }
 
 /** What a printed page shows of `element`: the print stylesheets (SummaryPage.css,
- * CitationChip.css) hide the chips' buttons and popovers and the AI mark line, and show
+ * CitationChip.css) hide the chips' buttons and popovers and the AI mark, and show
  * each chip's "[1]". jsdom applies no print media, so this drops the same parts. */
 function printedText(element: HTMLElement): string {
   const copy = element.cloneNode(true) as HTMLElement
@@ -90,7 +90,7 @@ describe('the Summary tab', () => {
     // On paper the chips are "[1]", as before the chips.
     expect(printedText(card)).toContain('Daniel Reyes has type 2 diabetes and hypertension.[1]')
     expect(printedText(card)).toContain('atorvastatin 40 mg at night.[1][2]')
-    expect(printedText(card)).not.toContain('Written by AI')
+    expect(printedText(card)).not.toContain('AI-written')
     expect(card).toHaveTextContent('Rejected and pending facts are not included. 1 sentence was removed by the citation check.')
 
     const sources = screen.getByRole('region', { name: 'Sources' })
@@ -103,13 +103,13 @@ describe('the Summary tab', () => {
       .toHaveAttribute('href', '/api/documents/1/file#page=2')
   })
 
-  it('marks the summary as the AI’s: a line naming the model and the facts it cites, and a rule on each sentence', async () => {
+  it('marks the summary as the AI’s, with how many verified facts it cites, sentence by sentence', async () => {
     fakeServer({ views: [{ current: summary(), attempt: null }] })
     openSummary()
 
     const card = await screen.findByRole('region', { name: 'Patient record summary' })
     // Facts 3, 4, 9 and 6: four distinct facts, each approved or corrected.
-    expect(within(card).getByText('Written by AI, citing 4 clinician-verified facts')).toHaveClass('summary-page__ai-mark')
+    expect(within(card).getByText('AI-written · cites 4 verified facts')).toHaveClass('summary-page__ai-mark')
     expect(card.querySelectorAll('.summary-page__sentence')).toHaveLength(2)
   })
 

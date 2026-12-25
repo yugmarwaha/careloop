@@ -1,10 +1,10 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { Fragment, useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { CircleDashed, ClipboardCopy, ExternalLink, LoaderCircle, Printer, RefreshCw } from 'lucide-react'
 import { api, documentPageUrl, errorMessage, type Summary, type SummaryView } from '../api/client'
 import { useAuth } from '../auth/context'
-import { Button, CitationChip, Card, Notice, StateMessage } from '../components'
+import { Button, CitationChip, Card, CountPill, Notice, StateMessage } from '../components'
 import { formatDateTime } from '../format'
-import { citedFacts, numbersFor, sourcesOf } from './summarySources'
+import { citedFacts, numbersFor, sourcesOf, type Source } from './summarySources'
 import { usePatientId, useReloadPatient } from './workspace'
 import './SummaryPage.css'
 
@@ -13,12 +13,14 @@ import './SummaryPage.css'
 export const POLL_MS = 2000
 
 /** The Summary tab (proposal section 5): a summary the model wrote from the verified
- * (approved) and corrected facts only, every sentence cited to the page its facts came
- * from, beside a numbered table of those pages. A clinician asks for a new one; the
- * worker writes it while this screen asks again every 2 seconds. A failed attempt shows
- * its reason above the last good summary, never in its place, and a summary the record
- * has moved past says so. Notices are amber for failed and out of date, neutral while
- * writing; only the model's own words are slate blue. */
+ * (approved) and corrected facts only, laid out as a clinical document: a card whose
+ * header holds the title, when and by whom, and the actions, then a paper-like reading
+ * column marked as the AI's, every sentence cited to the page its facts came from, and
+ * a slim numbered Sources rail beside it. A clinician asks for a new one; the worker
+ * writes it while this screen asks again every 2 seconds. A failed attempt shows its
+ * reason above the last good summary, never in its place, and a summary the record has
+ * moved past says so. Notices are amber for failed and out of date, neutral while
+ * writing; only the model's own words are violet. */
 export default function SummaryPage() {
   const patientId = usePatientId()
   // Loads the heading again when an attempt starts or ends, so its Summary status
@@ -161,11 +163,12 @@ export default function SummaryPage() {
           <Card>
             <StateMessage
               variant="empty"
+              art="summary"
               title="No summary yet"
               action={generateButton('Generate summary') || undefined}
             >
               {canGenerate
-                ? 'A summary is written from the verified and corrected facts only, and each sentence links to its source.'
+                ? 'Written from verified and corrected facts only, every sentence cited.'
                 : 'A clinician can generate one once facts are approved.'}
             </StateMessage>
           </Card>
@@ -175,12 +178,12 @@ export default function SummaryPage() {
   )
 }
 
-/** The card's AI mark: who wrote the summary, and how many reviewed facts it cites. Only
+/** The paper's AI mark: the model wrote it, and how many reviewed facts it cites. Only
  * approved and corrected facts reach the model (backend/app/summary.py), so every cited
  * fact is one a clinician confirmed; the screen calls an approved fact "verified". */
 function writtenBy(summary: Summary): string {
   const count = new Set(summary.sentences.flatMap((s) => s.citations.map((c) => c.fact_id))).size
-  return `Written by AI, citing ${count} clinician-verified ${count === 1 ? 'fact' : 'facts'}`
+  return `AI-written · cites ${count} verified ${count === 1 ? 'fact' : 'facts'}`
 }
 
 /** The summary as plain text for a clinic note: each sentence with its source numbers,
@@ -202,9 +205,13 @@ function clinicNoteText(summary: Summary): string {
   ].join('\n')
 }
 
+/** The summary as a document: the card header (title, when and by whom, the actions),
+ * the reading column, and the Sources rail. `newButton` is **Generate new summary**,
+ * or nothing when a notice above already offers it. */
 function SummaryCard({ summary, newButton }: { summary: Summary; newButton: ReactNode }) {
   const { sources, numberOf } = sourcesOf(summary)
   const [copied, setCopied] = useState<string | null>(null)
+  const headingId = useId()
   const dropped = summary.dropped_count
 
   async function copy() {
@@ -217,96 +224,108 @@ function SummaryCard({ summary, newButton }: { summary: Summary; newButton: Reac
   }
 
   return (
-    <div className="grid-12 summary-page__summary">
-      <div className="col-8">
-        <Card title="Patient record summary">
-          <p className="small summary-page__ai-mark">
-            <CircleDashed className="summary-page__ai-icon" aria-hidden="true" focusable="false" size={16} />
-            {writtenBy(summary)}
-          </p>
-          <p className="small muted summary-page__meta">
-            Generated {formatDateTime(summary.finished_at ?? summary.created_at)} by {summary.requested_by_name},
-            from verified and corrected facts
-          </p>
-          <div className="button-row summary-page__actions">
+    <div className="summary-doc">
+      <section className="card summary-doc__main summary-page__summary" aria-labelledby={headingId}>
+        <header className="card__header summary-doc__header">
+          <div className="summary-doc__heading">
+            <h2 id={headingId}>Patient record summary</h2>
+            <p className="summary-doc__meta num">
+              Generated {formatDateTime(summary.finished_at ?? summary.created_at)} by {summary.requested_by_name}
+            </p>
+          </div>
+          <div className="summary-doc__actions">
+            {newButton}
+            <Button variant="quiet" icon={Printer} onClick={() => window.print()}>
+              Print
+            </Button>
             <Button variant="primary" icon={ClipboardCopy} onClick={copy}>
               Copy to clinic note
             </Button>
-            <Button icon={Printer} onClick={() => window.print()}>
-              Print
-            </Button>
-            {newButton}
-            <p className="small summary-page__copied" role="status">
-              {copied}
-            </p>
           </div>
-          <div className="summary-page__body">
+        </header>
+        <p className="summary-doc__copied" role="status">
+          {copied}
+        </p>
+        <div className="summary-doc__paper">
+          <p className="summary-page__ai-mark">
+            <CircleDashed aria-hidden="true" focusable="false" size={14} />
+            {writtenBy(summary)}
+          </p>
+          <p className="summary-doc__body">
             {summary.sentences.map((sentence, index) => (
-              <p key={index} className="summary-page__sentence">
-                {sentence.text}
-                {numbersFor(sentence, numberOf).map((number) => {
-                  const source = sources[number - 1]
-                  return (
-                    <CitationChip
-                      key={number}
-                      number={number}
-                      filename={source.filename}
-                      page={source.page}
-                      href={documentPageUrl(source.documentId, source.page)}
-                      facts={citedFacts(sentence, source)}
-                    />
-                  )
-                })}
-              </p>
+              <Fragment key={index}>
+                <span className="summary-page__sentence">
+                  {sentence.text}
+                  {numbersFor(sentence, numberOf).map((number) => {
+                    const source = sources[number - 1]
+                    return (
+                      <CitationChip
+                        key={number}
+                        number={number}
+                        filename={source.filename}
+                        page={source.page}
+                        href={documentPageUrl(source.documentId, source.page)}
+                        facts={citedFacts(sentence, source)}
+                      />
+                    )
+                  })}
+                </span>{' '}
+              </Fragment>
             ))}
-          </div>
-          <p className="small muted summary-page__footer">
+          </p>
+          <p className="summary-doc__footer">
             Rejected and pending facts are not included.{' '}
             {dropped === 1 ? '1 sentence was' : `${dropped} sentences were`} removed by the citation check.
           </p>
-        </Card>
-      </div>
-      <div className="col-4 summary-page__aside">
-        <Card title="Sources" flush>
-          <table className="data-table summary-page__sources">
-            <thead>
-              <tr>
-                <th scope="col">No.</th>
-                <th scope="col">File</th>
-                <th scope="col" className="data-table__num">
-                  Page
-                </th>
-                <th scope="col" className="summary-page__view">
-                  <span className="visually-hidden">Original</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {sources.map((source) => (
-                <tr key={source.number}>
-                  <th scope="row" className="num">
-                    [{source.number}]
-                  </th>
-                  <td className="summary-page__file">{source.filename}</td>
-                  <td className="data-table__num">{source.page}</td>
-                  <td className="summary-page__view">
-                    <a
-                      className="summary-page__view-link"
-                      href={documentPageUrl(source.documentId, source.page)}
-                      target="_blank"
-                      rel="noreferrer"
-                      aria-label={`View ${source.filename}, page ${source.page}`}
-                    >
-                      View
-                      <ExternalLink aria-hidden="true" focusable="false" size={14} />
-                    </a>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </Card>
-      </div>
+        </div>
+      </section>
+      <SourcesRail sources={sources} />
     </div>
+  )
+}
+
+/** The numbered pages the summary cites, each with a link to the stored file there. */
+function SourcesRail({ sources }: { sources: Source[] }) {
+  const headingId = useId()
+  return (
+    <section className="card card--flush summary-doc__rail" aria-labelledby={headingId}>
+      <header className="card__header summary-doc__rail-header">
+        <h2 id={headingId}>Sources</h2>
+        <CountPill count={sources.length} unit={sources.length === 1 ? 'page' : 'pages'} />
+      </header>
+      <table className="summary-sources">
+        <thead className="visually-hidden">
+          <tr>
+            <th scope="col">No.</th>
+            <th scope="col">File</th>
+            <th scope="col">Page</th>
+            <th scope="col">Original</th>
+          </tr>
+        </thead>
+        <tbody>
+          {sources.map((source) => (
+            <tr key={source.number}>
+              <th scope="row" className="summary-sources__number num">
+                [{source.number}]
+              </th>
+              <td className="summary-sources__file">{source.filename}</td>
+              <td className="summary-sources__page num">{source.page}</td>
+              <td className="summary-sources__view">
+                <a
+                  className="summary-sources__link"
+                  href={documentPageUrl(source.documentId, source.page)}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label={`View ${source.filename}, page ${source.page}`}
+                >
+                  <ExternalLink aria-hidden="true" focusable="false" size={14} />
+                  <span className="visually-hidden">View</span>
+                </a>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
   )
 }

@@ -1,32 +1,196 @@
-/* The Patient overview tab: the patient's words first, the staff's sources after. */
+/* The Patient overview tab, in the Summary tab's document language: the patient's words
+   on paper, the staff's sources under them, an Approval rail beside both. Values come
+   from styles/tokens.css. */
 .patient-overview-page {
-  max-width: 56rem;
+  display: grid;
+  gap: var(--space-3);
 }
 
-.patient-overview-page__make {
-  margin-bottom: var(--space-4);
+.patient-overview-page .notice p {
+  margin: 0 0 var(--space-1);
+}
+
+.patient-overview-page .notice p:last-child {
+  margin-bottom: 0;
+}
+
+.overview-doc {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 18rem;
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.overview-doc__main {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+/* No card padding, and no overflow clip: a citation's popover must float past the edge. */
+.overview-doc__card,
+.overview-doc__rail {
+  padding: 0;
+}
+
+.overview-doc__header {
+  flex-wrap: wrap;
+  min-height: 4rem;
+}
+
+.overview-doc__heading {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.overview-doc__meta {
+  margin: 0;
+  font-size: var(--text-13);
+  color: var(--color-ink-subtle);
+}
+
+/* The paper: the patient's words at 18/1.7, one reading column centred on the card. */
+.overview-doc__paper {
+  max-width: calc(var(--measure) + 2 * var(--space-10));
+  margin: 0 auto;
+  padding: var(--space-8) var(--space-10);
+}
+
+.overview-doc__ai-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin: 0 0 var(--space-5);
+  padding: 2px var(--space-2);
+  font-size: var(--text-12);
+  font-weight: var(--weight-medium);
+  line-height: var(--leading-tight);
+  color: var(--color-ai-text);
+  background: var(--color-ai-bg);
+  border: 1px dashed var(--color-ai-border);
+  border-radius: var(--radius-sm);
 }
 
 .patient-overview-page__patient-view {
-  max-width: var(--measure);
+  margin: 0;
   font-size: var(--text-18);
+  line-height: 1.7;
+  color: var(--color-ink);
+}
+
+/* Each sentence, numbered, with its raised citation chips. */
+.overview-doc__sentences {
+  margin: 0;
+  padding: var(--space-2) var(--space-5) var(--space-3);
+  list-style: none;
+  counter-reset: sentence;
+  font-size: var(--text-14);
+  line-height: 1.7;
+}
+
+.overview-doc__sentences > li {
+  position: relative;
+  padding: var(--space-2) 0 var(--space-2) var(--space-8);
+  counter-increment: sentence;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.overview-doc__sentences > li:last-child {
+  border-bottom: 0;
+}
+
+.overview-doc__sentences > li::before {
+  content: counter(sentence);
+  position: absolute;
+  left: 0;
+  top: var(--space-2);
+  width: var(--space-6);
+  font-size: var(--text-12);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: var(--font-numeric);
+  line-height: 1.7rem;
+  color: var(--color-ink-subtle);
+}
+
+/* ---- The Approval rail ---------------------------------------------------------- */
+.overview-doc__approval {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-5) var(--space-5);
+  font-size: var(--text-14);
   line-height: var(--leading-prose);
 }
 
-.patient-overview-page__sentences {
+.overview-doc__approval p {
   margin: 0;
-  padding-left: var(--space-5);
 }
 
-.patient-overview-page__sentences > li + li {
-  margin-top: var(--space-2);
+.overview-doc__approval .button {
+  justify-content: center;
+  width: 100%;
 }
 
-.patient-overview-page__blockers {
-  margin: var(--space-1) 0 0;
-  padding-left: var(--space-5);
+.patient-overview-page__approved:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
+  border-radius: var(--radius-sm);
 }
 
-.patient-overview-page__approved {
-  margin-top: 0;
+.overview-doc__blockers {
+  display: grid;
+  gap: var(--space-2);
+  color: var(--color-ink-muted);
+}
+
+.overview-doc__blockers ul {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.overview-doc__blockers li {
+  display: flex;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  color: var(--color-ink);
+  background: var(--color-caution-bg);
+  border-radius: var(--radius-md);
+}
+
+.overview-doc__blockers li > svg {
+  flex: none;
+  margin-top: 4px;
+  color: var(--color-caution-text);
+}
+
+@media (min-width: 64rem) {
+  .overview-doc__rail {
+    position: sticky;
+    top: calc(var(--sticky-top, var(--topbar-height)) + var(--space-4));
+  }
+}
+
+@media (max-width: 63.9375rem) {
+  .overview-doc {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .overview-doc__paper {
+    padding: var(--space-6) var(--space-5);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .patient-overview-page__writing .notice__icon {
+    animation: patient-overview-spin 2s linear infinite;
+  }
+}
+
+@keyframes patient-overview-spin {
+  to {
+    transform: rotate(360deg);
+  }
 }

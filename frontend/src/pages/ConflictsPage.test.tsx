@@ -135,6 +135,17 @@ async function card(subject: string): Promise<HTMLElement> {
   return screen.findByRole('region', { name: subject })
 }
 
+/** Chooses a status in the toolbar's filter, once the list has loaded. */
+async function show(status: 'Open' | 'Resolved' | 'Dismissed') {
+  fireEvent.click(await screen.findByRole('button', { name: new RegExp(`^${status} \\d+$`) }))
+}
+
+/** A decided conflict: the Resolved filter, then its row. */
+async function resolvedCard(subject: string): Promise<HTMLElement> {
+  await show('Resolved')
+  return card(subject)
+}
+
 describe('the Possible conflicts tab', () => {
   it('shows each conflict with its severity, rule, status, reasons and both sources side by side', async () => {
     fakeServer()
@@ -142,7 +153,8 @@ describe('the Possible conflicts tab', () => {
 
     const c2 = await card('penicillin and Amoxil')
     expect(screen.getByRole('link', { name: 'Possible conflicts' })).toHaveAttribute('aria-current', 'page')
-    expect(within(c2).getByText('High risk · Allergy and medication')).toHaveClass('status-label--risk')
+    expect(within(c2).getByText('High risk')).toHaveClass('status-label--risk')
+    expect(within(c2).getByText('Allergy and medication')).toBeInTheDocument()
     expect(within(c2).getByText('C2')).toBeInTheDocument()
     expect(within(c2).getByText('Open')).toBeInTheDocument()
     expect(within(c2).getByText('amoxicillin is in the penicillins class, listed as an allergy.')).toBeInTheDocument()
@@ -165,7 +177,7 @@ describe('the Possible conflicts tab', () => {
     expect(within(c2).queryByRole('button', { name: /^(Previous|Next) page$/ })).not.toBeInTheDocument()
   })
 
-  it('lists open high-risk conflicts first, then the other open ones, then the decided', async () => {
+  it('lists open high-risk conflicts first, then the other open ones; the decided under their filter', async () => {
     const all = conflicts()
     const c5: Conflict = {
       ...all[0], id: 14, rule: 'C5', reasons: ['The AI found the two notes disagree.'],
@@ -179,19 +191,21 @@ describe('the Possible conflicts tab', () => {
     openConflicts()
 
     await card('potassium')
-    const subjects = screen.getAllByRole('heading', { level: 2 })
+    const subjects = () => screen.getAllByRole('heading', { level: 2 })
       .filter((heading) => heading.hasAttribute('tabindex'))
       .map((heading) => heading.textContent)
-    expect(subjects).toEqual(['penicillin and Amoxil', 'asthma and no asthma', 'potassium', 'metformin'])
-    expect(within(await card('asthma and no asthma')).getByText('Check · Contradiction the AI found'))
-      .toHaveClass('status-label--caution')
+    expect(subjects()).toEqual(['penicillin and Amoxil', 'asthma and no asthma', 'potassium'])
+    expect(within(await card('asthma and no asthma')).getByText('Check')).toHaveClass('status-label--caution')
     expect(within(await card('potassium')).getByText('Missing info')).toHaveClass('status-label--neutral')
+
+    await resolvedCard('metformin')
+    expect(subjects()).toEqual(['metformin'])
   })
 
   it('marks the fields that differ between the two sources, in words too', async () => {
     fakeServer()
     openConflicts()
-    const c1 = await card('metformin')
+    const c1 = await resolvedCard('metformin')
 
     fireEvent.click(within(c1).getByRole('button', { name: 'Show details: metformin' }))
 
@@ -215,7 +229,7 @@ describe('the Possible conflicts tab', () => {
     fakeServer({ view })
     openConflicts()
 
-    const c1 = await card('metformin')
+    const c1 = await resolvedCard('metformin')
     // A decided conflict is closed, so open it to see its sources.
     fireEvent.click(within(c1).getByRole('button', { name: 'Show details: metformin' }))
 
@@ -240,7 +254,7 @@ describe('the Possible conflicts tab', () => {
     fakeServer()
     openConflicts()
 
-    const c1 = await card('metformin')
+    const c1 = await resolvedCard('metformin')
     expect(within(c1).getByText('Resolved')).toHaveClass('status-label--human')
     expect(within(c1).getByText(`Resolved by P. Nair, ${formatDateTime(DECIDED_AT)}`)).toBeInTheDocument()
     expect(within(c1).getByText(`With note: ${RESOLVED_NOTE}`)).toBeInTheDocument()
@@ -249,7 +263,7 @@ describe('the Possible conflicts tab', () => {
     expect(within(c1).queryByRole('table')).not.toBeInTheDocument()
     expect(within(c1).queryByLabelText(/Note/)).not.toBeInTheDocument()
     expect(within(c1).getAllByRole('button').map((b) => b.getAttribute('aria-label')))
-      .toEqual(['Show details: metformin', 'Reopen: metformin'])
+      .toEqual(['Reopen: metformin', 'Show details: metformin'])
 
     fireEvent.click(within(c1).getByRole('button', { name: 'Show details: metformin' }))
     expect(within(c1).getByText('The dose differs: 500 mg and 1000 mg.')).toBeInTheDocument()
@@ -270,12 +284,18 @@ describe('the Possible conflicts tab', () => {
     expect(c4.querySelector('img, b')).toBeNull()
   })
 
-  it('counts the conflicts by status', async () => {
+  it('counts the conflicts by status in the filter, and shows one status at a time', async () => {
     fakeServer()
     openConflicts()
 
     await card('potassium')
-    expect(screen.getByText(/^Open: 2 · Resolved: 1 · Dismissed: 0\./)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Open 2' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: 'Resolved 1' })).toHaveAttribute('aria-pressed', 'false')
+    expect(screen.queryByRole('region', { name: 'metformin' })).not.toBeInTheDocument()
+
+    await show('Dismissed')
+    expect(screen.getByText('No dismissed conflicts')).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'potassium' })).not.toBeInTheDocument()
   })
 
   it('warns when drug names are still waiting for a generic name', async () => {
@@ -321,7 +341,8 @@ describe('deciding a conflict', () => {
     expect(within(c2).queryByLabelText(/Note/)).not.toBeInTheDocument()
     expect(screen.getByText('Resolved: penicillin and Amoxil.')).toHaveAttribute('role', 'status')
     await waitFor(() => expect(screen.getByRole('heading', { name: 'potassium' })).toHaveFocus())
-    expect(screen.getByText(/^Open: 1 · Resolved: 2/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Open 1' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Resolved 2' })).toBeInTheDocument()
   })
 
   it('loads the heading again after a decision and after a reopening, so its counts follow', async () => {
@@ -336,7 +357,7 @@ describe('deciding a conflict', () => {
     expect(await within(c2).findByText('Resolved')).toBeInTheDocument()
     await waitFor(() => expect(headingLoads()).toBe(before + 1))
 
-    const c1 = await card('metformin')
+    const c1 = await resolvedCard('metformin')
     fireEvent.click(within(c1).getByRole('button', { name: 'Reopen: metformin' }))
     fireEvent.change(within(c1).getByLabelText(/Why reopen/), { target: { value: 'New letter.' } })
     fireEvent.click(within(c1).getByRole('button', { name: 'Reopen conflict: metformin' }))
@@ -448,7 +469,7 @@ describe('deciding a conflict', () => {
 
     await card('penicillin and Amoxil')
     expect(screen.queryByLabelText(/Note/)).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /Mark resolved|Dismiss|Reopen/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^(Mark resolved|Dismiss|Reopen):/ })).not.toBeInTheDocument()
     expect(screen.getByText(/Only a clinician can resolve, dismiss or reopen a conflict\./)).toBeInTheDocument()
   })
 })
@@ -457,7 +478,7 @@ describe('reopening a decided conflict', () => {
   it('opens a required note field with focus there, and Cancel returns focus to Reopen', async () => {
     fakeServer()
     openConflicts()
-    const c1 = await card('metformin')
+    const c1 = await resolvedCard('metformin')
 
     fireEvent.click(within(c1).getByRole('button', { name: 'Reopen: metformin' }))
 
@@ -475,7 +496,7 @@ describe('reopening a decided conflict', () => {
   it('reopens with the note, announces it, keeps the earlier decision and focuses the heading', async () => {
     const { calls } = fakeServer()
     openConflicts()
-    const c1 = await card('metformin')
+    const c1 = await resolvedCard('metformin')
 
     fireEvent.click(within(c1).getByRole('button', { name: 'Reopen: metformin' }))
     fireEvent.change(within(c1).getByLabelText(/Why reopen/), { target: { value: 'New discharge letter says 500 mg.' } })
@@ -493,13 +514,14 @@ describe('reopening a decided conflict', () => {
     expect(within(c1).getByText(`With note: ${RESOLVED_NOTE}`)).toBeInTheDocument()
     expect(within(c1).getByLabelText(/^Note/)).toBeInTheDocument()
     expect(within(c1).getByRole('button', { name: 'Mark resolved: metformin' })).toBeInTheDocument()
-    expect(screen.getByText(/^Open: 3 · Resolved: 0/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Open 3' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Resolved 0' })).toBeInTheDocument()
   })
 
   it('shows why a reopen without a note is refused on the note, with focus there', async () => {
     fakeServer()
     openConflicts()
-    const c1 = await card('metformin')
+    const c1 = await resolvedCard('metformin')
 
     fireEvent.click(within(c1).getByRole('button', { name: 'Reopen: metformin' }))
     fireEvent.click(within(c1).getByRole('button', { name: 'Reopen conflict: metformin' }))
@@ -514,7 +536,7 @@ describe('reopening a decided conflict', () => {
   it('reloads and says so when another clinician reopened it first', async () => {
     const { state, view } = fakeServer()
     openConflicts()
-    const c1 = await card('metformin')
+    const c1 = await resolvedCard('metformin')
     state.answer = () => {
       Object.assign(view!.conflicts[2], { status: 'open', decision: null })
       return Response.json({ detail: 'This conflict is already open.' }, { status: 409 })
@@ -532,7 +554,7 @@ describe('reopening a decided conflict', () => {
   it('shows any other refusal above the buttons, with focus on the button pressed', async () => {
     const { state } = fakeServer()
     openConflicts()
-    const c1 = await card('metformin')
+    const c1 = await resolvedCard('metformin')
     state.answer = () => Response.json({ detail: 'The server had a problem.' }, { status: 500 })
 
     fireEvent.click(within(c1).getByRole('button', { name: 'Reopen: metformin' }))
