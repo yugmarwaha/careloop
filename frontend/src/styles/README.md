@@ -1,0 +1,23 @@
+# styles
+
+The design tokens: every colour, type size, weight, space, radius, shadow, focus ring and motion time the app uses, as CSS variables on `:root`. Components and pages use the variables, never raw values, so a change is one edit.
+
+| File | What it is |
+|---|---|
+| `tokens.css` | The tokens, from the redesign proposal (`docs/mockups/redesign/proposal.md`), then the dark block, `:root[data-theme='dark']`, which overrides the colours that change in dark mode (decision `sbhargava24/032`). `../index.css` imports it. Colours are hex so the test can read them. |
+| `tokens.test.ts` | Reads `tokens.css` and checks each pair in its `pairs` list in both themes, dark being light plus its overrides: 4.5:1 for text, 3:1 for control edges, status edges and focus rings (WCAG 2.1 AA). It also fails if the dark block names a colour light lacks. A new colour pair gets a row there. |
+
+## Colour
+
+A cool, faintly teal neutral base, and chrome (the rail; the top bar too on sign-in only, decision `ymarwaha/035`) on one gradient from the sign-in backdrop's deep navy to `chrome-tide`. Two accents with two jobs, neither teal (decision `ymarwaha/037`): `accent`, a clear blue (with `accent-hover`, `accent-tint` and the `row-selected` fill, which is that tint), says where the user can act or where they are: links, the active tab's underline, the selection edge and tick, the current rail link's bar and icon, the focus ring. `primary`, near-black (the account panel's colour), says the main action: the primary pill, the selected segmented control, the avatar; it is `#111827`, a step lighter on hover, almost black pressed, and near-white with dark text in dark mode. Teal stays the brand's only: the logo, "Loop" and `brand-loop-ink`, its twin for a light surface (the light rail's "Loop", the sign-in field's focus line); `brand-beat` is the mark's heartbeat on a surface (the light rail, the sign-in card), navy in light mode and white in dark mode (decision `raggarwal24/019`). The safety colours have one meaning each: `risk` (red) is an allergy or a conflict that can harm a patient, `caution` (amber) is look before you trust, `human` (green) is verified by a named clinician, `ai` (violet, so a blue link is never read as AI output) is AI-suggested and unreviewed, `neutral` (grey) is decided or inert. A status always adds an icon and a word. The `sign-in-deep`, `-mid` and `-light` colours are the sign-in screen's decorative gradient only and carry no meaning; `sign-in-success` is the green of the ticks after accepted details, not the human-verified green, and `sign-in-error` the red of refused details, the one red that is not patient risk, used only in the sign-in card (decision `ymarwaha/029`). The `brand-loop` colours draw the rail's mark, the rail search's clear button, the "Loop" of the wordmark, the avatar's ring (decision `ymarwaha/030`) and the current rail link's edge bar (decision `ymarwaha/032`, with `--rail-width-expanded` and `--rail-item-height`); `chrome-tide` is the teal the chrome's gradient runs to, dark enough for white text (decision `ymarwaha/031`). Where the page meets the chrome, the rail casts `--chrome-edge` (a crisp 1 px line, light in dark mode) and `--chrome-shadow` over `--chrome-shadow-size` (decision `ymarwaha/033`). Content cards use `--radius-lg` and `--shadow-card`, the page `--page-backdrop` (the page colour with one faint teal wash), and every button `--radius-pill` (decision `ymarwaha/031`). Why, and what was rejected: `docs/decisions/sbhargava24/023-clinical-command-center.md`.
+
+Dark mode (`data-theme="dark"` on `<html>`, set by `../preferences/`) darkens the surfaces and lightens the text; each safety colour keeps its hue and meaning, and the accent becomes a light blue and the primary near-white, each with dark text on it. The paper and its marks (`paper`, `paper-ink`, `paper-rule`, `mark`), the chrome, the brand and the sign-in backdrop are the same in both themes, except `brand-loop-ink` and `brand-beat`, drawn on the surface, which lighten: a source page stays a white sheet.
+
+## Type
+
+IBM Plex Sans 400, 500, 600 and IBM Plex Mono 400, self-hosted from `@fontsource` in `../main.tsx` (no font CDN). The scale is `--text-14` to `--text-32` (18 only in the sign-in card); 14 px is the floor. `:root` sets tabular, lining figures for every number. Mono is only for MRNs, codes and IDs (`.mono`).
+
+## Layout helpers in `../index.css`
+
+- `.grid-12` on a parent, `.col-3` to `.col-8` and `.col-12` on its children: 12 columns with 24 px gutters, one column under 768 px in DOM order.
+- `.num` applies tabular figures where an element resets them; `.mono` sets Plex Mono with a slashed zero.
