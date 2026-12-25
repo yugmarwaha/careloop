@@ -1,0 +1,55 @@
+{
+  "document": "documents/SYN-00005/prescription.jpg",
+  "document_sha256": "90410673e85bed9939e207353d7df1098395059d3fe5275ca6ffa102537ede87",
+  "model": "gemini-3.5-flash-lite",
+  "prompt_version": "extract-v2",
+  "recorded_on": "2026-11-29",
+  "answer": {
+    "facts": [
+      {
+        "quote": "amlodipine 2.5 mg tablet, take by mouth once daily",
+        "page": 1,
+        "confidence": 0.99,
+        "kind": "medication",
+        "name": "amlodipine",
+        "dose": 2.5,
+        "dose_unit_text": "mg",
+        "frequency": "once daily",
+        "route": "by mouth",
+        "active": true
+      },
+      {
+        "quote": "lisinopril 10 mg tablet, take by mouth once daily",
+        "page": 1,
+        "confidence": 0.99,
+        "kind": "medication",
+        "name": "lisinopril",
+        "dose": 10,
+        "dose_unit_text": "mg",
+        "frequency": "once daily",
+        "route": "by mouth",
+        "active": true
+      },
+      {
+        "quote": "furosemide tablet, take by mouth once daily",
+        "page": 1,
+        "confidence": 0.99,
+        "kind": "medication",
+        "name": "furosemide",
+        "dose": null,
+        "dose_unit_text": null,
+        "frequency": "once daily",
+        "route": "by mouth",
+        "active": true
+      }
+    ],
+    "document_type": "prescription",
+    "document_date": "2026-10-10",
+    "pages": [
+      {
+        "page": 1,
+        "text": "Lakeside Family Clinic\n100 Example Way, Example City | Tel 555-0100\n\nPrescription\n\nPatient: Khalilah Sirena Feest\nDate of birth: 1969-09-14\nSex: Female\nMRN: SYN-00005\nDate written: 2026-10-10\n\nMedications\namlodipine 2.5 mg tablet, take by mouth once daily\nlisinopril 10 mg tablet, take by mouth once daily\nfurosemide tablet, take by mouth once daily\n\nDispense a 30-day supply. Refills: 2.\n\nSigned: A. Lin, MD\n\nSynthetic record made for CareLoop testing. Not a real patient.\nPage 1 of 1"
+      }
+    ]
+  }
+}

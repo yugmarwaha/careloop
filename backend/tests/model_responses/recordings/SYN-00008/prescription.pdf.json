@@ -1,0 +1,37 @@
+{
+  "document": "documents/SYN-00008/prescription.pdf",
+  "document_sha256": "3ed65d58471cffb8dba34ae4377ba7cdd6c2b02ef2da093c5e5b43ad8fc53045",
+  "model": "gemini-3.5-flash-lite",
+  "prompt_version": "extract-v2",
+  "recorded_on": "2026-11-29",
+  "answer": {
+    "facts": [
+      {
+        "quote": "amlodipine 2.5 mg tablet, take by mouth once daily",
+        "page": 1,
+        "confidence": 1,
+        "kind": "medication",
+        "name": "amlodipine",
+        "dose": 2.5,
+        "dose_unit_text": "mg",
+        "frequency": "once daily",
+        "route": "by mouth",
+        "active": true
+      },
+      {
+        "quote": "lisinopril 10 mg tablet, take by mouth once daily",
+        "page": 1,
+        "confidence": 1,
+        "kind": "medication",
+        "name": "lisinopril",
+        "dose": 10,
+        "dose_unit_text": "mg",
+        "frequency": "once daily",
+        "route": "by mouth",
+        "active": true
+      }
+    ],
+    "document_type": "prescription",
+    "document_date": "2026-10-13"
+  }
+}

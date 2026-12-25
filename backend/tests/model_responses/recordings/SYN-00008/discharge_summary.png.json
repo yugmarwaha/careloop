@@ -1,0 +1,95 @@
+{
+  "document": "documents/SYN-00008/discharge_summary.png",
+  "document_sha256": "5d6e64c5dcaebe3f96f236b779ef5c83eb7c5f2952baf744a17ba5fb8d9d6245",
+  "model": "gemini-3.5-flash-lite",
+  "prompt_version": "extract-v2",
+  "recorded_on": "2026-11-29",
+  "answer": {
+    "facts": [
+      {
+        "quote": "Osteoarthritis of hip",
+        "page": 1,
+        "confidence": 0.99,
+        "kind": "diagnosis",
+        "name": "Osteoarthritis of hip"
+      },
+      {
+        "quote": "Hyperlipidemia",
+        "page": 1,
+        "confidence": 0.99,
+        "kind": "diagnosis",
+        "name": "Hyperlipidemia"
+      },
+      {
+        "quote": "Essential hypertension",
+        "page": 1,
+        "confidence": 0.99,
+        "kind": "diagnosis",
+        "name": "Essential hypertension"
+      },
+      {
+        "quote": "Chronic sinusitis",
+        "page": 1,
+        "confidence": 0.99,
+        "kind": "diagnosis",
+        "name": "Chronic sinusitis"
+      },
+      {
+        "quote": "amlodipine 2.5 mg tablet, take by mouth once daily",
+        "page": 1,
+        "confidence": 0.99,
+        "kind": "medication",
+        "name": "amlodipine",
+        "dose": 2.5,
+        "dose_unit_text": "mg",
+        "frequency": "once daily",
+        "route": "by mouth",
+        "active": true
+      },
+      {
+        "quote": "lisinopril 10 mg tablet, take by mouth once daily",
+        "page": 1,
+        "confidence": 0.99,
+        "kind": "medication",
+        "name": "lisinopril",
+        "dose": 10,
+        "dose_unit_text": "mg",
+        "frequency": "once daily",
+        "route": "by mouth",
+        "active": true
+      },
+      {
+        "quote": "naproxen 220 mg tablet, take by mouth once daily",
+        "page": 1,
+        "confidence": 0.99,
+        "kind": "medication",
+        "name": "naproxen",
+        "dose": 220,
+        "dose_unit_text": "mg",
+        "frequency": "once daily",
+        "route": "by mouth",
+        "active": true
+      },
+      {
+        "quote": "simvastatin 10 mg tablet, take by mouth once daily",
+        "page": 1,
+        "confidence": 0.99,
+        "kind": "medication",
+        "name": "simvastatin",
+        "dose": 10,
+        "dose_unit_text": "mg",
+        "frequency": "once daily",
+        "route": "by mouth",
+        "active": true
+      }
+    ],
+    "document_type": "discharge_summary",
+    "document_date": "2026-09-09",
+    "pages": [
+      {
+        "page": 1,
+        "text": "Riverbend Community Hospital\n100 Example Way, Example City | Tel 555-0100\n\nDischarge Summary\nPatient: Winston Ebert\nDate of birth: 1960-08-02\nSex: Male\nMRN: SYN-00008\nDischarge date: 2026-09-09\n\nHospital course\nAdmitted for evaluation and medication review.\nCondition at discharge: stable.\n\nDischarge diagnoses\nOsteoarthritis of hip\nHyperlipidemia\nEssential hypertension\nChronic sinusitis\n\nAllergies\nNo known allergies\n\nDischarge medications\namlodipine 2.5 mg tablet, take by mouth once daily\nlisinopril 10 mg tablet, take by mouth once daily\nnaproxen 220 mg tablet, take by mouth once daily\nsimvastatin 10 mg tablet, take by mouth once daily\n\nFollow-up\nSee your primary care clinician within two weeks.\n\nSigned: R. Okafor, MD\n\nSynthetic record made for CareLoop testing. Not a real patient.\nPage 1 of 1"
+      }
+    ]
+  }
+}

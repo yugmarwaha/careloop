@@ -1,0 +1,115 @@
+{
+  "document": "documents/SYN-00002/discharge_summary.pdf",
+  "document_sha256": "181d21c75e8681fa73e0b5a1249053ba91c5b556e9c3ba1748fb54c937ebb73e",
+  "model": "gemini-3.5-flash-lite",
+  "prompt_version": "extract-v2",
+  "recorded_on": "2026-11-29",
+  "answer": {
+    "facts": [
+      {
+        "quote": "Hyperglycemia",
+        "page": 1,
+        "confidence": 1,
+        "kind": "diagnosis",
+        "name": "Hyperglycemia"
+      },
+      {
+        "quote": "Hypertriglyceridemia",
+        "page": 1,
+        "confidence": 1,
+        "kind": "diagnosis",
+        "name": "Hypertriglyceridemia"
+      },
+      {
+        "quote": "Metabolic syndrome X",
+        "page": 1,
+        "confidence": 1,
+        "kind": "diagnosis",
+        "name": "Metabolic syndrome X"
+      },
+      {
+        "quote": "Diabetes mellitus type 2",
+        "page": 1,
+        "confidence": 1,
+        "kind": "diagnosis",
+        "name": "Diabetes mellitus type 2"
+      },
+      {
+        "quote": "Essential hypertension",
+        "page": 1,
+        "confidence": 1,
+        "kind": "diagnosis",
+        "name": "Essential hypertension"
+      },
+      {
+        "quote": "Grass pollen",
+        "page": 1,
+        "confidence": 1,
+        "kind": "allergy",
+        "name": "Grass pollen"
+      },
+      {
+        "quote": "Lisinopril - reaction: cough",
+        "page": 1,
+        "confidence": 1,
+        "kind": "allergy",
+        "name": "Lisinopril",
+        "reaction": "cough"
+      },
+      {
+        "quote": "Mold - reaction: nasal discharge present",
+        "page": 1,
+        "confidence": 1,
+        "kind": "allergy",
+        "name": "Mold",
+        "reaction": "nasal discharge present"
+      },
+      {
+        "quote": "Wheat - reaction: eruption of skin",
+        "page": 1,
+        "confidence": 1,
+        "kind": "allergy",
+        "name": "Wheat",
+        "reaction": "eruption of skin"
+      },
+      {
+        "quote": "diphenhydramine 25 mg tablet, take by mouth as needed",
+        "page": 1,
+        "confidence": 1,
+        "kind": "medication",
+        "name": "diphenhydramine",
+        "dose": 25,
+        "dose_unit_text": "mg",
+        "frequency": "as needed",
+        "route": "by mouth",
+        "active": true
+      },
+      {
+        "quote": "hydrochlorothiazide 25 mg tablet, take by mouth once daily",
+        "page": 1,
+        "confidence": 1,
+        "kind": "medication",
+        "name": "hydrochlorothiazide",
+        "dose": 25,
+        "dose_unit_text": "mg",
+        "frequency": "once daily",
+        "route": "by mouth",
+        "active": true
+      },
+      {
+        "quote": "Glucophage XR 500 mg extended-release tablet, take by mouth BID",
+        "page": 1,
+        "confidence": 1,
+        "kind": "medication",
+        "name": "Glucophage XR",
+        "dose": 500,
+        "dose_unit_text": "mg",
+        "frequency": "BID",
+        "route": "by mouth",
+        "active": true
+      }
+    ],
+    "document_type": "discharge_summary",
+    "document_date": "2026-09-03"
+  }
+}

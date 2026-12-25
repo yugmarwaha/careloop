@@ -1,0 +1,37 @@
+{
+  "document": "documents/SYN-00006/prescription.pdf",
+  "document_sha256": "dd5dab284059d825cdd2ec160f9c581c9948ced544fb01f8b4b01658d3ce9366",
+  "model": "gemini-3.5-flash-lite",
+  "prompt_version": "extract-v2",
+  "recorded_on": "2026-11-29",
+  "answer": {
+    "facts": [
+      {
+        "quote": "amlodipine 2.5 mg tablet, take by mouth twice daily",
+        "page": 1,
+        "confidence": 0.99,
+        "kind": "medication",
+        "name": "amlodipine",
+        "dose": 2.5,
+        "dose_unit_text": "mg",
+        "frequency": "twice daily",
+        "route": "by mouth",
+        "active": true
+      },
+      {
+        "quote": "levothyroxine 75 mcg tablet, take by mouth once daily",
+        "page": 1,
+        "confidence": 0.99,
+        "kind": "medication",
+        "name": "levothyroxine",
+        "dose": 75,
+        "dose_unit_text": "mcg",
+        "frequency": "once daily",
+        "route": "by mouth",
+        "active": true
+      }
+    ],
+    "document_type": "prescription",
+    "document_date": "2026-10-11"
+  }
+}

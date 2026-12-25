@@ -1,0 +1,63 @@
+{
+  "document": "documents/SYN-00007/lab_report.pdf",
+  "document_sha256": "20e085ecd98291a12fd246e734041aadc792f20cd71cbda7471cbb958d174f1e",
+  "model": "gemini-3.5-flash-lite",
+  "prompt_version": "extract-v2",
+  "recorded_on": "2026-11-29",
+  "answer": {
+    "facts": [
+      {
+        "quote": "Total cholesterol: 207.6 mg/dL (reference below 200 mg/dL)",
+        "page": 1,
+        "confidence": 0.99,
+        "kind": "lab_result",
+        "name": "Total cholesterol",
+        "value": 207.6,
+        "value_unit_text": "mg/dL",
+        "fact_date": "2026-09-22"
+      },
+      {
+        "quote": "LDL cholesterol: 129.3 mg/dL (reference below 100 mg/dL)",
+        "page": 1,
+        "confidence": 0.99,
+        "kind": "lab_result",
+        "name": "LDL cholesterol",
+        "value": 129.3,
+        "value_unit_text": "mg/dL",
+        "fact_date": "2026-09-22"
+      },
+      {
+        "quote": "HDL cholesterol: 51.1 mg/dL (reference above 40 mg/dL)",
+        "page": 1,
+        "confidence": 0.99,
+        "kind": "lab_result",
+        "name": "HDL cholesterol",
+        "value": 51.1,
+        "value_unit_text": "mg/dL",
+        "fact_date": "2026-09-22"
+      },
+      {
+        "quote": "Triglycerides: 136.0 mg/dL (reference below 150 mg/dL)",
+        "page": 1,
+        "confidence": 0.99,
+        "kind": "lab_result",
+        "name": "Triglycerides",
+        "value": 136.0,
+        "value_unit_text": "mg/dL",
+        "fact_date": "2026-09-22"
+      },
+      {
+        "quote": "eGFR: 155.5 mL/min/1.73m2 (reference above 60 mL/min/1.73m2)",
+        "page": 1,
+        "confidence": 0.99,
+        "kind": "lab_result",
+        "name": "eGFR",
+        "value": 155.5,
+        "value_unit_text": "mL/min/1.73m2",
+        "fact_date": "2026-09-22"
+      }
+    ],
+    "document_type": "lab_report",
+    "document_date": "2026-09-22"
+  }
+}

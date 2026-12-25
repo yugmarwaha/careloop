@@ -1,0 +1,108 @@
+{
+  "document": "documents/SYN-00001/discharge_summary.pdf",
+  "document_sha256": "3b3792b44b82cad3af3e77bc13a271cc8b14f2aa166a15f63e982f5817bb50a0",
+  "model": "gemini-3.5-flash-lite",
+  "prompt_version": "extract-v2",
+  "recorded_on": "2026-11-29",
+  "answer": {
+    "facts": [
+      {
+        "quote": "Hyperglycemia",
+        "page": 1,
+        "confidence": 1.0,
+        "kind": "diagnosis",
+        "name": "Hyperglycemia"
+      },
+      {
+        "quote": "Hypertriglyceridemia",
+        "page": 1,
+        "confidence": 1.0,
+        "kind": "diagnosis",
+        "name": "Hypertriglyceridemia"
+      },
+      {
+        "quote": "Metabolic syndrome X",
+        "page": 1,
+        "confidence": 1.0,
+        "kind": "diagnosis",
+        "name": "Metabolic syndrome X"
+      },
+      {
+        "quote": "Diabetes mellitus type 2",
+        "page": 1,
+        "confidence": 1.0,
+        "kind": "diagnosis",
+        "name": "Diabetes mellitus type 2"
+      },
+      {
+        "quote": "Anemia",
+        "page": 1,
+        "confidence": 1.0,
+        "kind": "diagnosis",
+        "name": "Anemia"
+      },
+      {
+        "quote": "clopidogrel 75 mg tablet, take by mouth once daily",
+        "page": 1,
+        "confidence": 1.0,
+        "kind": "medication",
+        "name": "clopidogrel",
+        "dose": 75.0,
+        "dose_unit_text": "mg",
+        "frequency": "once daily",
+        "route": "by mouth",
+        "active": true
+      },
+      {
+        "quote": "metformin 500 mg extended-release tablet, take by mouth once daily",
+        "page": 1,
+        "confidence": 1.0,
+        "kind": "medication",
+        "name": "metformin",
+        "dose": 500.0,
+        "dose_unit_text": "mg",
+        "frequency": "once daily",
+        "route": "by mouth",
+        "active": true
+      },
+      {
+        "quote": "metoprolol 100 mg extended-release tablet, take by mouth once daily",
+        "page": 1,
+        "confidence": 1.0,
+        "kind": "medication",
+        "name": "metoprolol",
+        "dose": 100.0,
+        "dose_unit_text": "mg",
+        "frequency": "once daily",
+        "route": "by mouth",
+        "active": true
+      },
+      {
+        "quote": "naproxen 220 mg tablet, take by mouth once daily",
+        "page": 1,
+        "confidence": 1.0,
+        "kind": "medication",
+        "name": "naproxen",
+        "dose": 220.0,
+        "dose_unit_text": "mg",
+        "frequency": "once daily",
+        "route": "by mouth",
+        "active": true
+      },
+      {
+        "quote": "simvastatin 20 mg tablet, take by mouth once daily",
+        "page": 1,
+        "confidence": 1.0,
+        "kind": "medication",
+        "name": "simvastatin",
+        "dose": 20.0,
+        "dose_unit_text": "mg",
+        "frequency": "once daily",
+        "route": "by mouth",
+        "active": true
+      }
+    ],
+    "document_type": "discharge_summary",
+    "document_date": "2026-09-02"
+  }
+}

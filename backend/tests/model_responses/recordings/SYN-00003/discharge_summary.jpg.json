@@ -1,0 +1,128 @@
+{
+  "document": "documents/SYN-00003/discharge_summary.jpg",
+  "document_sha256": "d62ca87bb70fd57dfbc9c5b26248c5426b486fcb24dbb7c26c4fa74de9943948",
+  "model": "gemini-3.5-flash-lite",
+  "prompt_version": "extract-v2",
+  "recorded_on": "2026-11-29",
+  "answer": {
+    "facts": [
+      {
+        "quote": "Localized, primary osteoarthritis of the hand",
+        "page": 1,
+        "confidence": 0.99,
+        "kind": "diagnosis",
+        "name": "Localized, primary osteoarthritis of the hand"
+      },
+      {
+        "quote": "Essential hypertension",
+        "page": 1,
+        "confidence": 0.99,
+        "kind": "diagnosis",
+        "name": "Essential hypertension"
+      },
+      {
+        "quote": "Sepsis",
+        "page": 1,
+        "confidence": 0.99,
+        "kind": "diagnosis",
+        "name": "Sepsis"
+      },
+      {
+        "quote": "Septic shock",
+        "page": 1,
+        "confidence": 0.99,
+        "kind": "diagnosis",
+        "name": "Septic shock"
+      },
+      {
+        "quote": "Traumatic or nontraumatic brain injury",
+        "page": 1,
+        "confidence": 0.99,
+        "kind": "diagnosis",
+        "name": "Traumatic or nontraumatic brain injury"
+      },
+      {
+        "quote": "Mold",
+        "page": 1,
+        "confidence": 0.99,
+        "kind": "allergy",
+        "name": "Mold"
+      },
+      {
+        "quote": "Penicillin V",
+        "page": 1,
+        "confidence": 0.99,
+        "kind": "allergy",
+        "name": "Penicillin V"
+      },
+      {
+        "quote": "amlodipine 2.5 mg tablet, take by mouth once daily",
+        "page": 1,
+        "confidence": 0.99,
+        "kind": "medication",
+        "name": "amlodipine",
+        "dose": 2.5,
+        "dose_unit_text": "mg",
+        "frequency": "once daily",
+        "route": "by mouth",
+        "active": true
+      },
+      {
+        "quote": "fexofenadine 60 mg tablet, take by mouth as needed",
+        "page": 1,
+        "confidence": 0.99,
+        "kind": "medication",
+        "name": "fexofenadine",
+        "dose": 60,
+        "dose_unit_text": "mg",
+        "frequency": "as needed",
+        "route": "by mouth",
+        "active": true
+      },
+      {
+        "quote": "hydrochlorothiazide 25 mg tablet, take by mouth once daily",
+        "page": 1,
+        "confidence": 0.99,
+        "kind": "medication",
+        "name": "hydrochlorothiazide",
+        "dose": 25,
+        "dose_unit_text": "mg",
+        "frequency": "once daily",
+        "route": "by mouth",
+        "active": true
+      },
+      {
+        "quote": "lisinopril 10 mg tablet, take by mouth once daily",
+        "page": 1,
+        "confidence": 0.99,
+        "kind": "medication",
+        "name": "lisinopril",
+        "dose": 10,
+        "dose_unit_text": "mg",
+        "frequency": "once daily",
+        "route": "by mouth",
+        "active": true
+      },
+      {
+        "quote": "naproxen 220 mg tablet, take by mouth once daily",
+        "page": 1,
+        "confidence": 0.99,
+        "kind": "medication",
+        "name": "naproxen",
+        "dose": 220,
+        "dose_unit_text": "mg",
+        "frequency": "once daily",
+        "route": "by mouth",
+        "active": true
+      }
+    ],
+    "document_type": "discharge_summary",
+    "document_date": "2026-09-04",
+    "pages": [
+      {
+        "page": 1,
+        "text": "Riverbend Community Hospital\n100 Example Way, Example City | Tel 555-0100\n\nDischarge Summary\nPatient: Dominique Kiehn\nDate of birth: 1977-07-08\nSex: Female\nMRN: SYN-00003\nDischarge date: 2026-09-04\n\nHospital course\nAdmitted for evaluation and medication review.\nCondition at discharge: stable.\n\nDischarge diagnoses\nLocalized, primary osteoarthritis of the hand\nEssential hypertension\nSepsis\nSeptic shock\nTraumatic or nontraumatic brain injury\n\nAllergies\nMold\nPenicillin V\n\nDischarge medications\namlodipine 2.5 mg tablet, take by mouth once daily\nfexofenadine 60 mg tablet, take by mouth as needed\nhydrochlorothiazide 25 mg tablet, take by mouth once daily\nlisinopril 10 mg tablet, take by mouth once daily\nnaproxen 220 mg tablet, take by mouth once daily\n\nFollow-up\nSee your primary care clinician within two weeks.\n\nSigned: R. Okafor, MD\n\nSynthetic record made for CareLoop testing. Not a real patient.\nPage 1 of 1"
+      }
+    ]
+  }
+}

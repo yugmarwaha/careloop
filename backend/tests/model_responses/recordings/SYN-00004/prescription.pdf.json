@@ -1,0 +1,49 @@
+{
+  "document": "documents/SYN-00004/prescription.pdf",
+  "document_sha256": "42d4d182d6c11721152476aff0808335e12f4fb0182ff0e61722170faa194aea",
+  "model": "gemini-3.5-flash-lite",
+  "prompt_version": "extract-v2",
+  "recorded_on": "2026-11-29",
+  "answer": {
+    "facts": [
+      {
+        "quote": "clopidogrel 75 mg tablet, take by mouth once daily",
+        "page": 1,
+        "confidence": 1.0,
+        "kind": "medication",
+        "name": "clopidogrel",
+        "dose": 75,
+        "dose_unit_text": "mg",
+        "frequency": "once daily",
+        "route": "by mouth",
+        "active": true
+      },
+      {
+        "quote": "hydrochlorothiazide 25 mg tablet, take by mouth once daily",
+        "page": 1,
+        "confidence": 1.0,
+        "kind": "medication",
+        "name": "hydrochlorothiazide",
+        "dose": 25,
+        "dose_unit_text": "mg",
+        "frequency": "once daily",
+        "route": "by mouth",
+        "active": true
+      },
+      {
+        "quote": "lisinopril 10 mg tablet, take by mouth once daily",
+        "page": 1,
+        "confidence": 1.0,
+        "kind": "medication",
+        "name": "lisinopril",
+        "dose": 10,
+        "dose_unit_text": "mg",
+        "frequency": "once daily",
+        "route": "by mouth",
+        "active": true
+      }
+    ],
+    "document_type": "prescription",
+    "document_date": "2026-10-09"
+  }
+}
