@@ -1,0 +1,111 @@
+/* Evidence search, a panel at the top of the facts panel (decision ymarwaha/034, "Facts
+   tab layout, second pass"): the field and Search on one row with a close button, the
+   "decides nothing" note under it as small muted text, then the passages. A soft tint
+   sets it off from the list under it. Values come from styles/tokens.css. */
+.evidence-search {
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-surface-subtle);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.evidence-search__bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.evidence-search__form {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.evidence-search__form .field {
+  flex: 1 1 8rem;
+  min-width: 0;
+  margin-bottom: 0;
+}
+
+.evidence-search__form input {
+  width: 100%;
+}
+
+/* A round icon button, named in aria-label, its words in a Tip. */
+.evidence-search__close {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: var(--control-height);
+  height: var(--control-height);
+  padding: 0;
+  color: var(--color-ink-muted);
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+}
+
+.evidence-search__close:hover {
+  color: var(--color-ink);
+  background: var(--color-border);
+}
+
+.evidence-search__note,
+.evidence-search__status {
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-14);
+  color: var(--color-ink-muted);
+}
+
+.evidence-search__status:empty {
+  display: none;
+}
+
+/* A long list scrolls inside the panel, so the facts stay in reach under it. */
+.evidence-search__results {
+  max-height: 22rem;
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.evidence-search__results > li {
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--color-border);
+}
+
+.evidence-search__where {
+  margin: 0;
+  font-size: var(--text-14);
+}
+
+/* A passage keeps its page's line breaks, on a white sheet like the source page. */
+.evidence-search__text {
+  margin: var(--space-2) 0;
+  max-width: var(--measure);
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--text-16);
+  line-height: var(--leading-prose);
+  color: var(--color-paper-ink);
+  background: var(--color-paper);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.evidence-search__open {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--text-14);
+}
+
+.evidence-search__icon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}

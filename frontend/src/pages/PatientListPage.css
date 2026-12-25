@@ -1,0 +1,481 @@
+/* The patient list (mock-up 1, layout from decision ymarwaha/036). The table is the shared
+   .data-table (components.css) with its header and cells restyled for a calm three-column
+   row; this file holds only what is particular to this screen. Values come from
+   styles/tokens.css. */
+
+/* The heading and its line on the left, Create patient on the right, wrapping on
+   narrow screens. */
+.patient-list__top {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--space-2) var(--space-4);
+}
+
+/* --- Start here: a light card in the workspace header's style (decision ymarwaha/034):
+   a faint blue wash on the surface, the card shadow, the initials in a round tinted badge,
+   the name large, the pills under it and the primary pill button at the right. --- */
+.start-here {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-4);
+  margin-bottom: var(--space-4);
+  padding: var(--space-4) var(--space-5);
+  background: color-mix(in srgb, var(--color-accent) 7%, var(--color-surface));
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+}
+
+.start-here__avatar {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 3rem;
+  height: 3rem;
+  font-size: var(--text-16);
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0.02em;
+  color: var(--color-accent);
+  background: color-mix(in srgb, var(--color-accent) 16%, var(--color-surface));
+  border-radius: 50%;
+}
+
+.start-here__body {
+  display: flex;
+  flex: 1 1 18rem;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.start-here__title {
+  margin: 0;
+  font-size: var(--text-14);
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-accent);
+}
+
+.start-here__patient {
+  margin: 0;
+  line-height: var(--leading-tight);
+}
+
+.start-here__name {
+  font-size: var(--text-20);
+  font-weight: var(--weight-semibold);
+  color: var(--color-ink);
+}
+
+.start-here__mrn {
+  color: var(--color-ink-muted);
+}
+
+.start-here__open {
+  margin-left: auto;
+  text-decoration: none;
+}
+
+/* --- Filter chips and search, one row, wrapping --- */
+.patient-list__tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-4);
+  margin-bottom: var(--space-4);
+}
+
+/* A segmented control: the chips sit in one white rounded track, the pressed chip filled
+   with the primary colour (near-black, near-white in dark mode) so the active filter reads at
+   a glance. A lane with no patients is disabled and muted. */
+.lane-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  background: var(--color-surface);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+}
+
+.lane-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 2.25rem;
+  padding: 0 var(--space-3);
+  font: inherit;
+  font-size: var(--text-14);
+  font-weight: var(--weight-medium);
+  line-height: var(--leading-tight);
+  white-space: nowrap;
+  color: var(--color-ink);
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+}
+
+.lane-chip__icon {
+  flex: none;
+}
+
+.lane-chip:hover:not(:disabled):not([aria-pressed='true']) {
+  background: var(--color-row-hover);
+}
+
+.lane-chip[aria-pressed='true'] {
+  color: var(--color-on-primary);
+  background: var(--color-primary);
+}
+
+.lane-chip:disabled {
+  color: var(--color-disabled-text);
+  cursor: default;
+}
+
+.lane-chip:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+
+/* The search field: a white pill with the card shadow, a search icon at its left and,
+   while there is text, a round clear button at its right. */
+.patient-search {
+  position: relative;
+  flex: 0 1 20rem;
+  min-width: 12rem;
+}
+
+.patient-search__icon {
+  position: absolute;
+  top: 50%;
+  left: var(--space-4);
+  color: var(--color-ink-muted);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.patient-search__input {
+  width: 100%;
+  height: 2.75rem;
+  padding: 0 var(--space-10) 0 calc(var(--space-4) + 1.5rem);
+  font: inherit;
+  font-size: var(--text-14);
+  color: var(--color-ink);
+  background: var(--color-surface);
+  border: 0;
+  border-radius: var(--radius-pill);
+  box-shadow: var(--shadow-card);
+  appearance: none;
+}
+
+.patient-search__input::placeholder {
+  color: var(--color-ink-muted);
+}
+
+.patient-search__input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.patient-search__input:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 0;
+}
+
+.patient-search__clear {
+  position: absolute;
+  top: 50%;
+  right: var(--space-2);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0;
+  color: var(--color-ink);
+  background: var(--color-surface-subtle);
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+  transform: translateY(-50%);
+}
+
+.patient-search__clear:hover {
+  background: var(--color-row-selected);
+}
+
+.patient-search__clear:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+
+/* --- The table: one white panel (not .card--flush, whose overflow would clip the pills'
+   tips). The header is on the surface so it can stick, with the panel's corners. --- */
+.patient-list__panel {
+  margin-bottom: var(--space-5);
+  background: var(--color-surface);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+}
+
+.patient-list-page .patient-list thead th {
+  height: 3rem;
+  padding: 0 var(--space-4);
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.patient-list-page .patient-list thead th:first-child {
+  border-top-left-radius: var(--radius-lg);
+}
+
+.patient-list-page .patient-list thead th:last-child {
+  border-top-right-radius: var(--radius-lg);
+}
+
+.patient-list-page .patient-list tbody th,
+.patient-list-page .patient-list tbody td {
+  height: auto;
+  padding: var(--space-3) var(--space-4);
+}
+
+.patient-list-page .patient-list .patient-list__name {
+  width: 40%;
+}
+
+/* The name over its muted details: age, sex and the MRN in mono, one line. */
+.patient-list__name {
+  min-width: 14rem;
+}
+
+.patient-list__name .data-table__row-link {
+  display: block;
+  font-size: var(--text-16);
+}
+
+.patient-list__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-2);
+  margin-top: 2px;
+  font-size: var(--text-14);
+  font-weight: var(--weight-regular);
+  color: var(--color-ink-muted);
+}
+
+.patient-list__summary {
+  white-space: nowrap;
+}
+
+/* The pills of what needs attention, wrapping if a row has all three. */
+.need-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.patient-list__clear {
+  color: var(--color-ink-muted);
+}
+
+/* A pill: the count beside its icon, the words in the tip. On the Start here card
+   (.need--full) the words stand in for the count. */
+.need {
+  display: inline-flex;
+  text-decoration: none;
+}
+
+.need__words {
+  display: none;
+}
+
+.need--full .need__count {
+  display: none;
+}
+
+.need--full .need__words {
+  display: inline;
+}
+
+/* A Failed pill is a link: it takes an edge in its own colour under the pointer. */
+.need--link:hover .status-label {
+  box-shadow: inset 0 0 0 1px currentColor;
+}
+
+/* The trailing chevron says the row opens; it nudges and takes the accent as the pointer
+   comes, with the row's own hover tint behind it. */
+.patient-list__go {
+  width: 3rem;
+  text-align: right;
+  color: var(--color-ink-muted);
+}
+
+.patient-list__go svg {
+  vertical-align: middle;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .patient-list__go svg {
+    transition: transform var(--motion-fast) ease-out;
+  }
+}
+
+.patient-list tbody tr:hover .patient-list__go,
+.patient-list tbody tr:focus-within .patient-list__go {
+  color: var(--color-accent);
+}
+
+.patient-list tbody tr:hover .patient-list__go svg {
+  transform: translateX(2px);
+}
+
+/* No patient matches the filter and the search. */
+.patient-list__none {
+  margin: 0;
+  padding: var(--space-6) var(--space-4);
+  text-align: center;
+  color: var(--color-ink-muted);
+  border-top: 1px solid var(--color-border);
+}
+
+/* Under the table: how many patients, and in what order. */
+.patient-list__foot {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  font-size: var(--text-14);
+  line-height: var(--leading-tight);
+  color: var(--color-ink-muted);
+  border-top: 1px solid var(--color-border);
+}
+
+/* The empty message sits in a panel aligned left, its sentence no wider than prose. */
+.patient-list-page .state-message {
+  margin-bottom: 0;
+}
+
+.patient-list-page .state-message__text {
+  max-width: var(--measure);
+}
+
+/* The Create patient form: its four fields on one row where they fit. */
+.patient-form__fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  gap: 0 var(--space-4);
+}
+
+/* --- Under 640 px: each row is a stacked card (name and chevron, then the pills, then the
+   summary), the sort buttons a single row where the header was, the pills saying their
+   words in place of a bare number, since there is no hover for a tip. --- */
+@media (max-width: 39.9375rem) {
+  .start-here {
+    padding: var(--space-4);
+  }
+
+  .start-here__open {
+    flex: 1 1 100%;
+    margin-left: 0;
+  }
+
+  .patient-search {
+    flex: 1 1 100%;
+  }
+
+  .patient-list-page .patient-list,
+  .patient-list-page .patient-list thead,
+  .patient-list-page .patient-list tbody {
+    display: block;
+  }
+
+  .patient-list-page .patient-list thead tr {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-4);
+    padding: var(--space-1) var(--space-4);
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .patient-list-page .patient-list thead th {
+    position: static;
+    height: auto;
+    padding: var(--space-2) 0;
+    border: 0;
+    border-radius: 0;
+  }
+
+  .patient-list-page .patient-list thead th.patient-list__go {
+    display: none;
+  }
+
+  .patient-list-page .patient-list tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'name go'
+      'needs needs'
+      'summary summary';
+    gap: var(--space-2);
+    padding: var(--space-3) var(--space-4);
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .patient-list-page .patient-list tbody tr:last-child {
+    border-bottom: 0;
+  }
+
+  .patient-list-page .patient-list tbody tr:hover,
+  .patient-list-page .patient-list tbody tr:focus-within {
+    background: var(--color-row-hover);
+  }
+
+  .patient-list-page .patient-list tbody th,
+  .patient-list-page .patient-list tbody td {
+    display: block;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .patient-list-page .patient-list tbody tr:hover > *,
+  .patient-list-page .patient-list tbody tr:focus-within > * {
+    background: transparent;
+  }
+
+  .patient-list-page .patient-list .patient-list__name {
+    grid-area: name;
+    width: auto;
+    min-width: 0;
+  }
+
+  .patient-list-page .patient-list .patient-list__needs {
+    grid-area: needs;
+  }
+
+  .patient-list-page .patient-list .patient-list__summary {
+    grid-area: summary;
+  }
+
+  .patient-list-page .patient-list .patient-list__go {
+    grid-area: go;
+    align-self: center;
+    width: auto;
+  }
+
+  .need__count {
+    display: none;
+  }
+
+  .need__words {
+    display: inline;
+  }
+
+  .need .tip {
+    display: none;
+  }
+}

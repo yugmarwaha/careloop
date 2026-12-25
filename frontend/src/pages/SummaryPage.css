@@ -1,0 +1,141 @@
+/* The Summary tab (proposal section 5): the summary on 8 of 12 columns, its Sources
+   table on the other 4, stacking under 768 px (.grid-12). Values come from
+   styles/tokens.css. */
+.summary-page__notice-text {
+  margin: 0 0 var(--space-2);
+}
+
+/* The AI marking: the model wrote what follows. Slate blue on a dashed edge, as every
+   piece of model output is, with the circle-dashed icon and the words saying so. */
+.summary-page__ai-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  font-weight: var(--weight-medium);
+  line-height: var(--leading-tight);
+  color: var(--color-ai-text);
+  background: var(--color-ai-bg);
+  border: 1px dashed var(--color-ai-border);
+  border-radius: var(--radius-sm);
+}
+
+.summary-page__ai-icon {
+  flex: none;
+}
+
+.summary-page__meta {
+  margin: 0 0 var(--space-3);
+}
+
+.summary-page__actions {
+  flex-wrap: wrap;
+  align-items: center;
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.summary-page__copied {
+  margin: 0;
+}
+
+/* The prose: 16 px at 1.5, never wider than 70ch. Each sentence carries the dashed AI
+   rule and ends in its citation chips. */
+.summary-page__body {
+  max-width: var(--measure);
+  padding-top: var(--space-4);
+  font-size: var(--text-16);
+  line-height: var(--leading-prose);
+}
+
+.summary-page__sentence {
+  margin: 0 0 var(--space-3);
+  padding-left: var(--space-3);
+  border-left: 2px dashed var(--color-ai-border);
+}
+
+.summary-page__footer {
+  max-width: var(--measure);
+  margin: var(--space-4) 0 0;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border);
+}
+
+.summary-page__file {
+  overflow-wrap: anywhere;
+}
+
+.summary-page__sources .summary-page__view {
+  width: 1%;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.summary-page__view-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-weight: var(--weight-medium);
+}
+
+/* The sources stay beside the sentences while a long summary scrolls. */
+@media (min-width: 48rem) {
+  .summary-page__aside {
+    position: sticky;
+    top: calc(var(--sticky-top, var(--topbar-height)) + var(--space-4));
+  }
+}
+
+/* Writing: the notice's loader turns, only for users who have not asked for less motion. */
+@media (prefers-reduced-motion: no-preference) {
+  .summary-page__writing .notice__icon {
+    animation: summary-page-spin 2s linear infinite;
+  }
+}
+
+@keyframes summary-page-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Printing gives the summary and its sources, with any notice (an out-of-date summary
+   must say so on paper too), but no header, tabs or buttons; the sources go under the
+   summary rather than beside it, without their View links. */
+@media print {
+  .skip-link,
+  .app-header,
+  .page-heading__breadcrumb,
+  .tab-nav,
+  .summary-page .button,
+  .summary-page__copied,
+  .summary-page__ai-mark,
+  .summary-page__view {
+    display: none;
+  }
+
+  /* Paper keeps today's output: no rule, and the chips print as "[1]" (CitationChip.css). */
+  .summary-page__sentence {
+    padding-left: 0;
+    border-left: 0;
+  }
+
+  .summary-page__actions {
+    padding: 0;
+    border: 0;
+  }
+
+  .summary-page .summary-page__summary {
+    display: block;
+  }
+
+  .summary-page__aside {
+    position: static;
+  }
+
+  .summary-page .card {
+    border: 0;
+    padding: 0;
+  }
+}

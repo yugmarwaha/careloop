@@ -1,0 +1,33 @@
+/* The Account page: one narrow column, for every role and a patient's phone. */
+.account-page {
+  max-width: 32rem;
+}
+
+.account-page__details {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--space-1) var(--space-4);
+  margin: 0;
+}
+
+.account-page__details dt {
+  color: var(--color-ink-muted);
+}
+
+.account-page__details dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.account-page__status {
+  margin: 0 0 var(--space-2);
+  font-weight: var(--weight-medium);
+}
+
+.account-page__form input {
+  width: 100%;
+}
+
+.account-page__form .button {
+  margin-top: var(--space-2);
+}

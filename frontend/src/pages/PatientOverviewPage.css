@@ -1,0 +1,32 @@
+/* The Patient overview tab: the patient's words first, the staff's sources after. */
+.patient-overview-page {
+  max-width: 56rem;
+}
+
+.patient-overview-page__make {
+  margin-bottom: var(--space-4);
+}
+
+.patient-overview-page__patient-view {
+  max-width: var(--measure);
+  font-size: var(--text-18);
+  line-height: var(--leading-prose);
+}
+
+.patient-overview-page__sentences {
+  margin: 0;
+  padding-left: var(--space-5);
+}
+
+.patient-overview-page__sentences > li + li {
+  margin-top: var(--space-2);
+}
+
+.patient-overview-page__blockers {
+  margin: var(--space-1) 0 0;
+  padding-left: var(--space-5);
+}
+
+.patient-overview-page__approved {
+  margin-top: 0;
+}

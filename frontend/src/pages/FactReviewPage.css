@@ -1,0 +1,370 @@
+/* The Facts tab (mock-up 2, decision ymarwaha/034 with "Facts tab layout, second pass"):
+   the source and the facts side by side, 6 of 12 columns each, so the source's one-row
+   toolbar fits. The source is sticky under the patient banner (--sticky-top, set by
+   PatientWorkspace) and as tall as the screen has left, its page text scrolling inside,
+   so the two columns line up. Under 1024 px they stack, source first, with the page
+   capped at half the screen. Values come from styles/tokens.css; FactCard,
+   ReviewActionBar, SourceViewer and EvidenceSearch style their own parts. */
+
+@media (min-width: 64rem) {
+  .fact-review__source {
+    position: sticky;
+    top: calc(var(--sticky-top, var(--topbar-height)) + var(--space-4));
+    display: flex;
+    flex-direction: column;
+    align-self: start;
+    /* The screen under the banner, less main's bottom padding; never so short that the
+       toolbar and a few lines of text do not fit. */
+    height: calc(100vh - var(--sticky-top, var(--topbar-height)) - var(--space-4) - var(--space-6));
+    min-height: 24rem;
+  }
+
+  /* The card, the viewer and the desk each take what is left, down to the sheet. */
+  .fact-review__source > .card {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .fact-review__source .source-viewer {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .fact-review__source .source-viewer__desk {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+  }
+
+  .fact-review__source .source-viewer__page {
+    flex: 1;
+    min-height: 0;
+    max-height: none;
+  }
+}
+
+@media (max-width: 63.9375rem) {
+  .grid-12.fact-review {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .grid-12.fact-review > [class*='col-'] {
+    grid-column: 1 / -1;
+  }
+
+  .fact-review__source .source-viewer__page {
+    max-height: 50vh;
+  }
+}
+
+.fact-review__source > .card {
+  margin-bottom: 0;
+}
+
+/* The document picker is the viewer's title: wider and bold, on a soft tint with no
+   edge, so it reads as a heading that opens a list. */
+.fact-review__picker .field {
+  margin-bottom: 0;
+}
+
+.fact-review__picker select {
+  width: 100%;
+  min-height: calc(var(--control-height) - var(--space-1));
+  padding-inline: var(--space-3) var(--space-2);
+  font-size: var(--text-16);
+  font-weight: var(--weight-semibold);
+  color: var(--color-ink);
+  text-overflow: ellipsis;
+  background-color: var(--color-surface-subtle);
+  border: 0;
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+}
+
+.fact-review__picker select:hover {
+  background-color: var(--color-row-hover);
+}
+
+/* The facts panel. It names a container so each row can fold its columns when the
+   panel is narrow, whatever the window (FactCard.css). */
+.fact-review__facts {
+  container: fact-list / inline-size;
+}
+
+/* The panel's one header row (decision ymarwaha/034, "Facts tab layout, second pass"):
+   the title with its info icon, the filter chips and, at the end, the search button.
+   It wraps on a narrow panel. */
+.fact-review__header {
+  position: relative; /* a phone's info tip spans the header */
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.fact-review__title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.fact-review__title h2 {
+  margin: 0;
+  font-size: var(--text-16);
+  white-space: nowrap;
+}
+
+.fact-review__total {
+  font-weight: var(--weight-regular);
+  color: var(--color-ink-muted);
+}
+
+/* The summary rule as a small info icon; its words show in a Tip. The tip wraps, since
+   the rule is a sentence. */
+.fact-review__info,
+.fact-review__search {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: calc(var(--control-height) - var(--space-1));
+  height: calc(var(--control-height) - var(--space-1));
+  color: var(--color-ink-muted);
+  border-radius: var(--radius-pill);
+}
+
+.fact-review__info:hover,
+.fact-review__info:focus-visible {
+  color: var(--color-ink);
+}
+
+.fact-review__header .fact-review__info > .tip {
+  width: max-content;
+  max-width: 20rem;
+  white-space: normal;
+}
+
+@media (max-width: 39.9375rem) {
+  /* On a phone the tip is as wide as the header, so no part of it is off the screen. */
+  .fact-review__header .fact-review__info {
+    position: static;
+  }
+
+  .fact-review__header .fact-review__info > .tip {
+    right: var(--space-4);
+    left: var(--space-4);
+    width: auto;
+    max-width: none;
+  }
+}
+
+/* Search documents: a quiet round icon button at the row's end. */
+.fact-review__search {
+  margin-inline-start: auto;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+
+.fact-review__search:hover {
+  color: var(--color-ink);
+  background: var(--color-surface-subtle);
+}
+
+.fact-review__history-error {
+  padding: var(--space-3) var(--space-4) 0;
+}
+
+/* What the list shows (decision ymarwaha/034): a segmented control of three toggle
+   buttons in the panel's header row; the pressed one is a white pill on the grey
+   track, in semibold ink. */
+.fact-filter {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin: 0;
+  padding: var(--space-1);
+  background: var(--color-surface-subtle);
+  border-radius: var(--radius-pill);
+}
+
+.fact-filter__option {
+  min-height: calc(var(--control-height) - var(--space-1));
+  padding: 0 var(--space-2);
+  white-space: nowrap;
+  font: inherit;
+  font-size: var(--text-14);
+  font-weight: var(--weight-medium);
+  color: var(--color-ink-muted);
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+}
+
+.fact-filter__option:hover {
+  color: var(--color-ink);
+}
+
+.fact-filter__option[aria-pressed='true'] {
+  font-weight: var(--weight-semibold);
+  color: var(--color-ink);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-button);
+}
+
+.fact-filter__count {
+  font-weight: var(--weight-regular);
+}
+
+/* Nothing in this filter: one line with a way to see everything. */
+.fact-review__none {
+  margin: 0;
+  padding: var(--space-4);
+  color: var(--color-ink-muted);
+}
+
+.fact-review__show-all {
+  padding: 0;
+  font: inherit;
+  color: var(--color-accent);
+  text-decoration: underline;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+/* A kind's heading row, such as "Allergies 2". It opens nothing, so it never tints. */
+.fact-review__group-heading {
+  margin: 0;
+  font-size: var(--text-16);
+  font-weight: var(--weight-semibold);
+  color: var(--color-ink);
+  border-top: 1px solid var(--color-border);
+}
+
+.fact-review__group:first-child > .fact-review__group-heading {
+  border-top: 0; /* the header's rule is just above */
+}
+
+/* The whole heading row folds the group: a chevron that turns, the kind, its count
+   and, when only some of them wait, how many, as quiet words. */
+.fact-review__group-toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: var(--control-height-touch);
+  padding: var(--space-2) var(--space-4);
+  font: inherit;
+  color: inherit;
+  text-align: start;
+  background: var(--color-surface-subtle);
+  border: 0;
+  cursor: pointer;
+}
+
+.fact-review__group-toggle:hover {
+  background: var(--color-row-hover);
+}
+
+.fact-review__group-toggle:focus-visible {
+  outline-offset: var(--focus-offset-inset);
+}
+
+.fact-review__group-chevron {
+  flex: none;
+  color: var(--color-ink-muted);
+}
+
+.fact-review__group-toggle[aria-expanded='false'] .fact-review__group-chevron {
+  transform: rotate(-90deg);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .fact-review__group-chevron {
+    transition: transform var(--motion-fast) ease-out;
+  }
+}
+
+.fact-review__group-count {
+  font-weight: var(--weight-regular);
+  color: var(--color-ink-muted);
+}
+
+.fact-review__group-waiting {
+  font-size: var(--text-14);
+  font-weight: var(--weight-medium);
+  color: var(--color-ai-text);
+}
+
+.fact-review__list > li + li {
+  margin-top: 0;
+}
+
+.fact-review__readonly {
+  padding-top: var(--space-3);
+  color: var(--color-ink-muted);
+  border-top: 1px solid var(--color-border);
+}
+
+/* A decision's form, in the selected fact's open row under the review bar. */
+.fact-review__form {
+  padding: var(--space-3);
+  font-size: var(--text-16);
+  line-height: var(--leading-prose);
+  background: var(--color-surface);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
+}
+
+.fact-review__form > p {
+  margin: 0 0 var(--space-3);
+  max-width: var(--measure);
+}
+
+.fact-review__form-lead {
+  font-size: var(--text-14);
+  color: var(--color-ink-muted);
+}
+
+/* The reasons above "Approve anyway", in amber with the warning icon: look before you
+   trust. It takes focus when the confirmation opens, so it keeps the focus ring every
+   focused element shows. */
+.fact-review__confirm {
+  margin-bottom: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  max-width: var(--measure);
+  color: var(--color-caution-text);
+  background: var(--color-caution-bg);
+  border: 1px solid var(--color-caution-border);
+  border-radius: var(--radius-md);
+}
+
+.fact-review__confirm p {
+  margin: 0 0 var(--space-1);
+}
+
+.fact-review__confirm p:last-child {
+  margin-bottom: 0;
+}
+
+.fact-review__confirm-icon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-right: var(--space-2);
+  vertical-align: -0.1875rem; /* sits on the first line's baseline */
+}
+
+.fact-review__fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+  gap: 0 var(--space-4);
+}

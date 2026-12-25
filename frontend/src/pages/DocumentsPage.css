@@ -1,0 +1,390 @@
+/* The Documents tab (mock-up 3, decisions ymarwaha/034 and sbhargava24/036): one
+   full-width card. Its header row holds the title with a count and the Upload document
+   button; the upload form opens inline under it; the table (or the "No documents yet"
+   message) fills the rest. A file dragged over the card shows a blue "Drop to upload"
+   overlay. "What reading does" is a second card under it. Values come from
+   styles/tokens.css. */
+
+.documents-card {
+  position: relative; /* the drag overlay covers the card */
+}
+
+.documents-card__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  padding: var(--space-4) var(--space-5);
+}
+
+/* The button's own display would outrank the hidden attribute. */
+.documents-card__header [hidden] {
+  display: none;
+}
+
+.documents-card__header > h2 {
+  margin: 0;
+  font-size: var(--text-18);
+  font-weight: var(--weight-semibold);
+}
+
+/* The count after the title: a quiet grey number, read as part of the heading. */
+.documents-card__count {
+  margin-left: var(--space-1);
+  padding: 0 var(--space-2);
+  font-size: var(--text-14);
+  font-weight: var(--weight-medium);
+  color: var(--color-ink-muted);
+  background: var(--color-surface-subtle);
+  border-radius: var(--radius-pill);
+}
+
+/* While a file is dragged over the card: a solid blue edge and a veil over the card,
+   never dashed (a dashed edge means model output). It takes no pointer, so the drop
+   reaches the card's own handler. */
+.documents-card__drop {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  font-size: var(--text-20);
+  font-weight: var(--weight-semibold);
+  color: var(--color-accent);
+  background: color-mix(in srgb, color-mix(in srgb, var(--color-accent) 12%, var(--color-surface)) 94%, transparent);
+  border: 2px solid var(--color-accent);
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+/* Loading and a failed first load sit inside the card, under its header. */
+.documents-page__state {
+  padding: 0 var(--space-5) var(--space-5);
+}
+
+.documents-page__state > :last-child {
+  margin-bottom: 0;
+}
+
+/* --- the upload form --------------------------------------------------------------- */
+
+/* An inset, softly blue panel at the top of the card, inside its header's padding. */
+.upload-form {
+  margin: 0 var(--space-4) var(--space-4);
+  padding: var(--space-4);
+  background: color-mix(in srgb, var(--color-accent) 4%, var(--color-surface));
+  border-radius: var(--radius-md);
+}
+
+/* Document type and Document date side by side; stacked on a phone. */
+.upload-form__row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 var(--space-4);
+}
+
+.upload-form__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.upload-form__note {
+  flex: 1 1 16rem;
+  margin: 0;
+  font-size: var(--text-14);
+  color: var(--color-ink-muted);
+}
+
+@media (max-width: 39.9375rem) {
+  .documents-card__header {
+    padding: var(--space-3) var(--space-4);
+  }
+
+  .upload-form {
+    margin-inline: var(--space-3);
+    padding: var(--space-3);
+  }
+
+  .upload-form__row {
+    grid-template-columns: 1fr;
+  }
+
+  .documents-page__state {
+    padding-inline: var(--space-4);
+  }
+}
+
+/* --- the drop zones ---------------------------------------------------------------- */
+
+/* --- what reading does ------------------------------------------------------------- */
+
+/* "What reading does", a calm card under the documents card: the five steps, numbered,
+   in muted words. Five across from 1024 px, where the full-width card is wide enough;
+   one under another below that. Each has a plain rule above it, with no tone: the steps
+   describe the system, not the state of any fact (decision sbhargava24/036). */
+.reading-steps {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: reading-step;
+}
+
+@media (min-width: 64rem) {
+  .reading-steps {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+
+.reading-steps__step {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding-top: var(--space-2);
+  border-top: 2px solid var(--color-border);
+  counter-increment: reading-step;
+}
+
+.reading-steps__title {
+  font-weight: var(--weight-semibold);
+}
+
+.reading-steps__title::before {
+  content: counter(reading-step) '. ';
+}
+
+.reading-steps__text {
+  font-size: var(--text-14);
+  line-height: var(--leading-tight);
+  color: var(--color-ink-muted);
+}
+
+.reading-steps__foot {
+  margin: var(--space-4) 0 0;
+  font-size: var(--text-14);
+}
+
+/* The drop zone (decision ymarwaha/034): a rounded, softly blue area with an upload icon
+   in a round badge. Its edge is solid, never dashed, because a dashed edge means model
+   output (decision ymarwaha/020). The real file input lies over all of it, transparent,
+   so the whole zone is the control; the zone shows the input's focus ring and its hover.
+   It is the strip in the upload form. */
+.drop-zone {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: var(--space-1);
+  text-align: center;
+  background: color-mix(in srgb, var(--color-accent) 5%, var(--color-surface));
+  border: 1px solid color-mix(in srgb, var(--color-accent) 35%, var(--color-border));
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+
+.drop-zone:hover {
+  background: var(--color-row-selected);
+  border-color: var(--color-accent);
+}
+
+.drop-zone:has(.drop-zone__input:focus-visible) {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+
+.drop-zone:has([aria-invalid='true']) {
+  border-color: var(--color-caution-border);
+  box-shadow: inset 0 0 0 1px var(--color-caution-border);
+}
+
+/* The input itself: over the whole zone, invisible, so its native button never shows
+   and a click anywhere opens the picker. */
+.drop-zone .drop-zone__input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  padding: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.drop-zone__icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--space-10);
+  height: var(--space-10);
+  margin-bottom: var(--space-1);
+  color: var(--color-accent);
+  background: var(--color-surface);
+  border-radius: var(--radius-pill);
+  box-shadow: var(--shadow-button);
+}
+
+.drop-zone__text {
+  margin: 0;
+  font-size: var(--text-16);
+  color: var(--color-ink);
+  overflow-wrap: anywhere;
+}
+
+.drop-zone__browse {
+  font-weight: var(--weight-semibold);
+  color: var(--color-accent);
+  text-decoration: underline;
+}
+
+.drop-zone__limits {
+  margin: 0;
+  font-size: var(--text-14);
+  color: var(--color-ink-muted);
+}
+
+/* The strip: one slim row, the icon, the words, then the limits at the far end; it
+   wraps on a narrow screen. */
+.drop-zone--strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-items: initial;
+  gap: var(--space-1) var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  text-align: left;
+}
+
+.drop-zone--strip .drop-zone__icon {
+  width: var(--space-8);
+  height: var(--space-8);
+  margin-bottom: 0;
+}
+
+.drop-zone--strip .drop-zone__limits {
+  margin-left: auto;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .drop-zone {
+    transition:
+      border-color var(--motion-fast),
+      background-color var(--motion-fast);
+  }
+}
+
+/* --- the table --------------------------------------------------------------------- */
+
+/* Comfortable rows for a list of a handful of files: 16 px words with more room than
+   the dense default, and readable column headers (decision ymarwaha/034). The first and
+   last columns keep the card's inner padding. */
+.documents-table td {
+  padding-block: var(--space-3);
+  font-size: var(--text-16);
+}
+
+.documents-table th {
+  font-size: var(--text-14);
+  color: var(--color-ink);
+}
+
+.documents-table th:first-child,
+.documents-table td:first-child {
+  padding-left: var(--space-5);
+}
+
+.documents-table th:last-child,
+.documents-table td:last-child {
+  padding-right: var(--space-4);
+}
+
+/* The Document cell: a soft badge with the icon of the file's kind, then the name over
+   the type, muted. */
+.documents-table__file {
+  min-width: 13rem;
+}
+
+.documents-table__document {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.documents-table__file-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--space-10);
+  height: var(--space-10);
+  color: var(--color-accent);
+  background: color-mix(in srgb, var(--color-accent) 8%, var(--color-surface));
+  border-radius: var(--radius-md);
+}
+
+.documents-table__text {
+  display: grid;
+  min-width: 0;
+}
+
+/* The file name: semibold ink, no underline until the pointer is on it. */
+.documents-table__link {
+  font-weight: var(--weight-semibold);
+  color: var(--color-ink);
+  text-decoration: none;
+}
+
+.documents-table__link:hover .documents-table__name {
+  color: var(--color-accent);
+  text-decoration: underline;
+}
+
+.documents-table__name {
+  overflow-wrap: break-word; /* whole unless it cannot fit: "anywhere" let the column shrink mid-name */
+  min-width: 0;
+}
+
+.documents-table__type {
+  font-size: var(--text-14);
+  color: var(--color-ink-muted);
+}
+
+.documents-table__status {
+  min-width: 11rem;
+}
+
+/* A failed row grows to hold its reason and its buttons; its other cells keep to the
+   first line, level with the chip. */
+.documents-table__row--failed > td {
+  vertical-align: top;
+}
+
+/* The last cell: round icon buttons, each with a Tip: the Facts tab link of a read
+   document with facts, then open the original. */
+.documents-table__actions {
+  width: 1%;
+  white-space: nowrap;
+  text-align: right;
+}
+
+.documents-table__action {
+  display: inline-grid;
+  place-items: center;
+  width: var(--control-height-touch);
+  height: var(--control-height-touch);
+  color: var(--color-ink-muted);
+  border-radius: var(--radius-pill);
+}
+
+.documents-table__action + .documents-table__action {
+  margin-left: var(--space-1);
+}
+
+.documents-table__action:hover {
+  color: var(--color-accent);
+  background: var(--color-surface-subtle);
+}

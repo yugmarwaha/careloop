@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My patients – CareLoop</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Proposed CareLoop tokens (redesign). Hex only, so tokens.test.ts can read them.
+   Mock-up only: the fonts come from Google Fonts here; the app self-hosts them
+   through @fontsource/ibm-plex-sans and -mono. No serif: the source page is set in Plex Sans. */
+:root {
+  /* Neutral base */
+  --color-ink: #17212E;
+  --color-ink-muted: #4A5768;
+  --color-page: #F4F6F8;
+  --color-surface: #FFFFFF;
+  --color-surface-subtle: #EDF0F3;
+  --color-row-hover: #F3F6F9;
+  --color-row-selected: #E6EEF2;
+  --color-border: #D3D9E0;
+  --color-border-control: #7B8796;
+  --color-disabled-text: #56616F;
+  --color-disabled-bg: #E4E8EC;
+
+  /* Chrome: top bar and rail */
+  --color-chrome: #142030;
+  --color-chrome-raised: #1F2E42;
+  --color-chrome-text: #C5CED9;
+  --color-on-chrome: #FFFFFF;
+  --color-focus-on-chrome: #6CC6D4;
+
+  /* The one accent: primary buttons, links, focus */
+  --color-accent: #0B6878;
+  --color-accent-hover: #08525F;
+  --color-on-accent: #FFFFFF;
+  --color-focus: #0B6878;
+
+  /* Safety colours, one meaning each */
+  --color-risk-text: #9A1C1C;     /* allergy, high-risk conflict */
+  --color-risk-bg: #FCEBEA;
+  --color-risk-border: #C2453D;
+  --color-risk-strong: #B3261E;
+  --color-caution-text: #7A4400;  /* conflict to check, needs review, Failed */
+  --color-caution-bg: #FFF2DA;
+  --color-caution-border: #BC7A12;
+  --color-human-text: #1A6A3B;    /* verified by a clinician */
+  --color-human-bg: #E7F3EB;
+  --color-human-border: #4D9767;
+  --color-ai-text: #3A5480;       /* AI-suggested, not yet reviewed */
+  --color-ai-bg: #EBF0F7;
+  --color-ai-border: #6F87B1;
+  --color-neutral-text: #4A5768;  /* decided, inert */
+  --color-neutral-bg: #EDF0F3;
+  --color-neutral-border: #848F9E;
+
+  /* The source document */
+  --color-paper: #FFFFFF;
+  --color-paper-ink: #22272E;
+  --color-mark: #FFEA94;
+  --color-mark-selected: #FFD84A;
+
+  /* Type */
+  --font-sans: "IBM Plex Sans", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  --text-14: 0.875rem;
+  --text-16: 1rem;
+  --text-20: 1.25rem;
+  --text-24: 1.5rem;
+  --text-32: 2rem;
+  --leading-prose: 1.5;
+  --leading-tight: 1.3;
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --measure: 70ch;
+
+  /* Space (4 px grid), shape, depth, motion */
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 20px;
+  --space-6: 24px; --space-8: 32px; --space-10: 40px; --space-12: 48px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --border-width: 1px;
+  --shadow-float: 0 4px 12px rgba(20, 32, 48, 0.14), 0 0 0 1px rgba(20, 32, 48, 0.08);
+  --shadow-overlay: 0 12px 32px rgba(20, 32, 48, 0.2), 0 0 0 1px rgba(20, 32, 48, 0.08);
+  --focus-ring: 3px solid var(--color-focus);
+  --focus-offset: 2px;
+  --row-height: 40px;
+  --rail-width: 72px;
+  --topbar-height: 48px;
+  --motion-fast: 120ms;
+}
+@media (prefers-reduced-motion: reduce) { :root { --motion-fast: 0ms; } }
+
+*, *::before, *::after { box-sizing: border-box; }
+html { font-size: 100%; }
+body {
+  margin: 0; background: var(--color-page); color: var(--color-ink);
+  font-family: var(--font-sans); font-size: var(--text-16); line-height: var(--leading-prose);
+  font-weight: var(--weight-regular);
+  font-variant-numeric: tabular-nums lining-nums;
+  -webkit-font-smoothing: antialiased;
+}
+h1, h2, h3 { margin: 0; line-height: var(--leading-tight); font-weight: var(--weight-semibold); }
+p { margin: 0; }
+a { color: var(--color-accent); text-underline-offset: 2px; }
+a:hover { color: var(--color-accent-hover); }
+:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.icon { width: 16px; height: 16px; flex: none; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.icon--20 { width: 20px; height: 20px; }
+.mono { font-family: var(--font-mono); font-weight: var(--weight-regular) !important; font-variant-numeric: tabular-nums slashed-zero; }
+.muted { color: var(--color-ink-muted); }
+
+.skip-link { position: absolute; left: var(--space-2); top: -60px; background: var(--color-surface); padding: var(--space-2) var(--space-3); z-index: 10; }
+.skip-link:focus { top: var(--space-2); }
+
+/* App shell: an L of dark chrome, the work on the light page */
+.app { display: grid; grid-template-columns: var(--rail-width) minmax(0, 1fr); grid-template-rows: var(--topbar-height) minmax(0, 1fr); min-height: 100vh; }
+.topbar {
+  grid-column: 1 / -1; display: flex; align-items: center; gap: var(--space-4);
+  background: var(--color-chrome); color: var(--color-chrome-text);
+  padding: 0 var(--space-4) 0 0; position: sticky; top: 0; z-index: 5;
+  border-bottom: 1px solid var(--color-chrome-raised);
+}
+.topbar :focus-visible, .rail :focus-visible { outline-color: var(--color-focus-on-chrome); }
+.wordmark { display: flex; align-items: center; gap: var(--space-2); width: auto; padding-left: var(--space-5); color: var(--color-on-chrome); text-decoration: none; font-weight: var(--weight-semibold); font-size: var(--text-16); letter-spacing: 0.01em; }
+.wordmark:hover { color: var(--color-on-chrome); }
+.wordmark svg { width: 22px; height: 22px; }
+.env-tag { font-size: var(--text-14); line-height: 1; padding: 4px var(--space-2); border: 1px solid var(--color-chrome-text); border-radius: var(--radius-sm); color: var(--color-on-chrome); }
+.env-tag .muted-on-chrome { color: var(--color-chrome-text); }
+.topbar__spacer { flex: 1; }
+.topbar__user { display: flex; align-items: center; gap: var(--space-3); font-size: var(--text-14); }
+.topbar__name { color: var(--color-on-chrome); font-weight: var(--weight-medium); }
+.topbar__role { color: var(--color-chrome-text); padding-left: var(--space-3); border-left: 1px solid var(--color-chrome-raised); }
+.chrome-button { font: inherit; font-size: var(--text-14); color: var(--color-on-chrome); background: transparent; border: 1px solid var(--color-chrome-text); border-radius: var(--radius-sm); height: 32px; padding: 0 var(--space-3); display: inline-flex; align-items: center; gap: var(--space-2); cursor: pointer; }
+.chrome-button:hover { background: var(--color-chrome-raised); }
+
+.rail { background: var(--color-chrome); display: flex; flex-direction: column; align-items: stretch; padding-top: var(--space-2); position: sticky; top: var(--topbar-height); height: calc(100vh - var(--topbar-height)); }
+.rail__item { display: flex; flex-direction: column; align-items: center; gap: var(--space-1); padding: var(--space-2) 0; color: var(--color-chrome-text); text-decoration: none; font-size: var(--text-14); line-height: var(--leading-tight); border-left: 3px solid transparent; }
+.rail__item:hover { color: var(--color-on-chrome); background: var(--color-chrome-raised); }
+.rail__item[aria-current="page"] { color: var(--color-on-chrome); background: var(--color-chrome-raised); border-left-color: var(--color-focus-on-chrome); }
+.rail__item .icon { width: 20px; height: 20px; }
+
+main { min-width: 0; }
+main:focus { outline: none; }
+
+/* Buttons */
+.button { white-space: nowrap; font: inherit; font-size: var(--text-14); font-weight: var(--weight-medium); line-height: 1; height: 32px; padding: 0 var(--space-3); border-radius: var(--radius-sm); border: 1px solid var(--color-border-control); background: var(--color-surface); color: var(--color-ink); display: inline-flex; align-items: center; gap: var(--space-2); cursor: pointer; transition: background-color var(--motion-fast); }
+.button:hover { background: var(--color-row-hover); }
+.button--primary { background: var(--color-accent); border-color: var(--color-accent); color: var(--color-on-accent); }
+.button--primary:hover { background: var(--color-accent-hover); border-color: var(--color-accent-hover); }
+.button--quiet { border-color: transparent; background: transparent; }
+.button:disabled { background: var(--color-disabled-bg); border-color: var(--color-disabled-bg); color: var(--color-disabled-text); cursor: not-allowed; }
+
+/* Status: icon + word + tint, never colour alone */
+.status { display: inline-flex; align-items: center; gap: 6px; font-size: var(--text-14); line-height: var(--leading-tight); font-weight: var(--weight-medium); padding: 2px var(--space-2) 2px 6px; border-radius: var(--radius-sm); border: 1px solid transparent; white-space: nowrap; }
+.status--ai { color: var(--color-ai-text); background: var(--color-ai-bg); border-color: var(--color-ai-border); border-style: dashed; }
+.status--human { color: var(--color-human-text); background: var(--color-human-bg); }
+.status--caution { color: var(--color-caution-text); background: var(--color-caution-bg); }
+.status--risk { color: var(--color-risk-text); background: var(--color-risk-bg); }
+.status--neutral { color: var(--color-neutral-text); background: var(--color-neutral-bg); }
+.status--plain { padding-left: 0; padding-right: 0; background: none; font-weight: var(--weight-regular); }
+.zero { color: var(--color-ink-muted); }
+
+/* Patient banner */
+.banner { background: var(--color-surface); border-bottom: 1px solid var(--color-border); position: sticky; top: var(--topbar-height); z-index: 4; }
+.banner__identity { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2) var(--space-6); padding: var(--space-3) var(--space-6) var(--space-3); }
+.breadcrumb { font-size: var(--text-14); color: var(--color-ink-muted); width: 100%; line-height: var(--leading-tight); }
+.breadcrumb a { color: var(--color-accent); }
+.banner__name { font-size: var(--text-24); }
+.banner__facts { display: flex; gap: var(--space-6); margin: 0; flex-wrap: wrap; align-items: baseline; }
+.banner__facts div { display: flex; gap: var(--space-2); align-items: baseline; }
+.banner__facts dt { font-size: var(--text-14); color: var(--color-ink-muted); }
+.banner__facts dd { margin: 0; font-weight: var(--weight-medium); }
+.banner__work { margin-left: auto; display: flex; gap: var(--space-2); align-items: center; }
+.work-link { text-decoration: none; }
+.work-link:hover .status { text-decoration: underline; }
+.allergy-band { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-6); background: var(--color-risk-bg); border-top: 1px solid var(--color-risk-border); border-bottom: 1px solid var(--color-risk-border); box-shadow: inset 6px 0 0 var(--color-risk-strong); color: var(--color-risk-text); font-size: var(--text-16); line-height: var(--leading-tight); }
+.allergy-band__label { font-weight: var(--weight-semibold); display: inline-flex; align-items: center; gap: var(--space-2); }
+.allergy-band__items { font-weight: var(--weight-semibold); color: var(--color-ink); }
+.allergy-band__items .sep { color: var(--color-risk-border); padding: 0 var(--space-2); }
+.allergy-band__meta { font-size: var(--text-14); color: var(--color-ink-muted); }
+.allergy-band a { margin-left: auto; font-size: var(--text-14); }
+.tabs { display: flex; gap: var(--space-1); padding: 0 var(--space-4); border-top: 1px solid var(--color-border); }
+.tab { display: inline-flex; align-items: center; gap: var(--space-2); padding: 0 var(--space-3); height: 44px; font-size: var(--text-14); font-weight: var(--weight-medium); color: var(--color-ink-muted); text-decoration: none; border-bottom: 3px solid transparent; margin-bottom: -1px; }
+.tab:hover { color: var(--color-ink); }
+.tab[aria-current="page"] { color: var(--color-ink); border-bottom-color: var(--color-accent); font-weight: var(--weight-semibold); }
+.tab .status { font-weight: var(--weight-medium); padding-top: 0; padding-bottom: 0; }
+
+/* Dense table */
+.panel { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-md); }
+.panel__head { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--color-border); min-height: 52px; }
+.panel__head h2 { font-size: var(--text-16); }
+table.dense { width: 100%; border-collapse: separate; border-spacing: 0; font-size: var(--text-14); line-height: var(--leading-tight); }
+.dense th, .dense td { height: var(--row-height); padding: 0 var(--space-4); border-bottom: 1px solid var(--color-border); text-align: left; vertical-align: middle; white-space: nowrap; }
+.dense thead th { position: sticky; top: var(--sticky-top, 0); z-index: 2; background: var(--color-surface-subtle); color: var(--color-ink-muted); font-weight: var(--weight-semibold); height: 36px; border-bottom: 1px solid var(--color-border-control); }
+.dense .num { text-align: right; }
+.dense tbody tr { cursor: pointer; transition: background-color var(--motion-fast); }
+.dense tbody tr:hover { background: var(--color-row-hover); }
+.dense tbody tr:focus-within { background: var(--color-row-selected); box-shadow: inset 3px 0 0 var(--color-accent); }
+.dense tbody tr:focus-within a:focus-visible { outline-offset: 1px; }
+.dense tbody tr:last-child > * { border-bottom: 0; }
+.sort { display: inline-flex; align-items: center; gap: var(--space-1); font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+.sort .icon { width: 14px; height: 14px; }
+.sort[aria-pressed="true"], th[aria-sort] .sort { color: var(--color-ink); }
+.num .sort { flex-direction: row-reverse; }
+
+.page { padding: var(--space-6); display: grid; gap: var(--space-4); }
+.page-head { display: flex; align-items: flex-end; gap: var(--space-4); }
+.page-head h1 { font-size: var(--text-24); }
+.page-head p { color: var(--color-ink-muted); font-size: var(--text-16); }
+.page-head .button { margin-left: auto; }
+.worklist { --sticky-top: calc(var(--topbar-height)); }
+.worklist th[scope="row"] { font-weight: var(--weight-regular); }
+.worklist .row-link { font-weight: var(--weight-semibold); color: var(--color-ink); text-decoration: none; font-size: var(--text-14); }
+.worklist .row-link:hover { text-decoration: underline; color: var(--color-accent); }
+.worklist .muted { margin-left: var(--space-2); }
+.worklist col.c-mrn { width: 150px; } .worklist col.c-n { width: 180px; } .worklist col.c-sum { width: 200px; }
+.table-foot { display: flex; gap: var(--space-4); padding: var(--space-3) var(--space-4); border-top: 1px solid var(--color-border); color: var(--color-ink-muted); font-size: var(--text-14); }
+.panel { overflow: clip; }
+.panel thead th:first-child { border-top-left-radius: 0; }
+
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></symbol><symbol id="i-log-out" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></symbol><symbol id="i-triangle-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol><symbol id="i-octagon-alert" viewBox="0 0 24 24"><path d="M12 16h.01"/><path d="M12 8v4"/><path d="M15.312 2a2 2 0 0 1 1.414.586l4.688 4.688A2 2 0 0 1 22 8.688v6.624a2 2 0 0 1-.586 1.414l-4.688 4.688a2 2 0 0 1-1.414.586H8.688a2 2 0 0 1-1.414-.586l-4.688-4.688A2 2 0 0 1 2 15.312V8.688a2 2 0 0 1 .586-1.414l4.688-4.688A2 2 0 0 1 8.688 2z"/></symbol><symbol id="i-circle-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></symbol><symbol id="i-circle-dashed" viewBox="0 0 24 24"><path d="M10.1 2.182a10 10 0 0 1 3.8 0"/><path d="M13.9 21.818a10 10 0 0 1-3.8 0"/><path d="M17.609 3.721a10 10 0 0 1 2.69 2.7"/><path d="M2.182 13.9a10 10 0 0 1 0-3.8"/><path d="M20.279 17.609a10 10 0 0 1-2.7 2.69"/><path d="M21.818 10.1a10 10 0 0 1 0 3.8"/><path d="M3.721 6.391a10 10 0 0 1 2.7-2.69"/><path d="M6.391 20.279a10 10 0 0 1-2.69-2.7"/></symbol><symbol id="i-file-text" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></symbol><symbol id="i-chevrons-up-down" viewBox="0 0 24 24"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></symbol><symbol id="i-arrow-down" viewBox="0 0 24 24"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></symbol><symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol><symbol id="i-pencil" viewBox="0 0 24 24"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/></symbol><symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol><symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol><symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol><symbol id="i-external-link" viewBox="0 0 24 24"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h3"/></symbol><symbol id="i-user-plus" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6"/><path d="M22 11h-6"/></symbol><symbol id="i-scan-text" viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 8h8"/><path d="M7 12h10"/><path d="M7 16h6"/></symbol><symbol id="i-loader" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></symbol><symbol id="i-file-warning" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol></svg>
+<a class="skip-link" href="#main">Skip to main content</a>
+<div class="app">
+  <header class="topbar">
+    <a class="wordmark" href="#"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 8.5A8 8 0 1 0 20 12" fill="none" stroke="#6CC6D4" stroke-width="2.5" stroke-linecap="round"/><circle cx="20" cy="12" r="2.6" fill="#FFFFFF"/></svg>CareLoop</a>
+    <span class="env-tag"><span class="visually-hidden">Environment: </span>Local</span>
+    <span class="topbar__spacer"></span>
+    <div class="topbar__user">
+      <span class="topbar__name">Dr. Priya Nair</span>
+      <span class="topbar__role">Clinician</span>
+      <button class="chrome-button" type="button"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-log-out"/></svg>Log out</button>
+    </div>
+  </header>
+  <nav class="rail" aria-label="Main">
+    <a class="rail__item" href="#" aria-current="page"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-users"/></svg>Patients</a>
+  </nav>
+  <main id="main" tabindex="-1">
+    <div class="page">
+      <div class="page-head">
+        <div>
+          <h1>My patients</h1>
+          <p>Patients assigned to you. 59 facts to review and 6 possible conflicts are open.</p>
+        </div>
+        <button class="button button--primary" type="button"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-user-plus"/></svg>Create patient</button>
+      </div>
+      <section class="panel" aria-labelledby="list-h">
+        <h2 id="list-h" class="visually-hidden">Patients assigned to you</h2>
+        <table class="dense worklist">
+          <caption class="visually-hidden">Patients assigned to you</caption>
+          <colgroup><col><col class="c-mrn"><col class="c-n"><col class="c-n"><col class="c-n"><col class="c-sum"></colgroup>
+          <thead><tr>
+            <th scope="col" aria-sort="ascending"><button class="sort" type="button">Patient <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-down"/></svg></button></th>
+            <th scope="col"><button class="sort" type="button">MRN <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-chevrons-up-down"/></svg></button></th>
+            <th scope="col" class="num"><button class="sort" type="button">Facts to review <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-chevrons-up-down"/></svg></button></th>
+            <th scope="col" class="num"><button class="sort" type="button">Possible conflicts <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-chevrons-up-down"/></svg></button></th>
+            <th scope="col" class="num"><button class="sort" type="button">Failed documents <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-chevrons-up-down"/></svg></button></th>
+            <th scope="col"><button class="sort" type="button">Summary <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-chevrons-up-down"/></svg></button></th>
+          </tr></thead>
+          <tbody>
+        <tr>
+          <th scope="row"><a class="row-link" href="#">Charlsie Volkman</a> <span class="muted">79 y · Female</span></th>
+          <td class="mono">SYN-00006</td>
+          <td class="num"><span class="status status--ai"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-circle-dashed"/></svg>19 to review</span></td>
+          <td class="num"><span class="status status--caution"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-triangle-alert"/></svg>1 open</span></td>
+          <td class="num"><a class="work-link" href="#"><span class="status status--caution"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-file-warning"/></svg>1 failed<span class=visually-hidden> document for Charlsie Volkman</span></span></a></td>
+          <td><span class="muted">None yet</span></td>
+        </tr>
+        <tr>
+          <th scope="row"><a class="row-link" href="#">Derrick Zachariah Klocko</a> <span class="muted">69 y · Male</span></th>
+          <td class="mono">SYN-00007</td>
+          <td class="num"><span class="zero">0</span></td>
+          <td class="num"><span class="zero">0</span></td>
+          <td class="num"><span class="zero">0</span></td>
+          <td><span class="status status--neutral"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-loader"/></svg>Writing…</span></td>
+        </tr>
+        <tr>
+          <th scope="row"><a class="row-link" href="#">Dominique Kiehn</a> <span class="muted">49 y · Female</span></th>
+          <td class="mono">SYN-00003</td>
+          <td class="num"><span class="status status--ai"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-circle-dashed"/></svg>17 to review</span></td>
+          <td class="num"><span class="status status--caution"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-triangle-alert"/></svg>1 open</span></td>
+          <td class="num"><span class="zero">0</span></td>
+          <td><span class="muted">None yet</span></td>
+        </tr>
+        <tr>
+          <th scope="row"><a class="row-link" href="#">Jay Casper</a> <span class="muted">53 y · Male</span></th>
+          <td class="mono">SYN-00004</td>
+          <td class="num"><span class="status status--ai"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-circle-dashed"/></svg>6 to review</span></td>
+          <td class="num"><span class="status status--caution"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-triangle-alert"/></svg>1 open</span></td>
+          <td class="num"><span class="zero">0</span></td>
+          <td><span class="status status--caution"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-triangle-alert"/></svg>Out of date</span></td>
+        </tr>
+        <tr>
+          <th scope="row"><a class="row-link" href="#">Khalilah Sirena Feest</a> <span class="muted">57 y · Female</span></th>
+          <td class="mono">SYN-00005</td>
+          <td class="num"><span class="zero">0</span></td>
+          <td class="num"><span class="status status--caution"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-triangle-alert"/></svg>2 open</span></td>
+          <td class="num"><span class="zero">0</span></td>
+          <td><span class="status status--human"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-circle-check"/></svg>Up to date</span></td>
+        </tr>
+        <tr>
+          <th scope="row"><a class="row-link" href="#">Monte Adrian Medhurst</a> <span class="muted">49 y · Male</span></th>
+          <td class="mono">SYN-00002</td>
+          <td class="num"><span class="zero">0</span></td>
+          <td class="num"><span class="zero">0</span></td>
+          <td class="num"><span class="zero">0</span></td>
+          <td><span class="status status--human"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-circle-check"/></svg>Up to date</span></td>
+        </tr>
+        <tr>
+          <th scope="row"><a class="row-link" href="#">William Vernetta Waters</a> <span class="muted">64 y · Female</span></th>
+          <td class="mono">SYN-00001</td>
+          <td class="num"><span class="status status--ai"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-circle-dashed"/></svg>14 to review</span></td>
+          <td class="num"><span class="status status--caution"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-triangle-alert"/></svg>1 open</span></td>
+          <td class="num"><span class="zero">0</span></td>
+          <td><span class="muted">None yet</span></td>
+        </tr>
+        <tr>
+          <th scope="row"><a class="row-link" href="#">Winston Ebert</a> <span class="muted">66 y · Male</span></th>
+          <td class="mono">SYN-00008</td>
+          <td class="num"><span class="status status--ai"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-circle-dashed"/></svg>3 to review</span></td>
+          <td class="num"><span class="zero">0</span></td>
+          <td class="num"><span class="zero">0</span></td>
+          <td><span class="status status--caution"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-triangle-alert"/></svg>Out of date</span></td>
+        </tr>
+          </tbody>
+        </table>
+        <p class="table-foot">8 patients, sorted by name.</p>
+      </section>
+      <p class="visually-hidden" role="status"></p>
+    </div>
+  </main>
+</div>
+<script>
+/* Demo only: the whole row opens the patient; the name link stays the one tab stop. */
+document.querySelectorAll('.worklist tbody tr').forEach(function (tr) {
+  tr.addEventListener('click', function (e) {
+    if (e.target.closest('a')) return;
+    tr.querySelector('.row-link').focus();
+  });
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,51 @@
+/* CareLoop static mock-up. Fake data, no backend. Not part of the real frontend. */
+* { box-sizing: border-box; }
+body { margin: 0; font: 16px/1.5 -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; color: #1f2328; background: #f6f7f9; }
+a { color: #1f4e8c; text-decoration: none; }
+a:hover { text-decoration: underline; }
+header.top { display: flex; align-items: center; justify-content: space-between; height: 52px; padding: 0 24px; background: #fff; border-bottom: 1px solid #d8dde3; }
+header.top .brand { font-weight: 600; font-size: 16px; letter-spacing: .2px; }
+header.top .who { color: #57606a; font-size: 13px; }
+header.top .who b { color: #1f2328; font-weight: 600; }
+.banner { background: #fff8e6; border-bottom: 1px solid #ecdcb0; color: #6b5300; font-size: 12px; padding: 6px 24px; }
+main { max-width: 1180px; margin: 0 auto; padding: 24px; }
+h1 { font-size: 20px; margin: 0 0 4px; font-weight: 600; }
+h2 { font-size: 15px; margin: 0 0 12px; font-weight: 600; }
+.sub { color: #57606a; margin: 0 0 20px; }
+.card { background: #fff; border: 1px solid #d8dde3; border-radius: 6px; padding: 16px; margin-bottom: 16px; }
+.row { display: flex; gap: 16px; }
+.row > * { flex: 1; min-width: 0; }
+.w-38 { flex: 0 0 38%; }
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid #eaeef2; vertical-align: top; }
+th { font-size: 14px; color: #57606a; font-weight: 600; background: #fafbfc; }
+.tag { display: inline-block; font-size: 13px; padding: 1px 7px; border-radius: 10px; border: 1px solid #d0d7de; color: #57606a; background: #fff; white-space: nowrap; }
+.tag.ok { border-color: #9cc5a8; color: #1d6b38; }
+.tag.warn { border-color: #e2c27a; color: #7a5a00; }
+.tag.bad { border-color: #e2a3a3; color: #8a1f1f; }
+.btn { display: inline-block; padding: 9px 16px; border: 1px solid #8c959f; border-radius: 6px; background: #fff; color: #1f2328; font-size: 15px; cursor: pointer; }
+.btn.primary { background: #1f4e8c; border-color: #1f4e8c; color: #fff; }
+.btn.small { padding: 6px 11px; font-size: 14px; }
+.tabs { display: flex; gap: 2px; border-bottom: 1px solid #d8dde3; margin: 0 0 16px; }
+.tabs a { padding: 8px 14px; color: #57606a; border-bottom: 2px solid transparent; }
+.tabs a.on { color: #1f2328; border-bottom-color: #1f4e8c; font-weight: 600; }
+.muted { color: #4a525b; }
+.small { font-size: 14px; }
+.mono { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12.5px; }
+.doc { background: #fff; border: 1px solid #d8dde3; padding: 18px 22px; font-family: Georgia, "Times New Roman", serif; font-size: 15px; line-height: 1.6; }
+.doc mark { background: #fff1b8; padding: 0 2px; }
+.doc mark.sel { background: #ffd666; outline: 1px solid #c79a00; }
+.quote { border-left: 3px solid #d0d7de; padding: 4px 10px; color: #3d444d; font-style: italic; margin: 6px 0; }
+.field { margin-bottom: 12px; }
+.field label { display: block; font-size: 12px; color: #57606a; margin-bottom: 4px; }
+.field input, .field select, .field textarea { width: 100%; padding: 7px 9px; border: 1px solid #d0d7de; border-radius: 6px; font: inherit; }
+.drop { border: 1.5px dashed #b6bec8; border-radius: 6px; padding: 22px; text-align: center; color: #57606a; background: #fbfcfd; }
+.notice { border: 1px solid #e2c27a; background: #fffaeb; padding: 10px 12px; border-radius: 6px; font-size: 13px; color: #5c4600; margin-bottom: 16px; }
+.notice.err { border-color: #e2a3a3; background: #fff5f5; color: #7a1d1d; }
+.timeline { border-left: 2px solid #d0d7de; margin-left: 8px; padding-left: 18px; }
+.timeline .ev { position: relative; margin-bottom: 16px; }
+.timeline .ev:before { content: ""; position: absolute; left: -24px; top: 5px; width: 10px; height: 10px; border-radius: 50%; background: #fff; border: 2px solid #1f4e8c; }
+.cite { font-size: 11px; vertical-align: super; color: #1f4e8c; }
+.nav-foot { margin-top: 28px; padding-top: 12px; border-top: 1px solid #d8dde3; font-size: 12px; color: #57606a; }
+.login { max-width: 360px; margin: 80px auto; }
+a:focus, .btn:focus, input:focus, select:focus, textarea:focus { outline: 3px solid #1f4e8c; outline-offset: 2px; }
