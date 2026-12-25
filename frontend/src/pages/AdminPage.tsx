@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Ban, UserMinus, UserPlus, UserX } from 'lucide-react'
 import {
   api,
@@ -14,24 +14,23 @@ import { useAuth } from '../auth/context'
 import { useText } from '../preferences/context'
 import {
   Button,
-  Card,
   ConfirmDialog,
+  CountPill,
   Field,
   Notice,
   PageHeading,
   StateMessage,
   StatusLabel,
 } from '../components'
-import { formatDate } from '../format'
+import { formatDate, initials } from '../format'
 import './AdminPage.css'
 
-/** Mock-up 8 (proposal section 5, "Admin"): the users table on 8 of 12 columns,
- * patient access on the other 4, and recent audit events full width under both.
- * Everything here comes from the `/admin` endpoints and `GET /audit`, which carry no
- * clinical content. Each change the admin makes is audited by the backend, so the
- * audit table reloads after one.
- * Deactivate and Remove both ask first in a `ConfirmDialog`: neither can be undone
- * from this screen without re-entering details. */
+/** Mock-up 8 (proposal section 5, "Admin"), at `/admin`: an admin console. The users
+ * table on 8 of 12 columns, patient access on the other 4, and recent audit events full
+ * width under both. Everything here comes from the `/admin` endpoints and `GET /audit`,
+ * which carry no clinical content. Each change the admin makes is audited by the backend,
+ * so the audit table reloads after one. Deactivate and Remove both ask first in a
+ * `ConfirmDialog`: neither can be undone from this screen without re-entering details. */
 export default function AdminPage() {
   const [users, setUsers] = useState<AdminUser[] | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -51,10 +50,8 @@ export default function AdminPage() {
 
   return (
     <div className="admin-page">
-      <PageHeading
-        title="Users and access"
-        subtitle="Admins manage accounts and patient assignments. Admins cannot open clinical documents."
-      />
+      <PageHeading title="Users and access" />
+      {/* At the top: the patient-access card needs the same list. */}
       {error && <Notice tone="error">{error}</Notice>}
       <div className="grid-12">
         <div className="col-8">
@@ -63,10 +60,40 @@ export default function AdminPage() {
         <div className="col-4">
           <PatientAccessCard users={users ?? []} onAudited={changed} />
         </div>
-        {/* Full width: four columns of events wrap every cell in a 4-column side panel. */}
+        {/* Full width: four columns of events would wrap every cell in a side panel. */}
         <AuditCard version={auditVersion} />
       </div>
     </div>
+  )
+}
+
+/** A card whose header row holds its title, an optional count and one action, with the
+ * content under a hairline. A named region, so screen-reader users can jump to it. */
+function AdminCard({
+  title,
+  count,
+  action,
+  className,
+  children,
+}: {
+  title: string
+  count?: number
+  action?: ReactNode
+  className?: string
+  children: ReactNode
+}) {
+  const headingId = useId()
+  return (
+    <section className={`card card--flush admin-card ${className ?? ''}`} aria-labelledby={headingId}>
+      <div className="card__header">
+        <div className="admin-card__title">
+          <h2 id={headingId}>{title}</h2>
+          {count !== undefined && <CountPill count={count} />}
+        </div>
+        {action}
+      </div>
+      {children}
+    </section>
   )
 }
 
@@ -92,6 +119,13 @@ function UsersCard({
   // happened, and put focus on Add user rather than the page.
   const [announcement, setAnnouncement] = useState('')
   const addUser = useRef<HTMLButtonElement>(null)
+  // Closing the form brings Add user back; focus moves to it once it is rendered.
+  const [focusAdd, setFocusAdd] = useState(false)
+  useEffect(() => {
+    if (!focusAdd) return
+    addUser.current?.focus()
+    setFocusAdd(false)
+  }, [focusAdd])
 
   async function deactivate(user: AdminUser) {
     setError(null)
@@ -110,80 +144,91 @@ function UsersCard({
       <p className="visually-hidden" role="status">
         {announcement}
       </p>
-      <div className="admin-users">
-        <Card title="Users" flush>
-          {/* Before the table, so Add user is the first stop in the card, as it is the
-              first thing seen beside the heading. Hidden while its form is open: one
-              "Add user" button on screen at a time. */}
-          {!adding && (
-            <div className="admin-users__toolbar">
-              <Button ref={addUser} variant="primary" icon={UserPlus} onClick={() => setAdding(true)}>
-                Add user
-              </Button>
-            </div>
-          )}
-          {users === null ? (
+      <AdminCard
+        title="Users"
+        count={users?.length}
+        className="admin-users"
+        // Hidden while its form is open: one "Add user" button on screen at a time.
+        action={!adding && (
+          <Button ref={addUser} variant="primary" size="small" icon={UserPlus} onClick={() => setAdding(true)}>
+            Add user
+          </Button>
+        )}
+      >
+        {adding && (
+          <AddUserForm
+            onAdded={(user) => {
+              onUserChanged(user)
+              onAudited()
+              setAdding(false)
+              setFocusAdd(true)
+            }}
+            onCancel={() => {
+              setAdding(false)
+              setFocusAdd(true)
+            }}
+          />
+        )}
+        {error && <div className="admin-card__notice"><Notice tone="error">{error}</Notice></div>}
+        {users === null ? (
+          <div className="admin-card__state">
             <StateMessage variant="loading" label="Loading users" />
-          ) : (
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th scope="col">Name</th>
-                  <th scope="col">Email</th>
-                  <th scope="col">Role</th>
-                  <th scope="col">Status</th>
-                  <th scope="col">
-                    <span className="visually-hidden">Actions</span>
-                  </th>
+          </div>
+        ) : (
+          <table className="data-table admin-table">
+            <thead>
+              <tr>
+                <th scope="col">User</th>
+                <th scope="col">Role</th>
+                <th scope="col">Status</th>
+                <th scope="col">
+                  <span className="visually-hidden">Actions</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {users.map((user) => (
+                <tr key={user.id} className={user.is_active ? undefined : 'admin-users__inactive'}>
+                  <td>
+                    <span className="admin-person">
+                      <span className="admin-person__avatar" aria-hidden="true">{initials(user.full_name)}</span>
+                      <span className="admin-person__who">
+                        <span className="admin-person__name">{user.full_name}</span>
+                        <span className="admin-person__email">{user.email}</span>
+                      </span>
+                    </span>
+                  </td>
+                  <td>
+                    {text.roles[user.role]}
+                    {/* A portal account names its patient, so the admin sees whose record it reads. */}
+                    {user.patient_name && <span className="muted"> of {user.patient_name}</span>}
+                  </td>
+                  <td>
+                    {user.is_active ? (
+                      <StatusLabel tone="human">Active</StatusLabel>
+                    ) : (
+                      <StatusLabel tone="neutral" icon={Ban}>Deactivated</StatusLabel>
+                    )}
+                  </td>
+                  <td className="admin-table__action">
+                    {user.is_active && user.id !== myId && (
+                      <Button
+                        variant="quiet"
+                        size="small"
+                        icon={UserX}
+                        aria-label={`Deactivate ${user.full_name}`}
+                        onClick={() => setConfirming(user)}
+                      >
+                        Deactivate
+                      </Button>
+                    )}
+                  </td>
                 </tr>
-              </thead>
-              <tbody>
-                {users.map((user) => (
-                  <tr key={user.id}>
-                    <td className="admin-users__name">{user.full_name}</td>
-                    <td>{user.email}</td>
-                    <td>
-                      {text.roles[user.role]}
-                      {/* A portal account names its patient, so the admin sees whose record it reads. */}
-                      {user.patient_name && <span className="admin-users__patient muted"> of {user.patient_name}</span>}
-                    </td>
-                    <td>
-                      {user.is_active ? (
-                        <StatusLabel tone="human">Active</StatusLabel>
-                      ) : (
-                        <StatusLabel tone="neutral" icon={Ban}>Deactivated</StatusLabel>
-                      )}
-                    </td>
-                    <td className="admin-table__action">
-                      {user.is_active && user.id !== myId && (
-                        <Button
-                          size="small"
-                          icon={UserX}
-                          aria-label={`Deactivate ${user.full_name}`}
-                          onClick={() => setConfirming(user)}
-                        >
-                          Deactivate
-                        </Button>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
-        </Card>
-      </div>
-      {error && <Notice tone="error">{error}</Notice>}
-      {adding && (
-        <AddUserForm
-          onAdded={(user) => {
-            onUserChanged(user)
-            onAudited()
-            setAdding(false)
-          }}
-          onCancel={() => setAdding(false)}
-        />
-      )}
+              ))}
+            </tbody>
+          </table>
+        )}
+      </AdminCard>
       {confirming && (
         <ConfirmDialog
           title={`Deactivate ${confirming.full_name}?`}
@@ -227,6 +272,9 @@ function AddUserForm({
   const set = (field: keyof NewUser) => (value: string) =>
     setDetails((current) => ({ ...current, [field]: value }))
   const forPatient = details.role === 'patient'
+  // The form opens where the admin types first.
+  const nameInput = useRef<HTMLInputElement>(null)
+  useEffect(() => nameInput.current?.focus(), [])
 
   useEffect(() => {
     if (!forPatient || patients !== null) return
@@ -249,11 +297,12 @@ function AddUserForm({
   }
 
   return (
-    <Card title="Add a user">
-      <form aria-label="Add a user" onSubmit={submit}>
+    <form className="admin-add" aria-label="Add a user" onSubmit={submit}>
+      <h3 className="overline">Add a user</h3>
+      <div className="admin-add__fields">
         <Field label="Full name" required>
           {(control) => (
-            <input {...control} value={details.full_name} maxLength={200}
+            <input {...control} ref={nameInput} value={details.full_name} maxLength={200}
               onChange={(event) => set('full_name')(event.target.value)} />
           )}
         </Field>
@@ -274,44 +323,38 @@ function AddUserForm({
             </select>
           )}
         </Field>
-        {forPatient && (
-          <Field
-            label="Patient"
-            hint="The portal account reads this patient's record only. A patient has one account."
-            required
-          >
-            {(control) => (
-              <select {...control} value={details.patient_id ?? ''}
-                onChange={(event) =>
-                  setDetails((current) => ({ ...current, patient_id: Number(event.target.value) || null }))}>
-                <option value="">{patients === null ? 'Loading patients…' : 'Choose a patient'}</option>
-                {(patients ?? []).map((patient) => (
-                  <option key={patient.id} value={patient.id}>{patientChoice(patient)}</option>
-                ))}
-              </select>
-            )}
-          </Field>
-        )}
-        <Field
-          label="Initial password"
-          hint="At least 12 characters. Give it to the user; only its hash is stored."
-          required
-        >
+        <Field label="Initial password" hint="At least 12 characters; only its hash is stored." required>
           {(control) => (
             <input {...control} type="password" autoComplete="new-password" minLength={12}
               maxLength={1024} value={details.password}
               onChange={(event) => set('password')(event.target.value)} />
           )}
         </Field>
-        {error && <Notice tone="error">{error}</Notice>}
-        <div className="button-row">
-          <Button type="submit" variant="primary" disabled={sending}>
-            Add user
-          </Button>
-          <Button onClick={onCancel}>Cancel</Button>
-        </div>
-      </form>
-    </Card>
+        {forPatient && (
+          <div className="admin-add__wide">
+            <Field label="Patient" hint="The account reads this patient's record only; one per patient." required>
+              {(control) => (
+                <select {...control} value={details.patient_id ?? ''}
+                  onChange={(event) =>
+                    setDetails((current) => ({ ...current, patient_id: Number(event.target.value) || null }))}>
+                  <option value="">{patients === null ? 'Loading patients…' : 'Choose a patient'}</option>
+                  {(patients ?? []).map((patient) => (
+                    <option key={patient.id} value={patient.id}>{patientChoice(patient)}</option>
+                  ))}
+                </select>
+              )}
+            </Field>
+          </div>
+        )}
+      </div>
+      {error && <Notice tone="error">{error}</Notice>}
+      <div className="admin-add__actions">
+        <Button onClick={onCancel}>Cancel</Button>
+        <Button type="submit" variant="primary" disabled={sending}>
+          Add user
+        </Button>
+      </div>
+    </form>
   )
 }
 
@@ -383,33 +426,37 @@ function PatientAccessCard({ users, onAudited }: { users: AdminUser[]; onAudited
   }
 
   return (
-    <Card title="Patient access">
+    <AdminCard title="Patient access" className="admin-access">
       <p className="visually-hidden" role="status">
         {announcement}
       </p>
-      <Field label="Patient">
-        {(control) => (
-          <select {...control} value={patientId ?? ''}
-            onChange={(event) => setPatientId(event.target.value ? Number(event.target.value) : null)}>
-            <option value="">Choose a patient</option>
-            {(patients ?? []).map((patient) => (
-              <option key={patient.id} value={patient.id}>
-                {patient.full_name} · {patient.mrn}
-              </option>
-            ))}
-          </select>
-        )}
-      </Field>
-      {error && <Notice tone="error">{error}</Notice>}
-      {patientId !== null && staff === null && <StateMessage variant="loading" label="Loading staff" />}
+      <div className="admin-access__pick">
+        <Field label="Patient">
+          {(control) => (
+            <select {...control} value={patientId ?? ''}
+              onChange={(event) => setPatientId(event.target.value ? Number(event.target.value) : null)}>
+              <option value="">Choose a patient</option>
+              {(patients ?? []).map((patient) => (
+                <option key={patient.id} value={patient.id}>
+                  {patient.full_name} · {patient.mrn}
+                </option>
+              ))}
+            </select>
+          )}
+        </Field>
+        {error && <Notice tone="error">{error}</Notice>}
+      </div>
+      {patientId !== null && staff === null && (
+        <div className="admin-card__state">
+          <StateMessage variant="loading" label="Loading staff" rows={2} />
+        </div>
+      )}
       {staff !== null && (
         <>
           {staff.length === 0 ? (
-            <StateMessage variant="empty" title="No staff have access to this patient yet">
-              Grant access with the form below.
-            </StateMessage>
+            <p className="admin-access__none">No staff have access to this patient yet.</p>
           ) : (
-            <table className="data-table admin-access__staff">
+            <table className="data-table admin-table admin-access__staff">
               <thead>
                 <tr>
                   <th scope="col">Staff</th>
@@ -425,9 +472,9 @@ function PatientAccessCard({ users, onAudited }: { users: AdminUser[]; onAudited
                     <td>
                       {row.full_name} ({row.role})
                     </td>
-                    <td className="num nowrap">{formatDate(row.since)}</td>
+                    <td className="num nowrap muted">{formatDate(row.since)}</td>
                     <td className="admin-table__action">
-                      <Button size="small" icon={UserMinus} aria-label={`Remove ${row.full_name}`}
+                      <Button variant="quiet" size="small" icon={UserMinus} aria-label={`Remove ${row.full_name}`}
                         onClick={() => setRemoving(row)}>
                         Remove
                       </Button>
@@ -437,24 +484,27 @@ function PatientAccessCard({ users, onAudited }: { users: AdminUser[]; onAudited
               </tbody>
             </table>
           )}
-          <Field label="Add staff">
-            {(control) => (
-              <select {...control} ref={addStaff} value={chosenUser}
-                onChange={(event) => setChosenUser(event.target.value)}>
-                <option value="">Choose a user</option>
-                {offered.map((u) => (
-                  <option key={u.id} value={u.id}>
-                    {u.full_name} ({u.role})
-                  </option>
-                ))}
-              </select>
-            )}
-          </Field>
-          <Button variant="primary" onClick={grant} disabled={chosenUser === ''}>
-            Grant access
-          </Button>
+          <div className="admin-access__grant">
+            <Field label="Add staff">
+              {(control) => (
+                <select {...control} ref={addStaff} value={chosenUser}
+                  onChange={(event) => setChosenUser(event.target.value)}>
+                  <option value="">Choose a user</option>
+                  {offered.map((u) => (
+                    <option key={u.id} value={u.id}>
+                      {u.full_name} ({u.role})
+                    </option>
+                  ))}
+                </select>
+              )}
+            </Field>
+            <Button icon={UserPlus} onClick={grant} disabled={chosenUser === ''}>
+              Grant access
+            </Button>
+          </div>
         </>
       )}
+      {patientId === null && <p className="admin-access__none">Choose a patient to see who can open their record.</p>}
       {removing && (
         <ConfirmDialog
           title="Remove access?"
@@ -469,7 +519,7 @@ function PatientAccessCard({ users, onAudited }: { users: AdminUser[]; onAudited
           access again at any time.
         </ConfirmDialog>
       )}
-    </Card>
+    </AdminCard>
   )
 }
 
@@ -515,7 +565,8 @@ function actionWords(event: AuditEvent): string | null {
   return ACTION_WORDS[event.action] ?? null
 }
 
-/** A read-only table, so its rows take no hover tint (proposal section 10). */
+/** The last ten events, newest first. A read-only table, so its rows take no hover tint
+ * (proposal section 10). */
 function AuditCard({ version }: { version: number }) {
   const [events, setEvents] = useState<AuditEvent[] | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -532,46 +583,48 @@ function AuditCard({ version }: { version: number }) {
   }, [version])
 
   return (
-    <div className="admin-audit">
-      <Card title="Recent audit events" flush>
-        {error && <Notice tone="error">{error}</Notice>}
-        {events === null && !error && <StateMessage variant="loading" label="Loading events" />}
-        {events?.length === 0 && <StateMessage variant="empty" title="Nothing has been recorded yet" />}
-        {events && events.length > 0 && (
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th scope="col">Time</th>
-                <th scope="col">Actor</th>
-                <th scope="col">Action</th>
-                <th scope="col">Patient</th>
+    <AdminCard title="Recent audit events" className="admin-audit">
+      {error && <div className="admin-card__notice"><Notice tone="error">{error}</Notice></div>}
+      {events === null && !error && (
+        <div className="admin-card__state">
+          <StateMessage variant="loading" label="Loading events" />
+        </div>
+      )}
+      {events?.length === 0 && <StateMessage variant="empty" art="timeline" title="Nothing has been recorded yet" />}
+      {events && events.length > 0 && (
+        <table className="data-table admin-table">
+          <thead>
+            <tr>
+              <th scope="col">Time</th>
+              <th scope="col">Actor</th>
+              <th scope="col">Action</th>
+              <th scope="col">Patient</th>
+            </tr>
+          </thead>
+          <tbody>
+            {events.map((event) => (
+              <tr key={event.id}>
+                <td className="num nowrap admin-audit__time">
+                  <time dateTime={event.created_at}>{formatTime(event.created_at)}</time>
+                </td>
+                <td>{event.actor_name}</td>
+                <td>
+                  {actionWords(event) ?? <span className="mono">{event.action}</span>}
+                </td>
+                <td>
+                  {event.patient_name ?? (
+                    <>
+                      <span className="admin-audit__none" aria-hidden="true">—</span>
+                      <span className="visually-hidden">None</span>
+                    </>
+                  )}
+                </td>
               </tr>
-            </thead>
-            <tbody>
-              {events.map((event) => (
-                <tr key={event.id}>
-                  <td className="num nowrap admin-audit__time">
-                    <time dateTime={event.created_at}>{formatTime(event.created_at)}</time>
-                  </td>
-                  <td>{event.actor_name}</td>
-                  <td>
-                    {actionWords(event) ?? <span className="mono">{event.action}</span>}
-                  </td>
-                  <td>
-                    {event.patient_name ?? (
-                      <>
-                        <span className="muted" aria-hidden="true">—</span>
-                        <span className="visually-hidden">None</span>
-                      </>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-      </Card>
-    </div>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </AdminCard>
   )
 }
 

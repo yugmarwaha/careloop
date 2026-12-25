@@ -314,19 +314,19 @@ describe('the patient list', () => {
 
 const CLINICIAN = { id: 2, email: 'pnair@clinic.example', full_name: 'Dr. Priya Nair', role: 'clinician' }
 
-/** The chips' group, and one chip in it by the start of its name. */
+/** The lane tiles' group, and one tile in it by the start of its name. */
 const tiles = () => screen.getByRole('group', { name: 'Show patients' })
 const tile = (name: string) =>
   within(tiles()).getByRole('button', { name: (accessible) => accessible.startsWith(name) })
 const listed = () => screen.getAllByRole('rowheader').map((cell) => within(cell).getByRole('link').textContent)
 
-describe('filter chips', () => {
+describe('lane tiles', () => {
   it('shows each kind of work’s total and how many patients carry it', async () => {
     fakeServer()
     renderList()
 
     await screen.findByRole('link', { name: 'Daniel Reyes' })
-    // Each chip's name is its short word, its count and how many patients carry it, with
+    // Each tile's name is its short word, its count and how many patients carry it, with
     // spaces between them, as a screen reader says it; its full name is in a tip.
     expect(within(tiles()).getAllByRole('button').map((button) => button.querySelector('.tip')?.textContent)).toEqual([
       'All patients', 'Facts to review', 'Possible conflicts', 'Failed documents', 'Reading now',
@@ -335,7 +335,7 @@ describe('filter chips', () => {
       expect(within(tiles()).getByRole('button', { name })).toBeInTheDocument()
     }
     expect(tile('All')).toHaveAttribute('aria-pressed', 'true')
-    // Nothing to filter: a chip no patient is in is muted and cannot empty the table.
+    // Nothing to filter: a tile no patient is in is muted and cannot empty the table.
     expect(tile('Reading')).toBeDisabled()
   })
 
@@ -408,7 +408,7 @@ describe('filter chips', () => {
     expect(tile('All')).toHaveAttribute('aria-pressed', 'true')
   })
 
-  it('shows no chips and no search while there are no patients', async () => {
+  it('shows no tiles and no search while there are no patients', async () => {
     fakeServer([])
     renderList()
 
@@ -436,7 +436,7 @@ describe('search', () => {
     expect(screen.getByText('Matching “syn-00412”. 1 patient, sorted by name, A to Z.')).toBeInTheDocument()
   })
 
-  it('works with a filter chip, and says so when nothing matches', async () => {
+  it('works with a lane tile, and says so when nothing matches', async () => {
     fakeServer([DANIEL, AISHA, JOSE])
     renderList()
     await screen.findByRole('link', { name: 'Daniel Reyes' })
@@ -525,6 +525,19 @@ describe('Create patient', () => {
 
     await waitFor(() => expect(within(form).getByLabelText(/MRN/)).toHaveFocus())
     fireEvent.click(within(form).getByRole('button', { name: 'Cancel' }))
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Create patient' })).toHaveFocus())
+  })
+
+  it('opens as a modal dialog that Escape closes, giving focus back to Create patient', async () => {
+    fakeServer()
+    renderList()
+    const form = await openForm()
+
+    const dialog = screen.getByRole('dialog', { name: 'Create patient' })
+    expect(dialog).toHaveAttribute('aria-modal', 'true')
+    expect(dialog).toContainElement(form)
+    fireEvent.keyDown(within(form).getByLabelText(/MRN/), { key: 'Escape' })
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     await waitFor(() => expect(screen.getByRole('button', { name: 'Create patient' })).toHaveFocus())
   })
 
@@ -717,11 +730,11 @@ describe('in Spanish', () => {
   })
 })
 
-describe('filter chips, search and Start here in Spanish', () => {
+describe('lane tiles, search and Start here in Spanish', () => {
   beforeEach(() => window.localStorage.setItem('careloop.language', 'es'))
   afterEach(() => window.localStorage.clear())
 
-  it('names each chip, the filter, the search and the card in Spanish, agreeing with each count', async () => {
+  it('names each tile, the filter, the search and the strip in Spanish, agreeing with each count', async () => {
     fakeServer([DANIEL, AISHA], { 'GET /api/auth/me': () => Response.json(CLINICIAN) })
     renderList()
 

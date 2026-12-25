@@ -1,38 +1,49 @@
-/* The admin screen (proposal section 5, "Admin"): users on 8 of 12 columns, patient
-   access on the other 4, and audit events full width under both (.grid-12 in index.css). Tables use the shared
-   .data-table; nothing here opens a row, so none is .data-table--interactive. Their
-   headers stick under the top bar by the .data-table default; no --sticky-top here. */
+/* The admin console: users on 8 of 12 columns, patient access on the other 4, audit
+   events full width under both (.grid-12 in index.css). Every card is flush with a
+   .card__header row; tables are the shared .data-table, read-only, so none is
+   .data-table--interactive. Tokens only. */
 
-/* The Users card's heading row: "Users" on the left, Add user (the area's one primary)
-   on the right. The card is flush, so the heading and toolbar carry their own padding;
-   the table and any state message take the full width below them. */
-.admin-users > .card {
+.admin-page > .notice {
+  margin-bottom: var(--space-4);
+}
+
+/* --- The cards' shared parts. --- */
+.admin-card__title {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
+  gap: var(--space-2);
 }
 
-.admin-users > .card > h2 {
-  flex: 1 1 auto;
+.admin-card__state,
+.admin-card__notice {
+  padding: var(--space-4) var(--space-5);
+}
+
+.admin-card__state .state-message {
   margin: 0;
-  padding: var(--space-3) var(--space-4);
 }
 
-.admin-users__toolbar {
-  flex: none;
-  padding: var(--space-2) var(--space-4);
+.admin-card .state-message--art {
+  padding: var(--space-8) var(--space-6);
 }
 
-.admin-users > .card > :not(h2, .admin-users__toolbar) {
-  flex: 0 0 100%;
+/* The tables' headers stick inside their card, not under the top bar. */
+.admin-table thead th {
+  position: static;
 }
 
-.admin-users .data-table {
-  border-top: 1px solid var(--color-border);
+.admin-table tbody td {
+  padding-top: 6px;
+  padding-bottom: 6px;
 }
 
-.admin-users__name {
-  font-weight: var(--weight-medium);
+/* The first and last columns line up with the card header's words. */
+.admin-table :is(th, td):first-child {
+  padding-left: var(--space-5);
+}
+
+.admin-table :is(th, td):last-child {
+  padding-right: var(--space-5);
 }
 
 /* Row actions sit at the row's end and never wrap under each other. */
@@ -42,23 +53,156 @@
   white-space: nowrap;
 }
 
-/* State messages and errors inside a flush card keep the card's padding. */
-.admin-users > .card > .state-message,
-.admin-audit > .card > :not(h2, table) {
-  margin: var(--space-4);
+/* --- Users. --- */
+.admin-person {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
 }
 
-/* The staff table in Patient access sits between the two pickers. */
-.admin-access__staff {
-  margin: var(--space-2) 0 var(--space-4);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
+.admin-person__avatar {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  font-size: var(--text-12);
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0.02em;
+  color: var(--color-accent);
+  background: var(--color-accent-tint);
+  border-radius: 50%;
 }
 
-.admin-audit .data-table {
-  border-top: 1px solid var(--color-border);
+.admin-person__who {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
 }
 
-.admin-audit__time {
+.admin-person__name {
+  font-weight: var(--weight-semibold);
+}
+
+.admin-person__email {
+  font-size: var(--text-12);
+  color: var(--color-ink-subtle);
+  overflow-wrap: anywhere;
+}
+
+/* A deactivated account recedes: grey initials, muted name. */
+.admin-users__inactive .admin-person__avatar {
+  color: var(--color-ink-subtle);
+  background: var(--color-neutral-bg);
+}
+
+.admin-users__inactive .admin-person__name {
+  font-weight: var(--weight-medium);
   color: var(--color-ink-muted);
+}
+
+/* The Add user form, opened inside the Users card above the table. */
+.admin-add {
+  padding: var(--space-4) var(--space-5) var(--space-5);
+  background: var(--color-surface-subtle);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.admin-add > h3 {
+  margin: 0 0 var(--space-3);
+}
+
+.admin-add__fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 var(--space-4);
+}
+
+.admin-add__wide {
+  grid-column: 1 / -1;
+}
+
+.admin-add .notice {
+  margin-bottom: var(--space-3);
+}
+
+.admin-add__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+/* --- Patient access. --- */
+.admin-access__pick {
+  padding: var(--space-4) var(--space-5) 0;
+}
+
+.admin-access__pick .notice {
+  margin-bottom: var(--space-4);
+}
+
+.admin-access__none {
+  margin: 0;
+  padding: var(--space-3) var(--space-5) var(--space-4);
+  font-size: var(--text-13);
+  color: var(--color-ink-muted);
+}
+
+.admin-access__staff {
+  border-top: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--color-border);
+}
+
+
+.admin-access__grant {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-2);
+  padding: var(--space-4) var(--space-5) var(--space-5);
+}
+
+.admin-access__grant .field {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+
+/* --- Audit. --- */
+.admin-audit__time {
+  width: 10rem;
+  font-size: var(--text-13);
+  color: var(--color-ink-muted);
+}
+
+.admin-audit__none {
+  color: var(--color-ink-subtle);
+}
+
+@media (max-width: 47.9375rem) {
+  .admin-add__fields {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Users and Patient access side by side only where the users table has room. */
+@media (max-width: 89.9375rem) {
+  .admin-page .grid-12 > .col-8,
+  .admin-page .grid-12 > .col-4 {
+    grid-column: span 12;
+  }
+}
+
+/* A name or email never breaks mid-word: it ends in an ellipsis instead. */
+.admin-person__who {
+  min-width: 0;
+}
+
+.admin-person__email {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }

@@ -1,14 +1,63 @@
-/* Page not found (proposal section 5): left-aligned, the 32 px title, one sentence and
-   the link home. Prose is capped at the 70ch measure. */
+/* Page not found: centred in the work area, a code-drawn picture over the title, one
+   sentence and the way home. Tokens only. */
 .not-found {
-  max-width: var(--measure);
-  margin-top: var(--space-8);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 28rem;
+  margin: var(--space-12) auto 0;
+  text-align: center;
 }
 
-.not-found .page-heading h1 {
-  font-size: var(--text-32);
+.not-found__art {
+  display: block;
+  width: 200px;
+  height: auto;
+  margin-bottom: var(--space-6);
 }
 
-.not-found p {
-  margin: 0 0 var(--space-3);
+.not-found__code {
+  margin: 0 0 var(--space-2);
+  color: var(--color-accent);
 }
+
+.not-found .page-heading {
+  margin-bottom: var(--space-2);
+}
+
+.not-found__text {
+  margin: 0 0 var(--space-6);
+  color: var(--color-ink-muted);
+}
+
+.not-found__home,
+.not-found__home:hover {
+  text-decoration: none;
+  color: var(--color-ink);
+}
+
+.not-found__art .nf-halo { fill: var(--color-accent-tint); }
+.not-found__art .nf-grid path { stroke: var(--color-accent); stroke-opacity: 0.08; stroke-width: 1; }
+.not-found__art .nf-sheet { fill: var(--color-surface); stroke: var(--color-border-strong); }
+.not-found__art .nf-ink { fill: var(--color-ink-subtle); opacity: 0.55; }
+.not-found__art .nf-line { fill: var(--color-neutral-bg); }
+.not-found__art .nf-missing {
+  fill: var(--color-surface);
+  fill-opacity: 0.6;
+  stroke: var(--color-accent);
+  stroke-opacity: 0.55;
+  stroke-width: 1.5;
+  stroke-dasharray: 4 4;
+}
+.not-found__art .nf-trace {
+  fill: none;
+  stroke: var(--color-brand-loop-ink);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.6;
+}
+.not-found__art .nf-lens { fill: var(--color-surface); stroke: var(--color-ink-subtle); stroke-width: 3; }
+.not-found__art .nf-handle { stroke: var(--color-ink-subtle); stroke-width: 5; stroke-linecap: round; }
+.not-found__art .nf-q { fill: none; stroke: var(--color-accent); stroke-width: 2.4; stroke-linecap: round; }
+.not-found__art .nf-q-dot { fill: var(--color-accent); }

@@ -155,6 +155,19 @@ describe('users', () => {
     expect(screen.queryByRole('form', { name: 'Add a user' })).not.toBeInTheDocument()
   })
 
+  it('opens the form with focus on Full name, and Cancel gives focus back to Add user', async () => {
+    fakeServer()
+    const users = await renderAdmin()
+    await within(users).findByText('Nkem Okafor')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add user' }))
+    const form = within(users).getByRole('form', { name: 'Add a user' })
+    expect(within(form).getByLabelText(/Full name/)).toHaveFocus()
+    fireEvent.click(within(form).getByRole('button', { name: 'Cancel' }))
+    expect(screen.queryByRole('form', { name: 'Add a user' })).not.toBeInTheDocument()
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Add user' })).toHaveFocus())
+  })
+
   it("shows the server's reason when a user cannot be added", async () => {
     fakeServer()
     await renderAdmin()

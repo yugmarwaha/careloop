@@ -1,33 +1,106 @@
-/* The Account page: one narrow column, for every role and a patient's phone. */
+/* The Account page: one narrow centred column, for every role and a patient's phone.
+   Tokens only. */
 .account-page {
-  max-width: 32rem;
+  max-width: 30rem;
+  margin: var(--space-4) auto 0;
+}
+
+/* Who is signed in: an identity row, initials beside the name, email and role. */
+.account-page__who {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  margin-bottom: var(--space-4);
+}
+
+.account-page__avatar {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  font-size: var(--text-14);
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0.02em;
+  color: var(--color-accent);
+  background: var(--color-accent-tint);
+  border-radius: 50%;
 }
 
 .account-page__details {
   display: grid;
-  grid-template-columns: max-content 1fr;
-  gap: var(--space-1) var(--space-4);
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    'name role'
+    'email role';
+  align-items: center;
+  gap: 2px var(--space-3);
+  flex: 1;
+  min-width: 0;
   margin: 0;
-}
-
-.account-page__details dt {
-  color: var(--color-ink-muted);
 }
 
 .account-page__details dd {
   margin: 0;
+  min-width: 0;
   overflow-wrap: anywhere;
 }
 
+.account-page__name {
+  grid-area: name;
+  font-size: var(--text-16);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-tight);
+}
+
+.account-page__email {
+  grid-area: email;
+  font-size: var(--text-13);
+  color: var(--color-ink-muted);
+}
+
+.account-page__role {
+  grid-area: role;
+}
+
+/* Change password: a card header, then the form. */
+.account-page__password h2:focus-visible {
+  outline-offset: 4px;
+}
+
+.account-page__body {
+  padding: var(--space-5);
+}
+
 .account-page__status {
-  margin: 0 0 var(--space-2);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
   font-weight: var(--weight-medium);
+  color: var(--color-human-text);
 }
 
-.account-page__form input {
-  width: 100%;
+.account-page__status:not(:empty) {
+  margin-bottom: var(--space-4);
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-human-bg);
+  border-radius: var(--radius-md);
 }
 
-.account-page__form .button {
-  margin-top: var(--space-2);
+.account-page__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  margin-top: var(--space-5);
+}
+
+.account-page__actions p {
+  margin: 0;
+}
+
+.account-page__form .notice {
+  margin-bottom: var(--space-2);
 }

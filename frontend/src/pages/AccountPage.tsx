@@ -1,7 +1,9 @@
 import { useRef, useState, type FormEvent } from 'react'
 import { api, ApiError, errorMessage } from '../api/client'
 import { useAuth } from '../auth/context'
-import { Button, Card, Field, Notice, PageHeading } from '../components'
+import { CircleCheck } from 'lucide-react'
+import { Button, Field, Notice, PageHeading, StatusLabel } from '../components'
+import { initials } from '../format'
 import { useText } from '../preferences/context'
 import './AccountPage.css'
 
@@ -10,8 +12,8 @@ export const PASSWORD_MIN = 12
 
 type PasswordField = 'current' | 'next' | 'again'
 
-/** The Account page, at `/account`, for every role: who is signed in, and **Change
- * password** (`POST /auth/password`). The two new passwords must match, and be at
+/** The Account page, at `/account`, for every role: a narrow centred column with who is
+ * signed in (initials, name, email, role) and **Change password** (`POST /auth/password`). The two new passwords must match, and be at
  * least 12 characters, before anything is sent. The server's refusal shows on the
  * field it is about: a wrong current password on Current password, the rest on New
  * password. Success clears the form, announces "Your password is changed." and puts
@@ -87,34 +89,45 @@ export default function AccountPage() {
   return (
     <div className="account-page">
       <PageHeading title="Account" />
-      <Card title="Who is signed in">
+      <section className="card account-page__who" aria-labelledby="account-who">
+        <h2 id="account-who" className="visually-hidden">Who is signed in</h2>
+        <span className="account-page__avatar" aria-hidden="true">{initials(user.full_name)}</span>
         <dl className="account-page__details">
-          <dt>Name</dt>
-          <dd>{user.full_name}</dd>
-          <dt>Email</dt>
-          <dd>{user.email}</dd>
-          <dt>Role</dt>
-          <dd>{text.roles[user.role]}</dd>
+          <dt className="visually-hidden">Name</dt>
+          <dd className="account-page__name">{user.full_name}</dd>
+          <dt className="visually-hidden">Email</dt>
+          <dd className="account-page__email">{user.email}</dd>
+          <dt className="visually-hidden">Role</dt>
+          <dd className="account-page__role">
+            <StatusLabel icon={null}>{text.roles[user.role]}</StatusLabel>
+          </dd>
         </dl>
-      </Card>
-      <section className="card" aria-labelledby="change-password">
-        <h2 id="change-password" ref={heading} tabIndex={-1}>
-          Change password
-        </h2>
-        {/* On the page from the start, so its change is announced (decision raggarwal24/010). */}
-        <p className="account-page__status" role="status">
-          {status}
-        </p>
-        <form className="account-page__form" onSubmit={change} noValidate>
-          {field('current', 'Current password', 'current-password')}
-          {field('next', 'New password', 'new-password', `At least ${PASSWORD_MIN} characters.`)}
-          {field('again', 'New password again', 'new-password')}
-          {failure && <Notice tone="error">{failure}</Notice>}
-          <Button type="submit" variant="primary" disabled={saving}>
-            {saving ? 'Changing…' : 'Change password'}
-          </Button>
-        </form>
-        <p className="small muted">Changing it signs you out in every other browser.</p>
+      </section>
+      <section className="card card--flush account-page__password" aria-labelledby="change-password">
+        <div className="card__header">
+          <h2 id="change-password" ref={heading} tabIndex={-1}>
+            Change password
+          </h2>
+        </div>
+        <div className="account-page__body">
+          {/* On the page from the start, so its change is announced (decision raggarwal24/010). */}
+          <p className="account-page__status" role="status">
+            {status && <CircleCheck aria-hidden="true" focusable="false" size={16} />}
+            {status}
+          </p>
+          <form className="account-page__form" onSubmit={change} noValidate>
+            {field('current', 'Current password', 'current-password')}
+            {field('next', 'New password', 'new-password', `At least ${PASSWORD_MIN} characters.`)}
+            {field('again', 'New password again', 'new-password')}
+            {failure && <Notice tone="error">{failure}</Notice>}
+            <div className="account-page__actions">
+              <Button type="submit" variant="primary" disabled={saving}>
+                {saving ? 'Changing…' : 'Change password'}
+              </Button>
+              <p className="small muted">Signs you out in every other browser.</p>
+            </div>
+          </form>
+        </div>
       </section>
     </div>
   )
