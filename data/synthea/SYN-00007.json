@@ -1,0 +1,121 @@
+{
+  "mrn": "SYN-00007",
+  "synthea_id": "43eab785-dbe5-4765-5632-a970169d4d51",
+  "full_name": "Derrick Zachariah Klocko",
+  "date_of_birth": "1957-08-27",
+  "sex": "male",
+  "medications": [
+    {
+      "rxnorm": "309362",
+      "as_written": "Clopidogrel 75 MG Oral Tablet",
+      "name": "clopidogrel",
+      "strength": 75.0,
+      "unit": "mg",
+      "route": "oral",
+      "form": "tablet",
+      "as_needed": false,
+      "times_per_day": null,
+      "started": "2021-11-23"
+    },
+    {
+      "rxnorm": "206905",
+      "as_written": "Ibuprofen 400 MG Oral Tablet [Ibu]",
+      "name": "ibuprofen",
+      "strength": 400.0,
+      "unit": "mg",
+      "route": "oral",
+      "form": "tablet",
+      "as_needed": true,
+      "times_per_day": null,
+      "started": "2025-12-09"
+    },
+    {
+      "rxnorm": "314076",
+      "as_written": "lisinopril 10 MG Oral Tablet",
+      "name": "lisinopril",
+      "strength": 10.0,
+      "unit": "mg",
+      "route": "oral",
+      "form": "tablet",
+      "as_needed": false,
+      "times_per_day": 1.0,
+      "started": "2025-12-09"
+    },
+    {
+      "rxnorm": "866412",
+      "as_written": "24 HR metoprolol succinate 100 MG Extended Release Oral Tablet",
+      "name": "metoprolol",
+      "strength": 100.0,
+      "unit": "mg",
+      "route": "oral",
+      "form": "extended-release tablet",
+      "as_needed": false,
+      "times_per_day": null,
+      "started": "2021-11-23"
+    },
+    {
+      "rxnorm": "312961",
+      "as_written": "Simvastatin 20 MG Oral Tablet",
+      "name": "simvastatin",
+      "strength": 20.0,
+      "unit": "mg",
+      "route": "oral",
+      "form": "tablet",
+      "as_needed": false,
+      "times_per_day": null,
+      "started": "2021-11-23"
+    }
+  ],
+  "allergies": [],
+  "conditions": [
+    {
+      "name": "Essential hypertension",
+      "onset": "2020-11-10"
+    },
+    {
+      "name": "Ischemic heart disease",
+      "onset": "2021-11-16"
+    },
+    {
+      "name": "Sepsis",
+      "onset": "1988-02-17"
+    }
+  ],
+  "labs": [
+    {
+      "loinc": "2093-3",
+      "name": "Total cholesterol",
+      "value": 207.6,
+      "unit": "mg/dL",
+      "date": "2025-12-09"
+    },
+    {
+      "loinc": "18262-6",
+      "name": "LDL cholesterol",
+      "value": 129.3,
+      "unit": "mg/dL",
+      "date": "2025-12-09"
+    },
+    {
+      "loinc": "2085-9",
+      "name": "HDL cholesterol",
+      "value": 51.1,
+      "unit": "mg/dL",
+      "date": "2025-12-09"
+    },
+    {
+      "loinc": "2571-8",
+      "name": "Triglycerides",
+      "value": 136.0,
+      "unit": "mg/dL",
+      "date": "2025-12-09"
+    },
+    {
+      "loinc": "33914-3",
+      "name": "eGFR",
+      "value": 155.5,
+      "unit": "mL/min/1.73m2",
+      "date": "2025-12-09"
+    }
+  ]
+}

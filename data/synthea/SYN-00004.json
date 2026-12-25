@@ -1,0 +1,172 @@
+{
+  "mrn": "SYN-00004",
+  "synthea_id": "e4021e43-686a-4a07-ac8f-eb32e26accef",
+  "full_name": "Jay Casper",
+  "date_of_birth": "1973-05-18",
+  "sex": "male",
+  "medications": [
+    {
+      "rxnorm": "477045",
+      "as_written": "Chlorpheniramine Maleate 2 MG/ML Oral Solution",
+      "name": "chlorpheniramine",
+      "strength": 2.0,
+      "unit": "mg/mL",
+      "route": "oral",
+      "form": "oral solution",
+      "as_needed": true,
+      "times_per_day": null,
+      "started": "1976-02-01"
+    },
+    {
+      "rxnorm": "309362",
+      "as_written": "Clopidogrel 75 MG Oral Tablet",
+      "name": "clopidogrel",
+      "strength": 75.0,
+      "unit": "mg",
+      "route": "oral",
+      "form": "tablet",
+      "as_needed": false,
+      "times_per_day": null,
+      "started": "2022-12-30"
+    },
+    {
+      "rxnorm": "310798",
+      "as_written": "Hydrochlorothiazide 25 MG Oral Tablet",
+      "name": "hydrochlorothiazide",
+      "strength": 25.0,
+      "unit": "mg",
+      "route": "oral",
+      "form": "tablet",
+      "as_needed": false,
+      "times_per_day": 1.0,
+      "started": "2026-07-17"
+    },
+    {
+      "rxnorm": "314076",
+      "as_written": "lisinopril 10 MG Oral Tablet",
+      "name": "lisinopril",
+      "strength": 10.0,
+      "unit": "mg",
+      "route": "oral",
+      "form": "tablet",
+      "as_needed": false,
+      "times_per_day": 1.0,
+      "started": "2026-07-17"
+    },
+    {
+      "rxnorm": "866412",
+      "as_written": "24 HR metoprolol succinate 100 MG Extended Release Oral Tablet",
+      "name": "metoprolol",
+      "strength": 100.0,
+      "unit": "mg",
+      "route": "oral",
+      "form": "extended-release tablet",
+      "as_needed": false,
+      "times_per_day": null,
+      "started": "2022-12-30"
+    },
+    {
+      "rxnorm": "312961",
+      "as_written": "Simvastatin 20 MG Oral Tablet",
+      "name": "simvastatin",
+      "strength": 20.0,
+      "unit": "mg",
+      "route": "oral",
+      "form": "tablet",
+      "as_needed": false,
+      "times_per_day": null,
+      "started": "2022-12-30"
+    }
+  ],
+  "allergies": [],
+  "conditions": [
+    {
+      "name": "Anemia",
+      "onset": "1998-07-24"
+    },
+    {
+      "name": "Essential hypertension",
+      "onset": "2019-06-07"
+    },
+    {
+      "name": "Ischemic heart disease",
+      "onset": "2022-12-23"
+    },
+    {
+      "name": "Metabolic syndrome X",
+      "onset": "2019-06-07"
+    }
+  ],
+  "labs": [
+    {
+      "loinc": "4548-4",
+      "name": "Hemoglobin A1c",
+      "value": 5.8,
+      "unit": "%",
+      "date": "2026-07-17"
+    },
+    {
+      "loinc": "2339-0",
+      "name": "Glucose",
+      "value": 78.5,
+      "unit": "mg/dL",
+      "date": "2026-07-17"
+    },
+    {
+      "loinc": "38483-4",
+      "name": "Creatinine",
+      "value": 1.3,
+      "unit": "mg/dL",
+      "date": "2026-07-17"
+    },
+    {
+      "loinc": "2093-3",
+      "name": "Total cholesterol",
+      "value": 215.5,
+      "unit": "mg/dL",
+      "date": "2025-07-11"
+    },
+    {
+      "loinc": "18262-6",
+      "name": "LDL cholesterol",
+      "value": 158.6,
+      "unit": "mg/dL",
+      "date": "2025-07-11"
+    },
+    {
+      "loinc": "2085-9",
+      "name": "HDL cholesterol",
+      "value": 27.9,
+      "unit": "mg/dL",
+      "date": "2025-07-11"
+    },
+    {
+      "loinc": "2571-8",
+      "name": "Triglycerides",
+      "value": 144.9,
+      "unit": "mg/dL",
+      "date": "2025-07-11"
+    },
+    {
+      "loinc": "33914-3",
+      "name": "eGFR",
+      "value": 135.2,
+      "unit": "mL/min/1.73m2",
+      "date": "2026-07-17"
+    },
+    {
+      "loinc": "6298-4",
+      "name": "Potassium",
+      "value": 5.2,
+      "unit": "mmol/L",
+      "date": "2026-07-17"
+    },
+    {
+      "loinc": "2947-0",
+      "name": "Sodium",
+      "value": 141.5,
+      "unit": "mmol/L",
+      "date": "2026-07-17"
+    }
+  ]
+}

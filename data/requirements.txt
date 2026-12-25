@@ -1,0 +1,11 @@
+# The tests import backend/app to check the labels against the real Fact schema, so they
+# install the backend's own requirements (pydantic among them, and pytest) instead of
+# naming versions here that could drift from the backend's.
+-r ../backend/requirements.txt
+
+# Pinned where the version changes the bytes of the documents, which are committed and
+# compared byte for byte by the tests.
+reportlab==5.1.2
+pypdfium2==5.15.2
+Pillow==13.0.0
+pypdf>=5.0

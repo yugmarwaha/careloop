@@ -1,0 +1,176 @@
+{
+  "mrn": "SYN-00005",
+  "synthea_id": "ca735a26-9ec6-440f-0a2a-01219c426b6b",
+  "full_name": "Khalilah Sirena Feest",
+  "date_of_birth": "1969-09-14",
+  "sex": "female",
+  "medications": [
+    {
+      "rxnorm": "308136",
+      "as_written": "amLODIPine 2.5 MG Oral Tablet",
+      "name": "amlodipine",
+      "strength": 2.5,
+      "unit": "mg",
+      "route": "oral",
+      "form": "tablet",
+      "as_needed": false,
+      "times_per_day": 1.0,
+      "started": "2025-12-28"
+    },
+    {
+      "rxnorm": "314076",
+      "as_written": "lisinopril 10 MG Oral Tablet",
+      "name": "lisinopril",
+      "strength": 10.0,
+      "unit": "mg",
+      "route": "oral",
+      "form": "tablet",
+      "as_needed": false,
+      "times_per_day": 1.0,
+      "started": "2025-12-28"
+    },
+    {
+      "rxnorm": "314231",
+      "as_written": "Simvastatin 10 MG Oral Tablet",
+      "name": "simvastatin",
+      "strength": 10.0,
+      "unit": "mg",
+      "route": "oral",
+      "form": "tablet",
+      "as_needed": false,
+      "times_per_day": 1.0,
+      "started": "2026-02-01"
+    }
+  ],
+  "allergies": [],
+  "conditions": [
+    {
+      "name": "Chronic kidney disease stage 1",
+      "onset": "2018-11-18"
+    },
+    {
+      "name": "Chronic kidney disease stage 2",
+      "onset": "2019-03-24"
+    },
+    {
+      "name": "Chronic kidney disease stage 3",
+      "onset": "2020-06-21"
+    },
+    {
+      "name": "Chronic kidney disease stage 4",
+      "onset": "2024-12-22"
+    },
+    {
+      "name": "Disorder of kidney due to diabetes mellitus",
+      "onset": "2018-11-18"
+    },
+    {
+      "name": "Essential hypertension",
+      "onset": "2009-09-20"
+    },
+    {
+      "name": "Hyperlipidemia",
+      "onset": "2025-12-28"
+    },
+    {
+      "name": "Malignant neoplasm of breast",
+      "onset": "2009-04-19"
+    },
+    {
+      "name": "Metabolic syndrome X",
+      "onset": "2011-01-30"
+    },
+    {
+      "name": "Microalbuminuria due to type 2 diabetes mellitus",
+      "onset": "2019-03-24"
+    },
+    {
+      "name": "Proteinuria due to type 2 diabetes mellitus",
+      "onset": "2020-06-21"
+    },
+    {
+      "name": "Recurrent urinary tract infection",
+      "onset": "1986-06-09"
+    },
+    {
+      "name": "Sleep apnea",
+      "onset": "2007-09-28"
+    },
+    {
+      "name": "Sleep disorder",
+      "onset": "2007-09-05"
+    }
+  ],
+  "labs": [
+    {
+      "loinc": "4548-4",
+      "name": "Hemoglobin A1c",
+      "value": 2.8,
+      "unit": "%",
+      "date": "2025-12-28"
+    },
+    {
+      "loinc": "2339-0",
+      "name": "Glucose",
+      "value": 89.4,
+      "unit": "mg/dL",
+      "date": "2026-11-15"
+    },
+    {
+      "loinc": "38483-4",
+      "name": "Creatinine",
+      "value": 2.5,
+      "unit": "mg/dL",
+      "date": "2026-11-15"
+    },
+    {
+      "loinc": "2093-3",
+      "name": "Total cholesterol",
+      "value": 275.9,
+      "unit": "mg/dL",
+      "date": "2025-12-28"
+    },
+    {
+      "loinc": "18262-6",
+      "name": "LDL cholesterol",
+      "value": 146.0,
+      "unit": "mg/dL",
+      "date": "2025-12-28"
+    },
+    {
+      "loinc": "2085-9",
+      "name": "HDL cholesterol",
+      "value": 54.4,
+      "unit": "mg/dL",
+      "date": "2025-12-28"
+    },
+    {
+      "loinc": "2571-8",
+      "name": "Triglycerides",
+      "value": 290.7,
+      "unit": "mg/dL",
+      "date": "2025-12-28"
+    },
+    {
+      "loinc": "33914-3",
+      "name": "eGFR",
+      "value": 10.9,
+      "unit": "mL/min",
+      "date": "2026-11-15"
+    },
+    {
+      "loinc": "6298-4",
+      "name": "Potassium",
+      "value": 4.3,
+      "unit": "mmol/L",
+      "date": "2026-11-15"
+    },
+    {
+      "loinc": "2947-0",
+      "name": "Sodium",
+      "value": 143.1,
+      "unit": "mmol/L",
+      "date": "2026-11-15"
+    }
+  ]
+}

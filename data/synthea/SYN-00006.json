@@ -1,0 +1,141 @@
+{
+  "mrn": "SYN-00006",
+  "synthea_id": "c09ad7d7-4b4f-5271-6218-99ba45f8b6af",
+  "full_name": "Charlsie Volkman",
+  "date_of_birth": "1947-05-24",
+  "sex": "female",
+  "medications": [
+    {
+      "rxnorm": "308136",
+      "as_written": "amLODIPine 2.5 MG Oral Tablet",
+      "name": "amlodipine",
+      "strength": 2.5,
+      "unit": "mg",
+      "route": "oral",
+      "form": "tablet",
+      "as_needed": false,
+      "times_per_day": 1.0,
+      "started": "2026-05-02"
+    },
+    {
+      "rxnorm": "966222",
+      "as_written": "Levothyroxine Sodium 0.075 MG Oral Tablet",
+      "name": "levothyroxine",
+      "strength": 0.075,
+      "unit": "mg",
+      "route": "oral",
+      "form": "tablet",
+      "as_needed": false,
+      "times_per_day": 0.016666666666666666,
+      "started": "2016-11-12"
+    },
+    {
+      "rxnorm": "314231",
+      "as_written": "Simvastatin 10 MG Oral Tablet",
+      "name": "simvastatin",
+      "strength": 10.0,
+      "unit": "mg",
+      "route": "oral",
+      "form": "tablet",
+      "as_needed": false,
+      "times_per_day": 1.0,
+      "started": "2026-05-03"
+    }
+  ],
+  "allergies": [],
+  "conditions": [
+    {
+      "name": "Essential hypertension",
+      "onset": "1978-08-05"
+    },
+    {
+      "name": "Hyperlipidemia",
+      "onset": "1990-10-13"
+    },
+    {
+      "name": "Idiopathic atrophic hypothyroidism",
+      "onset": "2016-11-12"
+    },
+    {
+      "name": "Localized, primary osteoarthritis of the hand",
+      "onset": "1982-12-31"
+    },
+    {
+      "name": "Loss of teeth",
+      "onset": "1970-07-25"
+    },
+    {
+      "name": "Obstructive sleep apnea syndrome",
+      "onset": "1990-06-09"
+    },
+    {
+      "name": "Sleep disorder",
+      "onset": "1990-05-13"
+    }
+  ],
+  "labs": [
+    {
+      "loinc": "2339-0",
+      "name": "Glucose",
+      "value": 91.6,
+      "unit": "mg/dL",
+      "date": "2026-05-03"
+    },
+    {
+      "loinc": "38483-4",
+      "name": "Creatinine",
+      "value": 3.2,
+      "unit": "mg/dL",
+      "date": "2026-05-03"
+    },
+    {
+      "loinc": "2093-3",
+      "name": "Total cholesterol",
+      "value": 152.4,
+      "unit": "mg/dL",
+      "date": "2026-05-03"
+    },
+    {
+      "loinc": "18262-6",
+      "name": "LDL cholesterol",
+      "value": 141.5,
+      "unit": "mg/dL",
+      "date": "2026-05-03"
+    },
+    {
+      "loinc": "2085-9",
+      "name": "HDL cholesterol",
+      "value": 53.0,
+      "unit": "mg/dL",
+      "date": "2026-05-03"
+    },
+    {
+      "loinc": "2571-8",
+      "name": "Triglycerides",
+      "value": 121.9,
+      "unit": "mg/dL",
+      "date": "2026-05-03"
+    },
+    {
+      "loinc": "33914-3",
+      "name": "eGFR",
+      "value": 88.4,
+      "unit": "mL/min",
+      "date": "2026-05-03"
+    },
+    {
+      "loinc": "6298-4",
+      "name": "Potassium",
+      "value": 4.9,
+      "unit": "mmol/L",
+      "date": "2026-05-03"
+    },
+    {
+      "loinc": "2947-0",
+      "name": "Sodium",
+      "value": 136.8,
+      "unit": "mmol/L",
+      "date": "2026-05-03"
+    }
+  ]
+}

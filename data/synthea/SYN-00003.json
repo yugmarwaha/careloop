@@ -1,0 +1,164 @@
+{
+  "mrn": "SYN-00003",
+  "synthea_id": "86d9e9ad-cd2e-b5bb-5042-cd1eef4a5d02",
+  "full_name": "Dominique Kiehn",
+  "date_of_birth": "1977-07-08",
+  "sex": "female",
+  "medications": [
+    {
+      "rxnorm": "308136",
+      "as_written": "amLODIPine 2.5 MG Oral Tablet",
+      "name": "amlodipine",
+      "strength": 2.5,
+      "unit": "mg",
+      "route": "oral",
+      "form": "tablet",
+      "as_needed": false,
+      "times_per_day": 1.0,
+      "started": "2026-08-21"
+    },
+    {
+      "rxnorm": "1649987",
+      "as_written": "doxycycline hyclate 100 MG",
+      "name": "doxycycline",
+      "strength": 100.0,
+      "unit": "mg",
+      "route": null,
+      "form": null,
+      "as_needed": false,
+      "times_per_day": null,
+      "started": "1998-07-11"
+    },
+    {
+      "rxnorm": "997501",
+      "as_written": "Fexofenadine hydrochloride 60 MG Oral Tablet",
+      "name": "fexofenadine",
+      "strength": 60.0,
+      "unit": "mg",
+      "route": "oral",
+      "form": "tablet",
+      "as_needed": true,
+      "times_per_day": null,
+      "started": "1996-06-13"
+    },
+    {
+      "rxnorm": "310798",
+      "as_written": "Hydrochlorothiazide 25 MG Oral Tablet",
+      "name": "hydrochlorothiazide",
+      "strength": 25.0,
+      "unit": "mg",
+      "route": "oral",
+      "form": "tablet",
+      "as_needed": false,
+      "times_per_day": 1.0,
+      "started": "2026-08-21"
+    },
+    {
+      "rxnorm": "106258",
+      "as_written": "Hydrocortisone 10 MG/ML Topical Cream",
+      "name": "hydrocortisone",
+      "strength": 10.0,
+      "unit": "mg/mL",
+      "route": "topical",
+      "form": "cream",
+      "as_needed": true,
+      "times_per_day": null,
+      "started": "1996-05-27"
+    },
+    {
+      "rxnorm": "314076",
+      "as_written": "lisinopril 10 MG Oral Tablet",
+      "name": "lisinopril",
+      "strength": 10.0,
+      "unit": "mg",
+      "route": "oral",
+      "form": "tablet",
+      "as_needed": false,
+      "times_per_day": 1.0,
+      "started": "2026-08-21"
+    },
+    {
+      "rxnorm": "849574",
+      "as_written": "Naproxen sodium 220 MG Oral Tablet",
+      "name": "naproxen",
+      "strength": 220.0,
+      "unit": "mg",
+      "route": "oral",
+      "form": "tablet",
+      "as_needed": false,
+      "times_per_day": null,
+      "started": "2025-11-28"
+    }
+  ],
+  "allergies": [
+    {
+      "substance": "Mold",
+      "category": "environment",
+      "reaction": null
+    },
+    {
+      "substance": "Penicillin V",
+      "category": "medication",
+      "reaction": null
+    }
+  ],
+  "conditions": [
+    {
+      "name": "Essential hypertension",
+      "onset": "2021-07-23"
+    },
+    {
+      "name": "Localized, primary osteoarthritis of the hand",
+      "onset": "2025-11-28"
+    },
+    {
+      "name": "Sepsis",
+      "onset": "2018-08-08"
+    },
+    {
+      "name": "Septic shock",
+      "onset": "2018-08-08"
+    },
+    {
+      "name": "Traumatic or nontraumatic brain injury",
+      "onset": "1987-07-24"
+    }
+  ],
+  "labs": [
+    {
+      "loinc": "2093-3",
+      "name": "Total cholesterol",
+      "value": 190.4,
+      "unit": "mg/dL",
+      "date": "2025-08-15"
+    },
+    {
+      "loinc": "18262-6",
+      "name": "LDL cholesterol",
+      "value": 114.1,
+      "unit": "mg/dL",
+      "date": "2025-08-15"
+    },
+    {
+      "loinc": "2085-9",
+      "name": "HDL cholesterol",
+      "value": 55.0,
+      "unit": "mg/dL",
+      "date": "2025-08-15"
+    },
+    {
+      "loinc": "2571-8",
+      "name": "Triglycerides",
+      "value": 106.5,
+      "unit": "mg/dL",
+      "date": "2025-08-15"
+    },
+    {
+      "loinc": "33914-3",
+      "name": "eGFR",
+      "value": 56.2,
+      "unit": "mL/min/1.73m2",
+      "date": "2026-08-21"
+    }
+  ]
+}

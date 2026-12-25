@@ -1,0 +1,172 @@
+{
+  "mrn": "SYN-00001",
+  "synthea_id": "d5a52453-1797-1557-8280-80e85ecab4eb",
+  "full_name": "William Vernetta Waters",
+  "date_of_birth": "1962-09-17",
+  "sex": "female",
+  "medications": [
+    {
+      "rxnorm": "309362",
+      "as_written": "Clopidogrel 75 MG Oral Tablet",
+      "name": "clopidogrel",
+      "strength": 75.0,
+      "unit": "mg",
+      "route": "oral",
+      "form": "tablet",
+      "as_needed": false,
+      "times_per_day": null,
+      "started": "2008-10-13"
+    },
+    {
+      "rxnorm": "860975",
+      "as_written": "24 HR Metformin hydrochloride 500 MG Extended Release Oral Tablet",
+      "name": "metformin",
+      "strength": 500.0,
+      "unit": "mg",
+      "route": "oral",
+      "form": "extended-release tablet",
+      "as_needed": false,
+      "times_per_day": null,
+      "started": "2025-12-01"
+    },
+    {
+      "rxnorm": "866412",
+      "as_written": "24 HR metoprolol succinate 100 MG Extended Release Oral Tablet",
+      "name": "metoprolol",
+      "strength": 100.0,
+      "unit": "mg",
+      "route": "oral",
+      "form": "extended-release tablet",
+      "as_needed": false,
+      "times_per_day": null,
+      "started": "2008-10-13"
+    },
+    {
+      "rxnorm": "849574",
+      "as_written": "Naproxen sodium 220 MG Oral Tablet",
+      "name": "naproxen",
+      "strength": 220.0,
+      "unit": "mg",
+      "route": "oral",
+      "form": "tablet",
+      "as_needed": false,
+      "times_per_day": null,
+      "started": "2015-03-11"
+    },
+    {
+      "rxnorm": "312961",
+      "as_written": "Simvastatin 20 MG Oral Tablet",
+      "name": "simvastatin",
+      "strength": 20.0,
+      "unit": "mg",
+      "route": "oral",
+      "form": "tablet",
+      "as_needed": false,
+      "times_per_day": null,
+      "started": "2008-10-13"
+    }
+  ],
+  "allergies": [],
+  "conditions": [
+    {
+      "name": "Anemia",
+      "onset": "2023-11-20"
+    },
+    {
+      "name": "Diabetes mellitus type 2",
+      "onset": "2024-11-25"
+    },
+    {
+      "name": "Hyperglycemia",
+      "onset": "2025-10-20"
+    },
+    {
+      "name": "Hypertriglyceridemia",
+      "onset": "2025-10-20"
+    },
+    {
+      "name": "Ischemic heart disease",
+      "onset": "2008-10-06"
+    },
+    {
+      "name": "Metabolic syndrome X",
+      "onset": "2025-10-20"
+    },
+    {
+      "name": "Osteoarthritis of knee",
+      "onset": "2015-03-11"
+    }
+  ],
+  "labs": [
+    {
+      "loinc": "4548-4",
+      "name": "Hemoglobin A1c",
+      "value": 6.0,
+      "unit": "%",
+      "date": "2025-12-01"
+    },
+    {
+      "loinc": "2339-0",
+      "name": "Glucose",
+      "value": 66.1,
+      "unit": "mg/dL",
+      "date": "2025-12-01"
+    },
+    {
+      "loinc": "38483-4",
+      "name": "Creatinine",
+      "value": 1.0,
+      "unit": "mg/dL",
+      "date": "2025-12-01"
+    },
+    {
+      "loinc": "2093-3",
+      "name": "Total cholesterol",
+      "value": 157.4,
+      "unit": "mg/dL",
+      "date": "2025-12-01"
+    },
+    {
+      "loinc": "18262-6",
+      "name": "LDL cholesterol",
+      "value": 75.8,
+      "unit": "mg/dL",
+      "date": "2025-12-01"
+    },
+    {
+      "loinc": "2085-9",
+      "name": "HDL cholesterol",
+      "value": 58.8,
+      "unit": "mg/dL",
+      "date": "2025-12-01"
+    },
+    {
+      "loinc": "2571-8",
+      "name": "Triglycerides",
+      "value": 114.5,
+      "unit": "mg/dL",
+      "date": "2025-12-01"
+    },
+    {
+      "loinc": "33914-3",
+      "name": "eGFR",
+      "value": 87.5,
+      "unit": "mL/min/1.73m2",
+      "date": "2025-12-01"
+    },
+    {
+      "loinc": "6298-4",
+      "name": "Potassium",
+      "value": 3.8,
+      "unit": "mmol/L",
+      "date": "2025-12-01"
+    },
+    {
+      "loinc": "2947-0",
+      "name": "Sodium",
+      "value": 143.9,
+      "unit": "mmol/L",
+      "date": "2025-12-01"
+    }
+  ]
+}
