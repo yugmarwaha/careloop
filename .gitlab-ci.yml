@@ -1,0 +1,238 @@
+# Starting pipeline for the final project. See requirements.md, T5 and T6.
+#
+# - The `lint` and `test` stages must each have at least one job that runs
+#   real checks: a linter (and a type check if your language has one), and
+#   unit tests with the model mocked.
+# - The jobs below are for the course stack: a Python backend in backend/
+#   and a TypeScript frontend in frontend/. Each job starts only when its
+#   files exist, so the pipeline passes before you have written any code.
+#   Adjust the paths to your layout. If you use a different stack, replace
+#   these jobs with jobs for your tools, and keep the stage names.
+# - Keep the SAST and secret-detection templates. Do not remove, skip or
+#   weaken any check (for example with `allow_failure` or `|| true`).
+# - Add a deploy job from main (T6), or, for an approved local-run
+#   application, a smoke-test job.
+
+# One pipeline per push. Every job's `exists` rule also matches merge request events, so
+# without this a push to a branch with an open merge request ran everything twice: once
+# as a branch pipeline and once as a merge request pipeline. The branch pipeline runs
+# every job, including the smoke test (`$CI_OPEN_MERGE_REQUESTS`) and the security
+# scans, and GitLab shows it on the merge request.
+#
+# A new push to a branch cancels that branch's older pipeline (its interruptible jobs),
+# so the shared runners don't spend slots on a commit nobody will merge. Only check jobs
+# are interruptible; a deploy job is not, so it is never stopped halfway.
+workflow:
+  auto_cancel:
+    on_new_commit: interruptible
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      when: never
+    - when: always
+
+# Every job starts at once (`needs: []`): no job uses another's output, so a test job
+# never waits for the lint stage. The stages only group the jobs on the pipeline page.
+stages:
+  - lint
+  - test
+  - secret-detection
+  - build
+  - deploy
+
+variables:
+  SECRET_DETECTION_ENABLED: 'true'
+  # The runners sometimes cannot reach git.doit.wisc.edu: pipeline 1848076's
+  # typescript-typecheck failed cloning the repository, after a 2-minute timeout, before
+  # running anything. Each job tries the clone up to 3 times (decision ymarwaha/016).
+  GET_SOURCES_ATTEMPTS: 3
+  ARTIFACT_DOWNLOAD_ATTEMPTS: 3
+
+# A job that dies for a reason outside our code (the runner, the scheduler, GitLab's
+# API) runs again, up to twice. A failed lint, type check or test (`script_failure`)
+# is never retried: it is a real result.
+default:
+  retry:
+    max: 2
+    when:
+      - runner_system_failure
+      - stuck_or_timeout_failure
+      - scheduler_failure
+      - api_failure
+      - data_integrity_failure
+
+# Python jobs install with uv, which downloads and installs packages in parallel: about
+# a third of pip's time for the backend's packages. There is no package cache: the
+# shared runners have no cache server, so a cache was never found (decision ymarwaha/012).
+.python:
+  image: python:3.12-slim
+  needs: []
+  interruptible: true
+  before_script:
+    - pip install --quiet --root-user-action=ignore uv
+
+include:
+  - template: Security/SAST.gitlab-ci.yml
+  - template: Security/Secret-Detection.gitlab-ci.yml
+
+sast:
+  stage: test
+  needs: []
+  interruptible: true
+
+secret_detection:
+  stage: secret-detection
+  needs: []
+  interruptible: true
+
+# --- lint ------------------------------------------------------------------
+
+python-lint:
+  extends: .python
+  stage: lint
+  rules:
+    - exists:
+        - backend/**/*.py
+  script:
+    # mypy is in requirements.txt: it reads the backend's packages for their types.
+    - uv pip install --system --quiet ruff -r backend/requirements.txt
+    - ruff check backend
+    - cd backend
+    - mypy
+
+# The frontend jobs share one setup: Node and an install in frontend/. Each job then
+# runs the package.json scripts that developers run locally.
+.frontend:
+  image: node:20
+  needs: []
+  interruptible: true
+  rules:
+    - exists:
+        - frontend/package.json
+  before_script:
+    - cd frontend
+    - npm ci --no-audit --no-fund
+
+# ESLint and the type check in one job: one npm install and one runner slot instead of
+# two (decision ymarwaha/017). Both run even if the first fails.
+frontend-lint:
+  extends: .frontend
+  stage: lint
+  script:
+    - status=0
+    - npm run lint || status=1
+    - npm run typecheck || status=1
+    - exit $status
+
+# --- test ------------------------------------------------------------------
+
+# The backend's tests, then the synthetic data's (data/): the extract, the generated
+# documents and their labels. data/requirements.txt includes backend/requirements.txt,
+# so one install serves both, in one runner slot (decision ymarwaha/017). The data
+# tests import backend/app to check every label against the real Fact schema, and
+# compare the committed documents byte for byte with what generate.py makes. Both
+# suites run even if the first fails.
+python-tests:
+  extends: .python
+  stage: test
+  rules:
+    - exists:
+        - backend/tests/**/*.py
+  variables:
+    # Your tests must mock the model, so they need no credentials.
+    MODEL_PROVIDER: mock
+  script:
+    - uv pip install --system --quiet ruff -r data/requirements.txt  # pytest is in it
+    - status=0
+    - (cd backend && pytest -q) || status=1
+    - (cd data && ruff check . && pytest -q) || status=1
+    - exit $status
+
+frontend-tests:
+  extends: .frontend
+  stage: test
+  # Vitest fails when it finds no test files, so the job waits for the first one.
+  rules:
+    - exists:
+        - frontend/src/**/*.test.ts
+        - frontend/src/**/*.test.tsx
+  script:
+    - npm test
+
+smoke-test:
+  stage: test
+  needs: []
+  interruptible: true
+  # Builds and starts the whole stack, so it runs only where it matters: on main and
+  # on branches with an open merge request. Plain pushes keep the fast jobs only.
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main"
+    - if: $CI_OPEN_MERGE_REQUESTS
+  # Docker images come from Google's mirror of Docker Hub, which avoids Docker Hub's
+  # pull limit on the shared runner.
+  image: mirror.gcr.io/library/docker:27.5-cli
+  services:
+    - name: mirror.gcr.io/library/docker:27.5-dind
+      alias: docker
+      command: ["--registry-mirror=https://mirror.gcr.io"]
+  variables:
+    DOCKER_HOST: "tcp://docker:2375"
+    DOCKER_TLS_CERTDIR: ""
+    MODEL_PROVIDER: mock
+    BASE_URL: "http://docker:8081"  # the stack's ports open on the Docker service
+  script:
+    - sh smoke-test.sh
+
+# --- build and deploy (main only) ------------------------------------------
+#
+# A merge to main builds the images, pushes them to this project's container registry,
+# and deploys them to the VM. Neither job has `needs:`, so each waits for every earlier
+# stage: code that fails lint, tests, the smoke test or secret detection never ships.
+# Signing in to Google Cloud uses Workload Identity Federation: Google accepts this job's
+# GitLab ID token only from this repository's protected main branch, and lets it act as
+# careloop-deployer, which may log in to careloop-server only. No secret is stored in
+# GitLab. Setup and rebuild steps: docs/deployment.md.
+
+build-images:
+  stage: build
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main"
+  image: mirror.gcr.io/library/docker:27.5-cli
+  services:
+    - name: mirror.gcr.io/library/docker:27.5-dind
+      alias: docker
+      command: ["--registry-mirror=https://mirror.gcr.io"]
+  variables:
+    DOCKER_HOST: "tcp://docker:2375"
+    DOCKER_TLS_CERTDIR: ""
+    IMAGE_TAG: $CI_COMMIT_SHORT_SHA  # docker-compose.yml names the images with it
+  script:
+    - echo "$CI_REGISTRY_PASSWORD" | docker login "$CI_REGISTRY" -u "$CI_REGISTRY_USER" --password-stdin
+    - docker compose build api web
+    - docker compose push api web
+
+deploy:
+  stage: deploy
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main"
+  image: gcr.io/google.com/cloudsdktool/google-cloud-cli:slim
+  id_tokens:
+    GITLAB_OIDC_TOKEN:
+      aud: https://git.doit.wisc.edu
+  variables:
+    # None of these is a secret.
+    CLOUDSDK_CORE_PROJECT: qna-ymarwaha
+    WIF_PROVIDER: projects/1040104827393/locations/global/workloadIdentityPools/careloop-gitlab/providers/gitlab
+    DEPLOY_SA: careloop-deployer@qna-ymarwaha.iam.gserviceaccount.com
+    VM: careloop-server
+    ZONE: us-central1-a
+    PUBLIC_URL: http://136.119.111.84
+  before_script:
+    - echo "$GITLAB_OIDC_TOKEN" > .oidc_token
+    - gcloud iam workload-identity-pools create-cred-config "$WIF_PROVIDER" --service-account="$DEPLOY_SA" --credential-source-file=.oidc_token --output-file=.gcp_creds.json
+    - gcloud auth login --cred-file=.gcp_creds.json
+  script:
+    - gcloud compute scp docker-compose.yml deploy-on-vm.sh "$VM:" --zone "$ZONE" --tunnel-through-iap --quiet
+    # The registry password goes on standard input, never on a command line.
+    - echo "$CI_REGISTRY_PASSWORD" | gcloud compute ssh "$VM" --zone "$ZONE" --tunnel-through-iap --quiet --command "sudo sh deploy-on-vm.sh $CI_REGISTRY $CI_REGISTRY_USER $CI_REGISTRY_IMAGE $CI_COMMIT_SHORT_SHA"
+    # The deploy passes only if the public site answers through nginx.
+    - curl --fail --silent --show-error --retry 12 --retry-delay 5 --retry-all-errors "$PUBLIC_URL/api/health"

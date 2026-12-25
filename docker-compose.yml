@@ -1,0 +1,91 @@
+# The whole CareLoop stack: `docker compose up --build`, then open http://localhost:8080.
+# Every value has a default, so a fresh clone starts with no .env. Values in the
+# repository's .env (copied from .env.example) override the defaults.
+#
+# The same file runs on the VM. Each built service has both `build:`, used on a laptop
+# and in the smoke test, and `image:`, the name CI pushes to GitLab's registry and the
+# VM pulls (`deploy-on-vm.sh`). Locally the image is just named careloop/...:local.
+
+x-backend-env: &backend-env
+  DATABASE_URL: postgresql+psycopg://careloop:${POSTGRES_PASSWORD:-careloop}@db:5432/careloop
+  REDIS_URL: redis://redis:6379/0
+  MODEL_PROVIDER: ${MODEL_PROVIDER:-mock}
+  GOOGLE_CLOUD_PROJECT: ${GOOGLE_CLOUD_PROJECT:-}
+  GOOGLE_CLOUD_LOCATION: ${GOOGLE_CLOUD_LOCATION:-global}
+  MODEL_NAME: ${MODEL_NAME:-gemini-3.5-flash-lite}
+  EMBEDDING_MODEL: ${EMBEDDING_MODEL:-gemini-embedding-001}
+  # Vertex AI does not serve the embedding model at `global` (decision sbhargava24/017).
+  GOOGLE_CLOUD_EMBEDDING_LOCATION: ${GOOGLE_CLOUD_EMBEDDING_LOCATION:-us-central1}
+  UPLOAD_DIR: /data/uploads
+  UPLOAD_LIMIT_PER_DAY: ${UPLOAD_LIMIT_PER_DAY:-50}
+  SESSION_HOURS: ${SESSION_HOURS:-12}
+  SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-true}
+  SEED_PASSWORD: ${SEED_PASSWORD:-}  # read only by `python -m app.seed`
+
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: careloop
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-careloop}
+      POSTGRES_DB: careloop
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U careloop -d careloop"]
+      interval: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    # Save the queue to disk, so a restart does not lose documents waiting to be read.
+    command: redis-server --appendonly yes
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 10
+
+  api:
+    build: ./backend
+    image: ${CI_REGISTRY_IMAGE:-careloop}/backend:${IMAGE_TAG:-local}
+    # Migrations run before the API starts, so the tables always match the code.
+    command: sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000"
+    environment: *backend-env
+    volumes:
+      - uploads:/data/uploads
+    depends_on:
+      db: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 5s
+      retries: 20
+
+  worker:
+    build: ./backend
+    image: ${CI_REGISTRY_IMAGE:-careloop}/backend:${IMAGE_TAG:-local}  # the API's image
+    command: sh -c 'rq worker --url "$$REDIS_URL" documents'
+    environment: *backend-env
+    volumes:
+      - uploads:/data/uploads
+    depends_on:
+      api: { condition: service_healthy }  # waits for the migrations
+
+  web:
+    build: ./frontend
+    image: ${CI_REGISTRY_IMAGE:-careloop}/web:${IMAGE_TAG:-local}
+    ports:
+      - "${WEB_PORT:-8080}:80"
+    depends_on:
+      api: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/"]
+      interval: 5s
+      retries: 10
+
+volumes:
+  pgdata:
+  redisdata:
+  uploads:
