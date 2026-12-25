@@ -65,12 +65,18 @@ describe('the Timeline tab', () => {
     ])
     expect(screen.getByRole('link', { name: 'Timeline' })).toHaveAttribute('aria-current', 'page')
 
-    // Date, Type and Document are columns; then each kind's facts with who decided them.
+    // The date, the document's type and file, then each kind's facts with who decided them.
     const discharge = entries[0]
     expect(discharge).toHaveTextContent('14 Sep 2026 Discharge summary discharge_lakeview.pdf')
-    expect(discharge).toHaveTextContent('Diagnoses: type 2 diabetes Verified · hypertension Verified')
-    expect(discharge).toHaveTextContent('Allergy: penicillin Verified')
-    expect(discharge).toHaveTextContent('Medication: metformin 1000 mg once daily Corrected')
+    const groups = within(discharge).getAllByRole('term').map((term) => [
+      term.textContent,
+      ...[...term.nextElementSibling!.querySelectorAll('.timeline-fact')].map((chip) => chip.textContent?.trim()),
+    ])
+    expect(groups).toEqual([
+      ['Diagnoses', 'type 2 diabetes Verified', 'hypertension Verified'],
+      ['Allergy', 'penicillin Verified'],
+      ['Medication', 'metformin 1000 mg once daily Corrected'],
+    ])
   })
 
   it('says when an entry is dated by its upload, and counts facts waiting for review', async () => {
@@ -78,7 +84,7 @@ describe('the Timeline tab', () => {
     openTimeline()
 
     const [, prescription, labs] = await screen.findAllByRole('listitem')
-    expect(prescription).toHaveTextContent('5 Oct 2026 (uploaded; the document has no date)')
+    expect(prescription).toHaveTextContent('5 Oct 2026 upload date; the document has no date')
     expect(within(prescription).getByText('1 fact waiting for review')).toBeInTheDocument()
     expect(within(labs).getByText('2 facts waiting for review')).toBeInTheDocument()
     expect(labs).not.toHaveTextContent('Lab result')

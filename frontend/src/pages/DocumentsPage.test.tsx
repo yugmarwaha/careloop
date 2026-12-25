@@ -417,24 +417,12 @@ describe('the Documents tab', () => {
     await expectPath(router, `/patients/${PATIENT}/facts`)
   })
 
-  it('says what reading does, step by step', async () => {
-    fakeServer()
-    openDocuments()
-
-    const card = await screen.findByRole('region', { name: 'What reading does' })
-    const titles = within(card)
-      .getAllByRole('listitem')
-      .map((step) => step.querySelector('.reading-steps__title')?.textContent)
-    expect(titles).toEqual(['Text read', 'Facts found', 'Checked in code', 'Conflicts checked', 'Waits for a clinician'])
-    expect(within(card).getByText(/All or nothing/)).toBeInTheDocument()
-  })
-
   it('says so when the patient has no documents yet, and how to add one', async () => {
     fakeServer({ documents: [] })
     openDocuments()
 
     expect(await screen.findByText('No documents yet')).toBeInTheDocument()
-    expect(screen.getByText(/Upload the first one with Upload document, or drop a file on this card/)).toBeInTheDocument()
+    expect(screen.getByText('Upload a PDF, PNG or JPG, or drop one here.')).toBeInTheDocument()
     expect(screen.queryByRole('table')).not.toBeInTheDocument()
 
     // The form takes the message's place.

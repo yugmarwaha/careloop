@@ -1,6 +1,7 @@
 import { Check, Clock, FileUp, LoaderCircle, RotateCcw, TriangleAlert, type LucideIcon } from 'lucide-react'
 import type { DocumentStatus } from '../api/client'
 import { Button } from './Button'
+import { StatusLabel, type Tone } from './StatusLabel'
 
 export interface DocumentPipelineProps {
   status: DocumentStatus
@@ -30,21 +31,25 @@ function factsText(count: number): string {
   return `${count} ${count === 1 ? 'fact' : 'facts'}`
 }
 
+interface Step {
+  name: string
+  tone: Tone
+  icon: LucideIcon
+  text: string
+}
+
 /** Where a document is in being read: Queued, Reading, then Done or Failed, as an
  * ordered list with the current step marked (`aria-current="step"`). On screen it is
- * one status chip, the current step's icon and words, such as "Done · 2 facts"
- * (decision ymarwaha/034); the other steps are visually hidden, so a screen reader
- * still hears all three in order and which one the document is at. The icons are
- * decoration and differ in shape, never colour alone: a clock for Queued, a loader for
- * Reading (it turns unless the user prefers reduced motion), a check for Done, a
- * warning triangle for Failed.
+ * one `StatusLabel` badge for the current step, such as "Done · 2 facts"; the other
+ * steps are visually hidden, so a screen reader still hears all three in order and
+ * which one the document is at. The shapes differ as well as the tones: a clock for
+ * Queued, a turning loader for Reading, a check for Done, a triangle for Failed.
  *
- * Failed is caution, not an error, because the file is saved and Retry can read it
- * again; Done is neutral grey, not green, because reading is not confirming. A failure's
- * reason goes under the chip as an alert, so it is announced when a document fails,
- * with Retry under it, and Upload a new copy beside Retry if the screen offers one.
- * Progress itself adds no live region: the screen that polls
- * announces it. */
+ * Done is neutral grey, not green, because reading is not confirming; Failed is
+ * caution, not an error, because the file is saved and Retry can read it again. A
+ * failure's reason goes under the badge as an alert, so it is announced when a
+ * document fails, with Retry (and Upload a new copy, if the screen offers one) under
+ * it. Progress itself adds no live region: the screen that polls announces it. */
 export function DocumentPipeline({
   status,
   factCount,
@@ -56,38 +61,34 @@ export function DocumentPipeline({
   onUploadAgain,
 }: DocumentPipelineProps) {
   const at = POSITION[status]
-  const last: { name: string; icon: LucideIcon; text: string } =
+  const last: Step =
     status === 'failed'
-      ? { name: 'failed', icon: TriangleAlert, text: 'Failed' }
+      ? { name: 'failed', tone: 'caution', icon: TriangleAlert, text: 'Failed' }
       : {
           name: 'done',
+          tone: 'neutral',
           icon: Check,
           text: status === 'done' && factCount !== undefined ? `Done · ${factsText(factCount)}` : 'Done',
         }
-  const steps = [
-    { name: 'queued', icon: Clock, text: 'Queued' },
-    { name: 'reading', icon: LoaderCircle, text: 'Reading' },
+  const steps: Step[] = [
+    { name: 'queued', tone: 'neutral', icon: Clock, text: 'Queued' },
+    { name: 'reading', tone: 'info', icon: LoaderCircle, text: 'Reading' },
     last,
   ]
   return (
-    <div className="pipeline">
+    <div className={`pipeline pipeline--${status}`}>
       <ol className="pipeline__steps">
         {steps.map((step, index) => {
           const state = index < at ? 'complete' : index === at ? 'current' : 'upcoming'
-          return (
-            <li
-              key={step.name}
-              className={
-                state === 'current'
-                  ? `pipeline__step pipeline__step--${step.name} pipeline__step--current`
-                  : `pipeline__step pipeline__step--${state} visually-hidden`
-              }
-              aria-current={state === 'current' ? 'step' : undefined}
-            >
-              {state === 'current' && (
-                <step.icon className="pipeline__icon" aria-hidden="true" focusable="false" size={16} strokeWidth={2} />
-              )}
-              <span className="pipeline__label">{step.text}</span>
+          return state === 'current' ? (
+            <li key={step.name} className="pipeline__step" aria-current="step">
+              <StatusLabel tone={step.tone} icon={step.icon}>
+                {step.text}
+              </StatusLabel>
+            </li>
+          ) : (
+            <li key={step.name} className={`pipeline__step pipeline__step--${state} visually-hidden`}>
+              {step.text}
             </li>
           )
         })}
@@ -115,6 +116,7 @@ export function DocumentPipeline({
               {onUploadAgain && (
                 <Button
                   size="small"
+                  variant="quiet"
                   icon={FileUp}
                   onClick={onUploadAgain}
                   aria-label={filename ? `Upload a new copy of ${filename}` : undefined}

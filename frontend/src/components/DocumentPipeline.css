@@ -1,7 +1,5 @@
-/* DocumentPipeline: one status chip for the current step (decision ymarwaha/034), the
-   other steps visually hidden. A 28 px rounded chip: Queued, Reading and Done in the
-   neutral grey (reading is system activity, not a verdict), Failed in caution amber.
-   The reason and Retry go on the lines under it. Values come from styles/tokens.css. */
+/* DocumentPipeline: the current step as a StatusLabel badge; the other steps are
+   visually hidden. A failure's reason and actions sit on the lines under the badge. */
 .pipeline__steps {
   display: flex;
   margin: 0;
@@ -9,37 +7,13 @@
   list-style: none;
 }
 
-.pipeline__step--current {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  min-height: 1.75rem;
-  padding: 0 var(--space-3) 0 var(--space-2);
-  font-size: var(--text-14);
-  font-weight: var(--weight-medium);
-  line-height: var(--leading-tight);
-  white-space: nowrap;
-  font-variant-numeric: var(--font-numeric); /* "Done · 12 facts" */
-  color: var(--color-neutral-text);
-  background: var(--color-neutral-bg);
-  border-radius: var(--radius-pill);
-}
-
-.pipeline__icon {
-  flex: none;
-  width: 16px;
-  height: 16px;
-}
-
-.pipeline__step--failed.pipeline__step--current {
+/* Failed reads in the caution weight, so a failed row is found at a glance. */
+.pipeline--failed .status-label {
   font-weight: var(--weight-semibold);
-  color: var(--color-caution-text);
-  background: var(--color-caution-bg);
 }
 
-/* A failure's reason and Retry, on the lines under the chip. The reason wraps to the
-   width the chip gives the column (contain: inline-size), so one long server message
-   never widens the column for every other row. */
+/* The reason wraps to the width the badge gives the column (contain: inline-size), so
+   one long server message never widens the column for every other row. */
 .pipeline__failure {
   display: flex;
   flex-direction: column;
@@ -49,45 +23,22 @@
   contain: inline-size;
 }
 
-/* Retry and Upload a new copy side by side, wrapping one under the other when the
-   column is narrow. */
-.pipeline__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
 .pipeline__reason,
 .pipeline__error {
   margin: 0;
   max-width: var(--measure);
-  font-size: var(--text-14);
-  line-height: var(--leading-prose);
-  color: var(--color-ink);
+  font-size: var(--text-13);
+  line-height: var(--leading-tight);
+  color: var(--color-ink-muted);
 }
 
 .pipeline__error {
-  font-weight: var(--weight-semibold);
+  font-weight: var(--weight-medium);
   color: var(--color-caution-text);
 }
 
-/* Windows high contrast drops the fill: keep an edge so the chip still reads as one. */
-@media (forced-colors: active) {
-  .pipeline__step--current {
-    border: 1px solid CanvasText;
-  }
-}
-
-/* The loader turns while a document is read. Motion is opt-in, so a rule written here
-   never moves for someone who asked for less. */
-@media (prefers-reduced-motion: no-preference) {
-  .pipeline__step--reading.pipeline__step--current .pipeline__icon {
-    animation: pipeline-spin 2s linear infinite;
-  }
-}
-
-@keyframes pipeline-spin {
-  to {
-    transform: rotate(360deg);
-  }
+.pipeline__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
 }

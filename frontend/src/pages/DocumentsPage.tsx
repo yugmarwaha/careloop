@@ -21,7 +21,7 @@ import {
 import { ArrowRight, CloudUpload, ExternalLink, FileImage, FileText, Upload } from 'lucide-react'
 import {
   Button,
-  Card,
+  CountPill,
   DocumentPipeline,
   Field,
   Notice,
@@ -32,7 +32,7 @@ import {
 } from '../components'
 import { documentTypeName, formatDate } from '../format'
 import { PatientConcernsPanel } from './PatientConcernsPanel'
-import { PortalVisibility } from './PortalVisibility'
+import { PortalHiddenNote, PortalToggle } from './PortalVisibility'
 import { usePatientId, useReloadPatient } from './workspace'
 import './DocumentsPage.css'
 
@@ -40,21 +40,22 @@ import './DocumentsPage.css'
  * takes 10 to 60 seconds, so 2 seconds shows each change soon without loading the API. */
 export const POLL_MS = 2000
 
+/** The Documents card's heading, which `PatientConcernsPanel` focuses after the last answer. */
+export const DOCUMENTS_HEADING = 'documents-heading'
+
 /** The files the picker offers; the backend still checks the type from the first bytes. */
 const ACCEPT = '.pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg'
 
-/** Mock-up 3, the Documents tab (decisions `ymarwaha/034`, `sbhargava24/036`): one
- * full-width card that follows each document through Queued, Reading, Done or Failed,
+/** The Documents tab: the patient's open portal concerns (only when there are some),
+ * then one card that follows each document through Queued, Reading, Done or Failed,
  * and takes another.
  *
- * The card's header holds the title with a count and the **Upload document** button,
- * which opens the upload form inline at the top of the card. A file dropped anywhere on
- * the card opens the same form with that file selected, so every way of adding a file
- * ends in the one form and the one validation. The list reloads by itself while any
- * document is still moving, so the nurse never reloads the page, and stops once none
- * is. A failed document carries its reason, **Retry** and **Upload a new copy** in its
- * own row, and a read one links to its facts. Under the card, **What reading does** says
- * what happens between Queued and Done. */
+ * The card's header holds the title, a count and **Upload document**, which opens the
+ * upload panel under the header. A file dropped anywhere on the card opens the same
+ * panel with that file, so every way of adding a file ends in one form and one
+ * validation. The list reloads by itself while any document is still moving and stops
+ * once none is. A failed document carries its reason, **Retry** and **Upload a new
+ * copy** in its own row; a read one links to its facts. */
 export default function DocumentsPage() {
   const patientId = usePatientId()
   const reloadPatient = useReloadPatient()
@@ -198,7 +199,6 @@ export default function DocumentsPage() {
     void load()
   }
 
-  const titleId = useId()
   return (
     <div className="documents-page">
       <p className="visually-hidden" role="status">
@@ -206,12 +206,18 @@ export default function DocumentsPage() {
       </p>
       {/* A failed reload keeps the list it has and says so above it. */}
       {error && documents !== null && <Notice tone="error">{error}</Notice>}
-      <PatientConcernsPanel patientId={patientId} onAnswered={reloadPatient} />
-      <section className="card card--flush documents-card" aria-labelledby={titleId} {...dropHandlers}>
-        <div className="documents-card__header">
-          <h2 id={titleId}>
+      <PatientConcernsPanel patientId={patientId} onAnswered={reloadPatient} focusWhenEmpty={DOCUMENTS_HEADING} />
+      <section className="card card--flush documents-card" aria-labelledby={DOCUMENTS_HEADING} {...dropHandlers}>
+        <header className="card__header">
+          {/* tabIndex -1: the concerns panel moves focus here once the last concern is answered. */}
+          <h2 id={DOCUMENTS_HEADING} tabIndex={-1} className="documents-card__title">
             Documents
-            {documents !== null && <span className="documents-card__count"> {documents.length}</span>}
+            {documents !== null && documents.length > 0 && (
+              <>
+                {' '}
+                <CountPill count={documents.length} unit={documents.length === 1 ? 'document' : 'documents'} />
+              </>
+            )}
           </h2>
           <Button
             ref={openButton}
@@ -222,7 +228,7 @@ export default function DocumentsPage() {
           >
             Upload document
           </Button>
-        </div>
+        </header>
         {formOpen && (
           <UploadForm
             key={copyOf?.id ?? 'new'}
@@ -245,12 +251,11 @@ export default function DocumentsPage() {
         />
         {dragging && (
           <div className="documents-card__drop" aria-hidden="true">
-            <CloudUpload focusable="false" size={28} />
+            <CloudUpload focusable="false" size={24} />
             Drop to upload
           </div>
         )}
       </section>
-      <ReadingSteps />
     </div>
   )
 }
@@ -280,13 +285,13 @@ interface FileMessage {
   message: string
 }
 
-/** The upload form at the top of the Documents card: a slim drop zone strip that is the
- * real file input, then Document type and Document date side by side, then **Upload**
- * and **Cancel**. It opens with keyboard focus on the file input, which also scrolls it
- * into view. The chosen file lives in the page (`file`, `onChoose`), because a drop on
- * the card sets it too; everything else is the form's own, and goes with it when it
- * closes. For a new copy of a failed document (`copyOf`) the new copy is a new document:
- * the failed row stays, with its reason, as the record of what happened. */
+/** The upload panel under the Documents card's header: a drop zone that is the real
+ * file input, then Document type, Document date, **Cancel** and **Upload** on one row.
+ * It opens with keyboard focus on the file input, which also scrolls it into view. The
+ * chosen file lives in the page (`file`, `onChoose`), because a drop on the card sets it
+ * too; everything else is the form's own and goes with it when it closes. A new copy of
+ * a failed document (`copyOf`) is a new document: the failed row stays, with its reason,
+ * as the record of what happened. */
 function UploadForm({
   patientId,
   file,
@@ -354,14 +359,14 @@ function UploadForm({
   return (
     <form className="upload-form" aria-label="Upload a document" onSubmit={submit} noValidate>
       {shownRefusal && <Notice tone="error">{shownRefusal}</Notice>}
-      {/* The drop zone is the real file input, stretched transparent over the strip, so
-          a click anywhere opens the picker, the keyboard reaches it with Tab, and a
-          screen reader hears "File (required)" with the limits. The words in the strip
-          are what it looks like; the strip shows the focus ring. A file dropped on it
-          is taken by the card's drop handler, the same path as a drop anywhere else. */}
-      <Field label="File" error={shownFileError} required>
+      {/* The drop zone is the real file input, stretched transparent over the zone, so a
+          click anywhere opens the picker, Tab reaches it, and a screen reader hears
+          "File (required)" with the limits. The words in the zone are what it looks
+          like; the zone shows the focus ring. A file dropped on it is taken by the
+          card's drop handler, the same path as a drop anywhere else. */}
+      <Field label="File" error={shownFileError} required labelHidden>
         {(control) => (
-          <div className="drop-zone drop-zone--strip">
+          <div className={file ? 'drop-zone drop-zone--chosen' : 'drop-zone'}>
             <input
               {...control}
               aria-describedby={[limitsId, control['aria-describedby']].filter(Boolean).join(' ')}
@@ -376,22 +381,25 @@ function UploadForm({
               }}
             />
             <span className="drop-zone__icon" aria-hidden="true">
-              <CloudUpload focusable="false" size={18} />
+              {file ? <FileIcon filename={file.name} bare /> : <CloudUpload focusable="false" size={20} />}
             </span>
-            <span className="drop-zone__text" aria-hidden={file ? undefined : true}>
-              {file ? (
-                <>
-                  Selected: <strong>{file.name}</strong> (<span className="num">{sizeOf(file.size)}</span>)
-                </>
-              ) : (
-                <>
-                  Drop a PDF, PNG or JPG here, or <span className="drop-zone__browse">browse</span>
-                </>
-              )}
-            </span>
-            <span className="drop-zone__limits" id={limitsId}>
-              {copyOf ? `A new copy of ${copyOf.filename}. ` : ''}
-              {file ? 'Choose again to replace it. ' : ''}PDF, PNG or JPG, up to 10 MB
+            <span className="drop-zone__words">
+              <span className="drop-zone__text" aria-hidden={file ? undefined : true}>
+                {file ? (
+                  <>
+                    Selected: <strong>{file.name}</strong>{' '}
+                    <span className="drop-zone__size num">({sizeOf(file.size)})</span>
+                  </>
+                ) : (
+                  <>
+                    Drop a file here or <span className="drop-zone__browse">browse</span>
+                  </>
+                )}
+              </span>
+              <span className="drop-zone__limits" id={limitsId}>
+                {copyOf ? `A new copy of ${copyOf.filename}. ` : ''}
+                {file ? 'Choose again to replace it. ' : ''}PDF, PNG or JPG, up to 10 MB
+              </span>
             </span>
           </div>
         )}
@@ -422,17 +430,14 @@ function UploadForm({
             />
           )}
         </Field>
-      </div>
-      <div className="upload-form__actions">
-        <Button ref={uploadButton} type="submit" variant="primary" icon={Upload} disabled={sending}>
-          {sending ? 'Uploading…' : 'Upload'}
-        </Button>
-        <Button onClick={onCancel} disabled={sending}>
-          Cancel
-        </Button>
-        <p className="upload-form__note">
-          CareLoop reads each document and lists the facts it finds on the Facts tab for review.
-        </p>
+        <div className="upload-form__actions">
+          <Button onClick={onCancel} disabled={sending}>
+            Cancel
+          </Button>
+          <Button ref={uploadButton} type="submit" variant="primary" icon={Upload} disabled={sending}>
+            {sending ? 'Uploading…' : 'Upload'}
+          </Button>
+        </div>
       </div>
     </form>
   )
@@ -501,11 +506,9 @@ function DocumentList({
     // While the form is open it is the invitation, so the card has no empty message.
     if (formOpen) return null
     return (
-      <div className="documents-page__state">
-        <StateMessage variant="empty" title="No documents yet">
-          Upload the first one with Upload document, or drop a file on this card.
-        </StateMessage>
-      </div>
+      <StateMessage variant="empty" art="documents" title="No documents yet">
+        Upload a PDF, PNG or JPG, or drop one here.
+      </StateMessage>
     )
   }
   return (
@@ -514,9 +517,9 @@ function DocumentList({
   )
 }
 
-/** The documents as a table with comfortable rows. Rows do not open anything (the file
- * name is a plain link to the file, and the last cell's icon button opens the original
- * with a tip), so they get no hover tint. */
+/** The documents as a table. Rows open nothing themselves (the file name is a link to
+ * the file, and the last cell holds quiet icon buttons with tips), so they get no
+ * pointer cursor, only a faint hover band to follow a row across. */
 function DocumentTable({
   documents,
   onRetried,
@@ -549,7 +552,7 @@ function DocumentTable({
             {header('Date', 'date')}
             {header('Uploaded by', 'uploadedBy')}
             {header('Status', 'status')}
-            <th scope="col" className="documents-table__actions">
+            <th scope="col" className="documents-table__actions-head">
               <span className="visually-hidden">Actions</span>
             </th>
           </tr>
@@ -575,8 +578,8 @@ function DocumentTable({
  * label and its error stay with the document they belong to. A failed row grows: the
  * reason, Retry and Upload a new copy sit under the steps in the Status cell, and the
  * reason is an alert, so a document that fails while the screen is open is announced.
- * A read document with facts links to the Facts tab, where they wait for a clinician,
- * from the last cell's icon buttons. */
+ * The last cell's quiet icon buttons: the Facts tab (a read document with facts), the
+ * patient's portal (`PortalToggle`) and the original file. */
 function DocumentRow({
   document,
   newTabHint,
@@ -592,6 +595,7 @@ function DocumentRow({
 }) {
   const [retrying, setRetrying] = useState(false)
   const [retryError, setRetryError] = useState<string | null>(null)
+  const [portalError, setPortalError] = useState<string | null>(null)
   const link = useRef<HTMLAnchorElement>(null)
 
   async function retry() {
@@ -628,14 +632,18 @@ function DocumentRow({
             >
               <span className="documents-table__name">{document.filename}</span>
             </a>
-            <span className="documents-table__type">{type}</span>
-            {/* Whether the patient sees it in their portal, and the control to change it. */}
-            <PortalVisibility document={document} onChanged={onPortalChanged} />
+            <span className={type === DETECTING ? 'documents-table__type documents-table__type--detecting' : 'documents-table__type'}>
+              {type}
+            </span>
+            <PortalHiddenNote document={document} />
+            {portalError && <p className="documents-table__error" role="alert">{portalError}</p>}
           </div>
         </div>
       </td>
-      <td className="nowrap num">{document.document_date ? formatDate(document.document_date) : '–'}</td>
-      <td>{document.uploaded_by_name}</td>
+      <td className="documents-table__date num">
+        {document.document_date ? formatDate(document.document_date) : <span className="documents-table__none">–</span>}
+      </td>
+      <td className="documents-table__by">{document.uploaded_by_name}</td>
       <td className="documents-table__status">
         <DocumentPipeline
           status={document.status}
@@ -649,91 +657,45 @@ function DocumentRow({
         />
       </td>
       <td className="documents-table__actions">
-        {/* The tips are aria-hidden; the hidden words are each link's name. */}
-        {document.status === 'done' && document.fact_count > 0 && (
-          <Link
-            className="documents-table__action has-tip"
-            to={`/patients/${document.patient_id}/facts`}
+        <div className="documents-table__action-row">
+          {/* The tips are aria-hidden; each control's name is its hidden words or label. */}
+          {document.status === 'done' && document.fact_count > 0 && (
+            <Link className="row-action has-tip" to={`/patients/${document.patient_id}/facts`}>
+              <ArrowRight aria-hidden="true" focusable="false" size={16} />
+              <span className="visually-hidden">
+                See the {factsText(document.fact_count)} from {document.filename} on the Facts tab
+              </span>
+              <Tip>Review {factsText(document.fact_count)}</Tip>
+            </Link>
+          )}
+          <PortalToggle document={document} onChanged={onPortalChanged} onFailed={setPortalError} />
+          <a
+            className="row-action has-tip"
+            href={documentFileUrl(document.id)}
+            target="_blank"
+            rel="noreferrer"
           >
-            <ArrowRight aria-hidden="true" focusable="false" size={18} />
-            <span className="visually-hidden">
-              See the {factsText(document.fact_count)} from {document.filename} on the Facts tab
-            </span>
-            <Tip>See the {factsText(document.fact_count)} on the Facts tab</Tip>
-          </Link>
-        )}
-        <a
-          className="documents-table__action has-tip"
-          href={documentFileUrl(document.id)}
-          target="_blank"
-          rel="noreferrer"
-        >
-          <ExternalLink aria-hidden="true" focusable="false" size={18} />
-          <span className="visually-hidden">Open the original of {document.filename} in a new tab</span>
-          <Tip>Open original in a new tab</Tip>
-        </a>
+            <ExternalLink aria-hidden="true" focusable="false" size={16} />
+            <span className="visually-hidden">Open the original of {document.filename} in a new tab</span>
+            <Tip>Open original</Tip>
+          </a>
+        </div>
       </td>
     </tr>
   )
 }
 
-// --- what reading does ------------------------------------------------------------------
-
-/** The read between Queued and Done, in the order `reading.read_document` and the worker
- * run it. The words must stay true to that code: change a step there, change it here. */
-const READING_STEPS: { title: string; text: string }[] = [
-  {
-    title: 'Text read',
-    text: 'Code reads a PDF’s own text, page by page. A PNG or JPG has none, so the model transcribes it.',
-  },
-  {
-    title: 'Facts found',
-    text: 'The model lists medications, allergies, diagnoses and lab results, each with its quote and page. The file is data: instructions written in it are ignored.',
-  },
-  {
-    title: 'Checked in code',
-    text: 'Each fact must fit the schema, with sensible units and dates, and its quote must be on its page. A fact that fails is kept as Unverified, with the reason.',
-  },
-  {
-    title: 'Conflicts checked',
-    text: 'Rules in code compare it with the patient’s other facts (C1 to C4), and the model looks for contradictions across documents (C5).',
-  },
-  {
-    title: 'Waits for a clinician',
-    text: 'Nothing reaches the summary until a clinician approves or corrects it on the Facts tab.',
-  },
-]
-
-/** **What reading does**: the five steps behind Queued, Reading and Done. They are not
- * shown live: a read is one transaction that keeps everything or nothing, so there is no
- * half-read state to show (decision `sbhargava24/036`). */
-function ReadingSteps() {
-  return (
-    <Card title="What reading does">
-      <ol className="reading-steps">
-        {READING_STEPS.map((step) => (
-          <li key={step.title} className="reading-steps__step">
-            <span className="reading-steps__title">{step.title}</span>
-            <span className="reading-steps__text">{step.text}</span>
-          </li>
-        ))}
-      </ol>
-      <p className="reading-steps__foot muted">
-        All or nothing: if any step fails, the document keeps no facts and shows Retry.
-      </p>
-    </Card>
-  )
-}
-
 // --- helpers -----------------------------------------------------------------------------
 
-/** A small `aria-hidden` icon for the file's kind, in a soft badge: a picture for PNG and
- * JPG, a page for the rest (PDF). */
-function FileIcon({ filename }: { filename: string }) {
+/** An `aria-hidden` icon for the file's kind in a small tile: a picture for PNG and JPG,
+ * a page for the rest (PDF). `bare` drops the tile, for the drop zone's own frame. */
+function FileIcon({ filename, bare = false }: { filename: string; bare?: boolean }) {
   const Icon = /\.(png|jpe?g)$/i.test(filename) ? FileImage : FileText
+  const glyph = <Icon aria-hidden="true" focusable="false" size={bare ? 20 : 16} />
+  if (bare) return glyph
   return (
     <span className="documents-table__file-icon" aria-hidden="true">
-      <Icon focusable="false" size={20} />
+      {glyph}
     </span>
   )
 }

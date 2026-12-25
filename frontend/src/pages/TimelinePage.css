@@ -1,153 +1,264 @@
-/* The Timeline tab (proposal section 5): one dense, read-only table, oldest first, drawn
-   as a grid so the rows can stay an <ol> (TimelinePage.tsx says why). It follows the
-   shared .data-table rules in components.css: a 36 px sticky header band under
-   --sticky-top, rows of 16 px text at 1.3 (decision ymarwaha/034), hairline rules, no zebra, and no
-   hover, because a row opens nothing. A vertical rule down the date column joins the
-   dates; no dots or cards. Values come from styles/tokens.css. */
-.timeline-table {
-  /* Date, Type, Document, then the facts take the rest. */
-  --timeline-columns: 10rem 10rem minmax(10rem, 16rem) minmax(0, 1fr);
-
-  background: var(--color-surface);
-  border-radius: var(--radius-lg); /* a card (components.css): white, rounded, lifted */
-  box-shadow: var(--shadow-card);
-  font-size: var(--text-16);
-  line-height: var(--leading-tight);
-}
-
-.timeline-table__head,
-.timeline__entry {
-  display: grid;
-  grid-template-columns: var(--timeline-columns);
-}
-
-.timeline-table__head {
-  font-size: var(--text-14);
-  position: sticky;
-  top: var(--sticky-top, var(--topbar-height));
-  z-index: 2;
+/* The Timeline tab: one flush card holding a vertical timeline. Each entry is a grid of
+   the date column (tabular), the rail with its dot, and a compact card of the
+   document's facts as chips by kind. Read-only, so nothing hovers. Tokens only. */
+.timeline-card__title {
+  display: flex;
   align-items: center;
-  min-height: var(--header-row-height);
-  font-weight: var(--weight-semibold);
-  color: var(--color-ink-muted);
-  background: var(--color-surface-subtle);
-  border-bottom: 1px solid var(--color-border-control);
-  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  gap: var(--space-2);
 }
 
-.timeline-table__head > span {
-  padding: 0 var(--space-3);
+.timeline-card__legend {
+  font-size: var(--text-13);
+  color: var(--color-ink-subtle);
 }
 
-/* The first column is indented past the rule that joins the dates. */
-.timeline-table__head > :first-child {
-  padding-left: var(--space-6);
+.timeline-card__state {
+  padding: var(--space-5);
+}
+
+.timeline-card__state > :last-child {
+  margin-bottom: 0;
 }
 
 .timeline {
-  position: relative;
+  --timeline-date: 7.5rem;
+  --timeline-rail: 1.75rem;
+  --timeline-dot: 0.625rem;
+  --timeline-dot-top: 1.0625rem; /* centres the dot on the card's first line */
+
   margin: 0;
-  padding: 0;
+  padding: var(--space-5) var(--space-5) var(--space-6);
   list-style: none;
 }
 
-/* The rule that joins the dates, from the first row to the last. */
-.timeline::before {
+.timeline__entry {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--timeline-date) var(--timeline-rail) minmax(0, 1fr);
+  align-items: start;
+}
+
+.timeline__entry + .timeline__entry {
+  margin-top: var(--space-3);
+}
+
+/* The rail: a hairline down the middle of the rail column, from this dot to the next.
+   The last entry's line stops at its dot. */
+.timeline__entry::before {
   content: '';
   position: absolute;
-  top: 0;
-  bottom: 0;
-  left: var(--space-3);
-  border-left: 2px solid var(--color-border);
+  top: calc(var(--timeline-dot-top) + var(--timeline-dot) / 2);
+  bottom: calc(-1 * var(--space-3) - var(--timeline-dot-top) - var(--timeline-dot) / 2);
+  left: calc(var(--timeline-date) + var(--timeline-rail) / 2 - 0.5px);
+  width: 1px;
+  background: var(--color-border-strong);
 }
 
-.timeline__entry {
-  min-height: var(--row-height);
-  border-bottom: 1px solid var(--color-border);
+.timeline__entry:last-child::before {
+  display: none;
 }
 
-.timeline__entry:last-child {
-  border-bottom: 0;
+.timeline__dot {
+  position: relative;
+  z-index: 1;
+  justify-self: center;
+  width: var(--timeline-dot);
+  height: var(--timeline-dot);
+  margin-top: var(--timeline-dot-top);
+  background: var(--color-surface);
+  border: 2px solid var(--color-accent);
+  border-radius: 50%;
+  box-shadow: 0 0 0 3px var(--color-surface);
 }
 
-.timeline__cell {
-  min-width: 0;
-  padding: var(--space-2) var(--space-3);
-}
-
+/* The date column: right-aligned to the rail, in tabular figures. */
 .timeline__when {
   display: flex;
   flex-direction: column;
-  padding-left: var(--space-6);
+  align-items: flex-end;
+  gap: 2px;
+  padding-top: 0.6875rem;
+  padding-right: var(--space-2);
+  text-align: right;
 }
 
 .timeline__date {
+  font-size: var(--text-13);
   font-weight: var(--weight-semibold);
+  font-variant-numeric: var(--font-numeric);
+  color: var(--color-ink);
+  white-space: nowrap;
+}
+
+.timeline__dated-by {
+  font-size: var(--text-12);
+  color: var(--color-ink-subtle);
+  cursor: help;
+}
+
+/* The entry's card: a hairline box, header row, then the facts. */
+.timeline__card {
+  min-width: 0;
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.timeline__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-2);
+  min-height: 1.25rem;
+}
+
+.timeline__type {
+  font-size: var(--text-14);
+  font-weight: var(--weight-semibold);
+  color: var(--color-ink);
 }
 
 .timeline__file {
-  overflow-wrap: anywhere;
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--text-13);
+  color: var(--color-ink-subtle);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-/* Each kind of fact is a line of its own, the kind in a narrow muted column so the
-   facts line up from one kind to the next. */
-.timeline__facts-cell {
-  display: flex;
-  flex-direction: column;
+/* Facts still waiting: a quiet count at the row's end, not a warning. */
+.timeline__waiting {
+  display: inline-flex;
+  align-items: center;
   gap: var(--space-1);
+  margin-left: auto;
+  font-size: var(--text-13);
+  color: var(--color-ink-subtle);
+  white-space: nowrap;
 }
 
-.timeline__facts {
+.timeline__waiting svg {
+  flex: none;
+  align-self: center;
+}
+
+.timeline__groups {
+  display: grid;
+  gap: var(--space-2);
+  margin: var(--space-3) 0 0;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border);
+}
+
+.timeline__group {
   display: grid;
   grid-template-columns: 7rem minmax(0, 1fr);
-  column-gap: var(--space-2);
+  align-items: start;
+  gap: var(--space-3);
 }
 
 .timeline__kind {
-  font-weight: var(--weight-medium);
-  color: var(--color-ink-muted);
+  padding-top: 5px;
+  font-size: var(--text-12);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  color: var(--color-ink-subtle);
 }
 
-.timeline__sep {
-  color: var(--color-ink-muted);
+.timeline__facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+  margin: 0;
 }
 
-.timeline__facts .status-label,
-.timeline__waiting .status-label {
-  vertical-align: middle;
-}
-
-.timeline-page__note {
-  max-width: var(--measure);
+.timeline__nothing {
   margin: var(--space-2) 0 0;
+  font-size: var(--text-13);
+  color: var(--color-ink-subtle);
 }
 
-/* Phones: one block per document, the date first, no header band. */
+/* A fact chip: the fact in words, a hairline, then who stands behind it in green. */
+.timeline-fact {
+  display: inline-flex;
+  align-items: stretch;
+  max-width: 100%;
+  min-height: 1.625rem;
+  font-size: var(--text-13);
+  line-height: var(--leading-tight);
+  font-variant-numeric: var(--font-numeric);
+  background: var(--color-surface-subtle);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+
+.timeline-fact__text {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  padding: 3px var(--space-2);
+  color: var(--color-ink);
+  overflow-wrap: anywhere;
+}
+
+.timeline-fact__status {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 3px;
+  padding: 0 var(--space-2) 0 6px;
+  font-size: var(--text-12);
+  font-weight: var(--weight-medium);
+  color: var(--color-human-text);
+  background: var(--color-human-bg);
+  border-left: 1px solid var(--color-border);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+}
+
+/* Narrow: the date moves above its card and the rail runs down the left edge. */
 @media (max-width: 47.9375rem) {
-  .timeline-table__head {
-    display: none;
+  .timeline {
+    padding-left: var(--space-3);
   }
 
   .timeline__entry {
-    grid-template-columns: minmax(0, 1fr);
-    padding: var(--space-1) 0;
+    grid-template-columns: var(--timeline-rail) minmax(0, 1fr);
   }
 
-  .timeline__cell {
-    padding-block: var(--space-1);
+  .timeline__entry::before {
+    left: calc(var(--timeline-rail) / 2 - 0.5px);
+    top: calc(var(--timeline-dot) / 2 + 4px);
   }
 
-  .timeline__cell:not(.timeline__when) {
-    padding-left: var(--space-6);
+  .timeline__when {
+    grid-column: 2;
+    flex-direction: row;
+    align-items: baseline;
+    gap: var(--space-2);
+    padding: 0 0 var(--space-2);
   }
 
-  .timeline__facts {
-    grid-template-columns: minmax(0, 1fr);
+  .timeline__dot {
+    grid-row: 1;
+    grid-column: 1;
+    margin-top: 4px;
+  }
+
+  .timeline__card {
+    grid-column: 2;
+  }
+
+  .timeline__group {
+    grid-template-columns: 1fr;
+    gap: var(--space-1);
   }
 }
 
-@media print {
-  .timeline-table__head {
-    position: static;
+@media (forced-colors: active) {
+  .timeline__dot {
+    border-color: CanvasText;
   }
 }
