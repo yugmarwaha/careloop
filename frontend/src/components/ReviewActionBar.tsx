@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { ChevronLeft, ChevronRight, CircleCheck, Keyboard, Pencil, TriangleAlert, X } from 'lucide-react'
+import { ChevronDown, ChevronUp, CircleCheck, Keyboard, Pencil, TriangleAlert, X } from 'lucide-react'
 import type { FactStatus } from '../api/client'
 import { Button } from './Button'
 import { Tip } from './Tip'
@@ -36,13 +36,24 @@ export interface ReviewActionBarProps {
   undo?: ReviewUndo | null
 }
 
-/** The decisions for the selected fact, at the end of its open row on the Facts tab
- * (proposal section 5): Approve (the one primary), Correct, Reject, then "Fact N of M",
- * Previous and Next, the shortcut list with a switch to turn the keys off, and the last
- * decision with **Undo**. A decision
- * already made is not offered again (it would get 409); a corrected fact offers
- * **Use AI values**, which approves the model's values. The bar adds no live region: the
- * screen announces results in its own status region (decision `raggarwal24/010`). */
+/** A shortcut's letter inside its button while the keys are on, so the keys teach
+ * themselves. Hidden from screen readers: `aria-keyshortcuts` already says it. */
+function Key({ shortcut }: { shortcut?: string }) {
+  return shortcut ? (
+    <kbd className="review-bar__key" aria-hidden="true">
+      {shortcut}
+    </kbd>
+  ) : null
+}
+
+/** The decisions for the selected fact, the footer of its open panel on the Facts tab
+ * (proposal section 5): Approve (the one primary), Correct and Reject at the start;
+ * "Fact N of M", Previous, Next and the shortcut list (with the switch that turns the
+ * keys off) at the end. The last decision floats as a pill with **Undo** at the foot of
+ * the window until the next one or until dismissed. A decision already made is not
+ * offered again (it would get 409); a corrected fact offers **Use AI values**, which
+ * approves the model's values. The bar adds no live region: the screen announces
+ * results in its own status region (decision `raggarwal24/010`). */
 export function ReviewActionBar({
   name,
   status,
@@ -94,6 +105,7 @@ export function ReviewActionBar({
               aria-keyshortcuts={keys('approve')}
             >
               {status === 'corrected' ? 'Use AI values' : 'Approve'}
+              <Key shortcut={keys('approve')} />
             </Button>
           )}
           <Button
@@ -105,6 +117,7 @@ export function ReviewActionBar({
             aria-keyshortcuts={keys('correct')}
           >
             Correct
+            <Key shortcut={keys('correct')} />
           </Button>
           {status !== 'rejected' && (
             <Button
@@ -116,6 +129,7 @@ export function ReviewActionBar({
               aria-keyshortcuts={keys('reject')}
             >
               Reject
+              <Key shortcut={keys('reject')} />
             </Button>
           )}
         </div>
@@ -127,8 +141,9 @@ export function ReviewActionBar({
               the keys are on (decision ymarwaha/034). */}
           <Button
             variant="quiet"
-            icon={ChevronLeft}
-            className="review-bar__step has-tip"
+            size="small"
+            icon={ChevronUp}
+            className="review-bar__icon-button has-tip"
             disabled={position <= 1}
             onClick={() => onAction('previous')}
             aria-label="Previous"
@@ -138,8 +153,9 @@ export function ReviewActionBar({
           </Button>
           <Button
             variant="quiet"
-            icon={ChevronRight}
-            className="review-bar__step has-tip"
+            size="small"
+            icon={ChevronDown}
+            className="review-bar__icon-button has-tip"
             disabled={position >= total}
             onClick={() => onAction('next')}
             aria-label="Next"
@@ -147,6 +163,7 @@ export function ReviewActionBar({
           >
             <Tip>{shortcuts ? `Next (${KEY_OF.next})` : 'Next'}</Tip>
           </Button>
+          <span className="review-bar__divider" aria-hidden="true" />
           {/* An icon button: its name stays "Keyboard shortcuts", shown in a Tip. */}
           <button
             type="button"
@@ -155,7 +172,7 @@ export function ReviewActionBar({
             aria-controls={listId}
             onClick={() => setListOpen(!listOpen)}
           >
-            <Keyboard className="review-bar__toggle-icon" aria-hidden="true" focusable="false" size={18} strokeWidth={2} />
+            <Keyboard className="review-bar__toggle-icon" aria-hidden="true" focusable="false" size={16} strokeWidth={2} />
             <span className="visually-hidden">Keyboard shortcuts</span>
             <Tip>Keyboard shortcuts</Tip>
           </button>
@@ -168,9 +185,6 @@ export function ReviewActionBar({
         </p>
       )}
       <div id={listId} className="review-bar__shortcuts" hidden={!listOpen}>
-        <p className="review-bar__shortcuts-note">
-          The keys work while focus is in the fact list, never in a field.
-        </p>
         <dl>
           {REVIEW_SHORTCUTS.map((shortcut) => (
             <div key={shortcut.key}>
@@ -181,23 +195,26 @@ export function ReviewActionBar({
             </div>
           ))}
         </dl>
-        <label className="review-bar__switch">
-          <input type="checkbox" checked={shortcuts} onChange={(event) => onShortcutsChange(event.target.checked)} />{' '}
-          Use keyboard shortcuts
-        </label>
+        <div className="review-bar__shortcuts-foot">
+          <label className="review-bar__switch">
+            <input type="checkbox" checked={shortcuts} onChange={(event) => onShortcutsChange(event.target.checked)} />{' '}
+            Use keyboard shortcuts
+          </label>
+          <p className="review-bar__shortcuts-note">Only while focus is in the fact list.</p>
+        </div>
       </div>
       {undo && (
         <div className="review-bar__toast">
           <p>{undo.message}</p>
-          <Button size="small" disabled={undo.busy} onClick={undo.onUndo} aria-label={undo.label}>
+          <button type="button" className="review-bar__undo" disabled={undo.busy} onClick={undo.onUndo} aria-label={undo.label}>
             Undo
-          </Button>
+          </button>
           <button type="button" className="review-bar__dismiss has-tip" onClick={undo.onDismiss} aria-label="Dismiss this message">
             <X className="review-bar__dismiss-icon" aria-hidden="true" focusable="false" size={16} strokeWidth={2} />
             <Tip>Dismiss</Tip>
           </button>
           {undo.error && (
-            <p className="review-bar__refused" role="alert">
+            <p className="review-bar__toast-error" role="alert">
               <TriangleAlert className="review-bar__refused-icon" aria-hidden="true" focusable="false" size={16} strokeWidth={2} />
               {undo.error}
             </p>

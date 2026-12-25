@@ -1,286 +1,254 @@
-/* The Facts tab (mock-up 2, decision ymarwaha/034 with "Facts tab layout, second pass"):
-   the source and the facts side by side, 6 of 12 columns each, so the source's one-row
-   toolbar fits. The source is sticky under the patient banner (--sticky-top, set by
-   PatientWorkspace) and as tall as the screen has left, its page text scrolling inside,
-   so the two columns line up. Under 1024 px they stack, source first, with the page
-   capped at half the screen. Values come from styles/tokens.css; FactCard,
-   ReviewActionBar, SourceViewer and EvidenceSearch style their own parts. */
+/* The Facts tab: a two-pane verification workstation. The source page on the left, the
+   facts on the right, each a card that fills the height under the sticky chart banner
+   (--sticky-top, set by PatientWorkspace) and scrolls on its own. Under 1024 px the
+   panes stack, source first. FactCard, ReviewActionBar, SourceViewer and EvidenceSearch
+   style their own parts; tokens only (styles/README.md). */
+
+.fact-review {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-4);
+}
+
+.fact-review__source,
+.fact-review__work {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.fact-review__source > .card,
+.fact-review__facts {
+  margin: 0;
+}
+
+/* Not clipped, so the toolbar's tips can leave the card; the list clips its own
+   corners instead. */
+.fact-review__facts.card--flush {
+  overflow: visible;
+}
+
+.fact-review__scroll {
+  border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+}
 
 @media (min-width: 64rem) {
-  .fact-review__source {
-    position: sticky;
-    top: calc(var(--sticky-top, var(--topbar-height)) + var(--space-4));
-    display: flex;
-    flex-direction: column;
-    align-self: start;
-    /* The screen under the banner, less main's bottom padding; never so short that the
-       toolbar and a few lines of text do not fit. */
-    height: calc(100vh - var(--sticky-top, var(--topbar-height)) - var(--space-4) - var(--space-6));
-    min-height: 24rem;
+  /* The window under the banner, less the gap above and below. The negative margin
+     takes back the rest of main's bottom padding, so the window itself does not
+     scroll; never so short that a few rows and lines do not fit. */
+  .fact-review {
+    height: calc(100dvh - var(--sticky-top, var(--topbar-height)) - 2 * var(--space-6));
+    min-height: 30rem;
+    margin-bottom: calc(var(--space-6) - var(--space-12));
   }
 
-  /* The card, the viewer and the desk each take what is left, down to the sheet. */
-  .fact-review__source > .card {
-    display: flex;
-    flex: 1;
-    flex-direction: column;
-    min-height: 0;
-  }
-
-  .fact-review__source .source-viewer {
-    display: flex;
-    flex: 1;
-    flex-direction: column;
-    min-height: 0;
-  }
-
+  .fact-review__source > .card,
+  .fact-review__source .source-viewer,
   .fact-review__source .source-viewer__desk {
     display: flex;
     flex: 1;
+    flex-direction: column;
     min-height: 0;
   }
 
   .fact-review__source .source-viewer__page {
     flex: 1;
-    min-height: 0;
     max-height: none;
+  }
+
+  .fact-review__facts {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .fact-review__scroll {
+    flex: 1;
+    overflow-x: hidden;
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-width: thin;
   }
 }
 
 @media (max-width: 63.9375rem) {
-  .grid-12.fact-review {
+  .fact-review {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .grid-12.fact-review > [class*='col-'] {
-    grid-column: 1 / -1;
-  }
-
   .fact-review__source .source-viewer__page {
-    max-height: 50vh;
+    max-height: 55vh;
   }
 }
 
-.fact-review__source > .card {
-  margin-bottom: 0;
+/* ---- The document picker: the source's title ------------------------------------- */
+
+.fact-review__picker {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  max-width: 100%;
+  margin-inline-start: calc(-1 * var(--space-2));
 }
 
-/* The document picker is the viewer's title: wider and bold, on a soft tint with no
-   edge, so it reads as a heading that opens a list. */
 .fact-review__picker .field {
-  margin-bottom: 0;
+  min-width: 0;
+  margin: 0;
 }
 
-.fact-review__picker select {
-  width: 100%;
-  min-height: calc(var(--control-height) - var(--space-1));
-  padding-inline: var(--space-3) var(--space-2);
-  font-size: var(--text-16);
+.fact-review__picker .field select {
+  min-height: 1.75rem;
+  padding: 0 1.75rem 0 var(--space-2);
+  overflow: hidden;
   font-weight: var(--weight-semibold);
-  color: var(--color-ink);
   text-overflow: ellipsis;
-  background-color: var(--color-surface-subtle);
-  border: 0;
-  border-radius: var(--radius-pill);
+  white-space: nowrap;
+  appearance: none;
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
   cursor: pointer;
 }
 
-.fact-review__picker select:hover {
-  background-color: var(--color-row-hover);
+.fact-review__picker .field select:hover {
+  background: var(--color-row-hover);
+  border-color: transparent;
 }
 
-/* The facts panel. It names a container so each row can fold its columns when the
-   panel is narrow, whatever the window (FactCard.css). */
-.fact-review__facts {
-  container: fact-list / inline-size;
+.fact-review__picker-chevron {
+  position: absolute;
+  right: var(--space-2);
+  color: var(--color-ink-subtle);
+  pointer-events: none;
 }
 
-/* The panel's one header row (decision ymarwaha/034, "Facts tab layout, second pass"):
-   the title with its info icon, the filter chips and, at the end, the search button.
-   It wraps on a narrow panel. */
-.fact-review__header {
-  position: relative; /* a phone's info tip spans the header */
+/* ---- The facts pane --------------------------------------------------------------- */
+
+.fact-review__toolbar {
   display: flex;
-  flex-wrap: wrap;
+  flex: none;
   align-items: center;
   gap: var(--space-2);
+  min-height: 3.25rem;
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.fact-review__filter > button {
+  gap: 6px;
+}
+
+.fact-review__filter-count {
+  font-size: var(--text-12);
+  color: var(--color-ink-subtle);
+}
+
+.fact-review__filter > [aria-pressed='true'] .fact-review__filter-count {
+  color: var(--color-accent);
+  font-weight: var(--weight-semibold);
+}
+
+.fact-review__tools {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-inline-start: auto;
+}
+
+.fact-review__tool {
+  display: inline-grid;
+  place-items: center;
+  width: var(--control-height);
+  height: var(--control-height);
+  padding: 0;
+  color: var(--color-ink-muted);
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+
+.fact-review__info {
+  cursor: help;
+}
+
+.fact-review__tool:hover {
+  color: var(--color-ink);
+  background: var(--color-row-hover);
+}
+
+.fact-review__tool:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset-inset);
+}
+
+.fact-review__info .tip {
+  width: 15rem;
+  white-space: normal;
+}
+
+.fact-review__search {
+  flex: none;
+  border-bottom: 1px solid var(--color-border);
+  box-shadow: 0 6px 12px -10px var(--chrome-shadow);
+}
+
+.fact-review__history-error {
+  flex: none;
   padding: var(--space-3) var(--space-4);
   border-bottom: 1px solid var(--color-border);
 }
 
-.fact-review__title {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-}
+/* ---- Groups ----------------------------------------------------------------------- */
 
-.fact-review__title h2 {
-  margin: 0;
-  font-size: var(--text-16);
-  white-space: nowrap;
-}
-
-.fact-review__total {
-  font-weight: var(--weight-regular);
-  color: var(--color-ink-muted);
-}
-
-/* The summary rule as a small info icon; its words show in a Tip. The tip wraps, since
-   the rule is a sentence. */
-.fact-review__info,
-.fact-review__search {
-  display: inline-grid;
-  flex: none;
-  place-items: center;
-  width: calc(var(--control-height) - var(--space-1));
-  height: calc(var(--control-height) - var(--space-1));
-  color: var(--color-ink-muted);
-  border-radius: var(--radius-pill);
-}
-
-.fact-review__info:hover,
-.fact-review__info:focus-visible {
-  color: var(--color-ink);
-}
-
-.fact-review__header .fact-review__info > .tip {
-  width: max-content;
-  max-width: 20rem;
-  white-space: normal;
-}
-
-@media (max-width: 39.9375rem) {
-  /* On a phone the tip is as wide as the header, so no part of it is off the screen. */
-  .fact-review__header .fact-review__info {
-    position: static;
-  }
-
-  .fact-review__header .fact-review__info > .tip {
-    right: var(--space-4);
-    left: var(--space-4);
-    width: auto;
-    max-width: none;
-  }
-}
-
-/* Search documents: a quiet round icon button at the row's end. */
-.fact-review__search {
-  margin-inline-start: auto;
-  padding: 0;
-  background: transparent;
-  border: 0;
-  cursor: pointer;
-}
-
-.fact-review__search:hover {
-  color: var(--color-ink);
-  background: var(--color-surface-subtle);
-}
-
-.fact-review__history-error {
-  padding: var(--space-3) var(--space-4) 0;
-}
-
-/* What the list shows (decision ymarwaha/034): a segmented control of three toggle
-   buttons in the panel's header row; the pressed one is a white pill on the grey
-   track, in semibold ink. */
-.fact-filter {
-  display: inline-flex;
-  flex-wrap: wrap;
-  gap: var(--space-1);
-  margin: 0;
-  padding: var(--space-1);
-  background: var(--color-surface-subtle);
-  border-radius: var(--radius-pill);
-}
-
-.fact-filter__option {
-  min-height: calc(var(--control-height) - var(--space-1));
-  padding: 0 var(--space-2);
-  white-space: nowrap;
-  font: inherit;
-  font-size: var(--text-14);
-  font-weight: var(--weight-medium);
-  color: var(--color-ink-muted);
-  background: transparent;
-  border: 0;
-  border-radius: var(--radius-pill);
-  cursor: pointer;
-}
-
-.fact-filter__option:hover {
-  color: var(--color-ink);
-}
-
-.fact-filter__option[aria-pressed='true'] {
-  font-weight: var(--weight-semibold);
-  color: var(--color-ink);
-  background: var(--color-surface);
-  box-shadow: var(--shadow-button);
-}
-
-.fact-filter__count {
-  font-weight: var(--weight-regular);
-}
-
-/* Nothing in this filter: one line with a way to see everything. */
-.fact-review__none {
-  margin: 0;
-  padding: var(--space-4);
-  color: var(--color-ink-muted);
-}
-
-.fact-review__show-all {
-  padding: 0;
-  font: inherit;
-  color: var(--color-accent);
-  text-decoration: underline;
-  background: none;
-  border: 0;
-  cursor: pointer;
-}
-
-/* A kind's heading row, such as "Allergies 2". It opens nothing, so it never tints. */
+/* Each kind's overline sticks at the top of the list while its rows scroll under it. */
 .fact-review__group-heading {
+  position: sticky;
+  top: 0;
+  z-index: 2;
   margin: 0;
-  font-size: var(--text-16);
-  font-weight: var(--weight-semibold);
-  color: var(--color-ink);
+  background: var(--color-surface-subtle);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.fact-review__group + .fact-review__group .fact-review__group-heading {
   border-top: 1px solid var(--color-border);
 }
 
-.fact-review__group:first-child > .fact-review__group-heading {
-  border-top: 0; /* the header's rule is just above */
-}
-
-/* The whole heading row folds the group: a chevron that turns, the kind, its count
-   and, when only some of them wait, how many, as quiet words. */
 .fact-review__group-toggle {
   display: flex;
   align-items: center;
   gap: var(--space-2);
   width: 100%;
-  min-height: var(--control-height-touch);
-  padding: var(--space-2) var(--space-4);
+  height: 2rem;
+  padding: 0 var(--space-4);
   font: inherit;
-  color: inherit;
+  font-size: var(--text-12);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  color: var(--color-ink-muted);
   text-align: start;
-  background: var(--color-surface-subtle);
+  background: transparent;
   border: 0;
   cursor: pointer;
 }
 
 .fact-review__group-toggle:hover {
-  background: var(--color-row-hover);
+  color: var(--color-ink);
 }
 
 .fact-review__group-toggle:focus-visible {
+  outline: var(--focus-ring);
   outline-offset: var(--focus-offset-inset);
 }
 
 .fact-review__group-chevron {
   flex: none;
-  color: var(--color-ink-muted);
+  color: var(--color-ink-subtle);
 }
 
 .fact-review__group-toggle[aria-expanded='false'] .fact-review__group-chevron {
@@ -289,82 +257,164 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .fact-review__group-chevron {
-    transition: transform var(--motion-fast) ease-out;
+    transition: transform var(--motion-fast) var(--ease-out);
   }
 }
 
 .fact-review__group-count {
-  font-weight: var(--weight-regular);
-  color: var(--color-ink-muted);
-}
-
-.fact-review__group-waiting {
-  font-size: var(--text-14);
   font-weight: var(--weight-medium);
-  color: var(--color-ai-text);
+  letter-spacing: 0;
+  color: var(--color-ink-subtle);
 }
 
-.fact-review__list > li + li {
-  margin-top: 0;
+.fact-review__list {
+  margin: 0;
+}
+
+.fact-review__list > li:last-child > .fact-card:not(.is-selected) {
+  border-bottom: 0;
+}
+
+/* Nothing under this filter. */
+.fact-review__none {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-12) var(--space-6);
+  font-size: var(--text-14);
+  color: var(--color-ink-muted);
+  text-align: center;
+}
+
+.fact-review__none p {
+  margin: 0;
+}
+
+.fact-review__none-icon {
+  color: var(--color-human-text);
+}
+
+.fact-review__show-all {
+  padding: 0;
+  font: inherit;
+  font-weight: var(--weight-medium);
+  color: var(--color-accent);
+  background: none;
+  border: 0;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.fact-review__show-all:hover {
+  text-decoration: underline;
+}
+
+.fact-review__show-all:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
 }
 
 .fact-review__readonly {
-  padding-top: var(--space-3);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--control-height);
+  margin: 0;
+  font-size: var(--text-13);
   color: var(--color-ink-muted);
-  border-top: 1px solid var(--color-border);
 }
 
-/* A decision's form, in the selected fact's open row under the review bar. */
+/* ---- The decision forms, inside the open panel ------------------------------------ */
+
 .fact-review__form {
-  padding: var(--space-3);
-  font-size: var(--text-16);
-  line-height: var(--leading-prose);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
   background: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-md);
-  box-shadow: var(--shadow-card);
 }
 
-.fact-review__form > p {
-  margin: 0 0 var(--space-3);
-  max-width: var(--measure);
+.fact-review__form > * {
+  margin: 0;
 }
 
-.fact-review__form-lead {
+.fact-review__form .field {
+  margin: 0;
+}
+
+.fact-review__form .notice {
+  margin: 0;
+}
+
+.fact-review__form-title {
   font-size: var(--text-14);
-  color: var(--color-ink-muted);
-}
-
-/* The reasons above "Approve anyway", in amber with the warning icon: look before you
-   trust. It takes focus when the confirmation opens, so it keeps the focus ring every
-   focused element shows. */
-.fact-review__confirm {
-  margin-bottom: var(--space-3);
-  padding: var(--space-2) var(--space-3);
-  max-width: var(--measure);
-  color: var(--color-caution-text);
-  background: var(--color-caution-bg);
-  border: 1px solid var(--color-caution-border);
-  border-radius: var(--radius-md);
-}
-
-.fact-review__confirm p {
-  margin: 0 0 var(--space-1);
-}
-
-.fact-review__confirm p:last-child {
-  margin-bottom: 0;
-}
-
-.fact-review__confirm-icon {
-  flex: none;
-  width: 16px;
-  height: 16px;
-  margin-right: var(--space-2);
-  vertical-align: -0.1875rem; /* sits on the first line's baseline */
+  font-weight: var(--weight-semibold);
+  color: var(--color-ink);
 }
 
 .fact-review__fields {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
-  gap: 0 var(--space-4);
+  grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+  gap: var(--space-3);
+}
+
+.fact-review__fields > .field:first-child {
+  grid-column: 1 / -1;
+}
+
+/* Approving an Unverified fact: the reasons first, in amber. */
+.fact-review__confirm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  font-size: var(--text-13);
+  line-height: var(--leading-prose);
+  color: var(--color-caution-text);
+  background: var(--color-caution-bg);
+  border-radius: var(--radius-md);
+}
+
+.fact-review__confirm p {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.fact-review__confirm p + p {
+  padding-inline-start: calc(16px + var(--space-2));
+  color: var(--color-ink);
+}
+
+.fact-review__confirm:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+
+.fact-review__confirm-icon {
+  flex: none;
+  margin-top: 3px;
+}
+
+.fact-review__form .button-row {
+  display: flex;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+/* ---- The empty tab ---------------------------------------------------------------- */
+
+.fact-review-empty {
+  display: grid;
+  gap: var(--space-4);
+  max-width: 48rem;
+  margin-inline: auto;
+}
+
+.fact-review-empty > .card {
+  margin: 0;
 }

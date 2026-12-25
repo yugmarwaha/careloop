@@ -51,8 +51,11 @@ describe('evidence search', () => {
 
     search('potassium')
 
-    expect(await screen.findByText('<b>Potassium</b> 4.3')).toBeInTheDocument()
+    const results = await screen.findByRole('list', { name: 'Passages found' })
+    expect(results.querySelector('.evidence-search__text')).toHaveTextContent('<b>Potassium</b> 4.3')
     expect(container.querySelector('b')).toBeNull()
+    // The question's word is marked in the passage, as text.
+    expect([...results.querySelectorAll('mark')].map((mark) => mark.textContent)).toEqual(['Potassium'])
   })
 
   it('says so when no passage comes back', async () => {

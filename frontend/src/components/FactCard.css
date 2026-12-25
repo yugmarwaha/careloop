@@ -1,75 +1,88 @@
-/* FactCard: one fact as a slim row of the Facts tab's list (decision ymarwaha/034): a
-   status icon, then the value with the rest of the width. Each fact stays an <article>
-   (FactCard.tsx). The icon's shape and colour repeat its status, and its words, who
-   decided and the source are in its tip, so the row needs no other columns. Values
-   come from styles/tokens.css. */
+/* FactCard: one fact of the Facts tab's list. At rest a 44 px row (status icon, value,
+   page); selected, a raised panel in the list with the evidence in the value's column
+   and a footer band for the decisions. Tokens only (styles/README.md). */
+
 .fact-card {
-  background: var(--color-surface);
+  --fact-icon: 1rem;
+  --fact-indent: calc(var(--space-4) + var(--fact-icon) + var(--space-3));
+
+  position: relative;
   border-bottom: 1px solid var(--color-border);
 }
 
+/* ---- The row ---------------------------------------------------------------------- */
+
 .fact-card__row {
-  position: relative; /* the select button's cover fills the row */
+  position: relative; /* the select button's cover spans the row, not the open panel */
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-columns: var(--fact-icon) minmax(0, 1fr) auto auto;
   align-items: center;
   column-gap: var(--space-3);
-  padding: 0 var(--space-4);
-  min-height: calc(var(--row-height) + var(--space-2));
-  font-size: var(--text-16);
-  line-height: var(--leading-tight);
+  min-height: var(--row-height);
+  padding: var(--space-2) var(--space-4);
 }
 
-.fact-card__row > * {
-  margin: 0;
-}
-
-/* Hover and focus tint the row, because the row opens something. */
-.fact-card:not(.is-selected) .fact-card__row:hover {
+.fact-card:not(.is-selected):hover {
   background: var(--color-row-hover);
 }
 
-.fact-card__row:focus-within {
-  background: var(--color-row-selected);
-  box-shadow: inset 3px 0 0 var(--color-accent);
+/* The status icon sits above the select button's cover, so its tip answers hover. */
+.fact-card__status {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: var(--fact-icon);
+  height: var(--fact-icon);
 }
 
-/* The fact under review, its row and what opens under it: the selected-row tint and an
-   accent edge, never a status colour, so "selected" and "look out" stay two meanings. */
-.fact-card.is-selected {
-  background: var(--color-row-selected);
-  box-shadow: inset 3px 0 0 var(--color-accent);
-  border-bottom-color: var(--color-border-control);
+.fact-card__status-icon {
+  display: block;
 }
 
-.fact-card__kind {
-  margin: var(--space-2) 0 0;
-  font-size: var(--text-14);
-  color: var(--color-ink-muted);
+.fact-card__status--ai {
+  color: var(--color-ai-text);
+}
+
+.fact-card__status--caution {
+  color: var(--color-caution-text);
+}
+
+.fact-card__status--human {
+  color: var(--color-human-text);
+}
+
+.fact-card__status--neutral {
+  color: var(--color-neutral-text);
+}
+
+.fact-card__status .tip {
+  white-space: nowrap;
+}
+
+.fact-card__fact {
+  min-width: 0;
 }
 
 .fact-card__value {
   margin: 0;
-  font-size: var(--text-16);
-  font-weight: var(--weight-medium);
+  font-size: var(--text-14);
+  font-weight: var(--weight-regular);
   line-height: var(--leading-tight);
 }
 
-.is-selected .fact-card__value {
-  margin-bottom: 0;
-  font-size: var(--text-20);
-  font-weight: var(--weight-semibold);
-}
-
-/* The value is the row's one tab stop. Its ::after covers the row, so a click anywhere
-   on it selects the fact, and draws the focus ring inset around the whole row. */
+/* The value is the row's button; its cover makes the whole row clickable. */
 .fact-card__select {
   display: block;
   width: 100%;
-  padding: var(--space-2) 0;
+  max-width: 100%;
+  padding: 0;
+  overflow: hidden;
   font: inherit;
   color: var(--color-ink);
   text-align: start;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   background: none;
   border: 0;
   cursor: pointer;
@@ -81,126 +94,172 @@
   inset: 0;
 }
 
-.fact-card__select:hover {
-  text-decoration: underline;
-}
-
 .fact-card__select:focus-visible {
   outline: none;
 }
 
-.fact-card__select:focus-visible::after {
-  outline: var(--focus-ring);
-  outline-offset: var(--focus-offset-inset);
+.fact-card:has(.fact-card__select:focus-visible) {
+  box-shadow: inset 0 0 0 var(--focus-width) var(--color-focus);
 }
 
 .fact-card__amount {
-  font-variant-numeric: var(--font-numeric);
-}
-
-.fact-card__unit {
-  font-weight: var(--weight-regular);
-  color: var(--color-ink-muted);
-}
-
-/* The status icon: the tone's colour, on a 28 px round tint. It sits above the select
-   button's cover, so its tip shows on hover; the tip also shows while the row's button
-   has keyboard focus, so the words are there for the keyboard too. */
-.fact-card__status {
-  z-index: 1;
-  display: grid;
-  place-items: center;
-  width: 1.75rem;
-  height: 1.75rem;
-  border-radius: var(--radius-pill);
-}
-
-.fact-card__status--ai { color: var(--color-ai-text); background: var(--color-ai-bg); }
-.fact-card__status--caution { color: var(--color-caution-text); background: var(--color-caution-bg); }
-.fact-card__status--human { color: var(--color-human-text); background: var(--color-human-bg); }
-.fact-card__status--neutral { color: var(--color-neutral-text); background: var(--color-neutral-bg); }
-
-/* AI output keeps its dashed edge, as on every AI mark. */
-.fact-card__status--ai {
-  box-shadow: none;
-  outline: 1px dashed var(--color-ai-border);
-  outline-offset: -1px;
-}
-
-.fact-card__status-icon {
-  flex: none;
-}
-
-.fact-card__row:has(.fact-card__select:focus-visible) .fact-card__status > .tip {
-  opacity: 1;
-  visibility: visible;
-  clip-path: none;
-}
-
-.fact-card__status-words {
   font-weight: var(--weight-semibold);
 }
 
-/* What opens under the selected row. */
+.fact-card__unit {
+  color: var(--color-ink-subtle);
+}
+
+/* A rejected fact stays listed but steps back. */
+.fact-card--rejected .fact-card__select {
+  color: var(--color-ink-muted);
+}
+
+.fact-card__flag {
+  display: inline-flex;
+}
+
+.fact-card__page {
+  min-width: 2.25rem;
+  font-size: var(--text-12);
+  color: var(--color-ink-subtle);
+  text-align: end;
+}
+
+/* ---- Selected: the focused panel -------------------------------------------------- */
+
+.fact-card.is-selected {
+  margin: var(--space-2) var(--space-3);
+  background: var(--color-surface);
+  border-bottom: 0;
+  border-radius: var(--radius-lg);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--color-accent) 55%, transparent),
+    var(--shadow-card-raised);
+}
+
+.fact-card.is-selected:has(.fact-card__select:focus-visible) {
+  box-shadow:
+    0 0 0 var(--focus-width) var(--color-focus),
+    var(--shadow-card-raised);
+}
+
+.is-selected .fact-card__row {
+  align-items: start;
+  padding-top: var(--space-4);
+  padding-bottom: 0;
+}
+
+.is-selected .fact-card__status,
+.is-selected .fact-card__flag,
+.is-selected .fact-card__page {
+  margin-top: 1px;
+}
+
+.is-selected .fact-card__select {
+  overflow: visible;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  cursor: default;
+}
+
+.fact-card__kind {
+  margin: 0 0 var(--space-1);
+  font-size: var(--text-12);
+  font-weight: var(--weight-semibold);
+  line-height: 1rem;
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  color: var(--color-ink-subtle);
+}
+
+.is-selected .fact-card__value {
+  font-size: var(--text-20);
+  font-weight: var(--weight-semibold);
+  letter-spacing: -0.01em;
+}
+
+.is-selected .fact-card__amount {
+  font-weight: inherit;
+}
+
+.is-selected .fact-card__unit {
+  font-weight: var(--weight-regular);
+}
+
+/* The evidence sits in the value's column, so the eye runs straight down. */
 .fact-card__detail {
-  display: grid;
-  gap: var(--space-2);
-  padding: 0 var(--space-4) var(--space-3);
-  font-size: var(--text-16);
-  line-height: var(--leading-prose);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4) var(--space-4) var(--fact-indent);
 }
 
 .fact-card__detail > * {
   margin: 0;
 }
 
-.fact-card__was {
-  color: var(--color-ink-muted);
+.fact-card__alert {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--text-13);
+  line-height: var(--leading-prose);
+  border-radius: var(--radius-md);
 }
 
-.fact-card__was s {
-  font-variant-numeric: var(--font-numeric);
-}
-
-.fact-card__problems,
-.fact-card__confidence {
+.fact-card__alert--caution {
   color: var(--color-caution-text);
+  background: var(--color-caution-bg);
 }
 
-/* Each reason starts with the warning icon; a long reason wraps beside it, not under. */
-.fact-card__problems li,
-.fact-card__confidence {
+.fact-card__alert-icon {
+  flex: none;
+  margin-top: 2px;
+}
+
+.fact-card__problems {
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.fact-card__problems li {
   display: flex;
   align-items: flex-start;
   gap: var(--space-2);
 }
 
-.fact-card__problem-icon,
-.fact-card__provenance-icon {
-  flex: none;
-  width: 16px;
-  height: 16px;
+.fact-card__concern-message {
+  color: var(--color-ink);
 }
 
-/* The quote, in the interface face like the source page beside it, upright so a dose
-   reads clearly. Its yellow edge ties it to the filled quote on that page. It runs the
-   full width of the open row (decision ymarwaha/034, "Facts tab layout, second pass"). */
+.fact-card__was {
+  font-size: var(--text-13);
+  color: var(--color-ink-muted);
+}
+
+.fact-card__was s {
+  color: var(--color-ink-subtle);
+}
+
 .fact-card__evidence {
-  max-width: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
 }
 
+/* The quote wears the yellow of its mark on the page beside it. */
 .fact-card__quote {
   margin: 0;
   padding: var(--space-2) var(--space-3);
-  font-size: var(--text-16);
+  font-size: var(--text-14);
   line-height: var(--leading-prose);
-  color: var(--color-paper-ink);
-  background: var(--color-paper);
-  border: 0;
-  border-left: 3px solid var(--color-mark-selected);
-  border-radius: var(--radius-md);
-  box-shadow: inset 0 0 0 1px var(--color-border);
+  color: var(--color-ink);
   overflow-wrap: anywhere;
+  background: var(--color-surface-subtle);
+  border-left: 3px solid var(--color-mark-selected);
+  border-radius: 0 var(--radius-md) var(--radius-md) 0;
 }
 
 .fact-card__quote::before {
@@ -211,30 +270,42 @@
   content: '”';
 }
 
-/* One muted line under the quote: the file, the page and who stands behind the value,
-   led by the status's icon in its colour. */
 .fact-card__where {
   display: flex;
   align-items: flex-start;
   gap: var(--space-2);
-  margin-top: var(--space-1);
-  font-size: var(--text-14);
-  color: var(--color-ink-muted);
+  font-size: var(--text-12);
+  line-height: 1rem;
+  color: var(--color-ink-subtle);
   overflow-wrap: anywhere;
 }
 
-.fact-card__where--ai .fact-card__provenance-icon { color: var(--color-ai-text); }
-.fact-card__where--caution .fact-card__provenance-icon { color: var(--color-caution-text); }
-.fact-card__where--human .fact-card__provenance-icon { color: var(--color-human-text); }
-.fact-card__where--neutral .fact-card__provenance-icon { color: var(--color-neutral-text); }
-
-.fact-card__note {
-  max-width: var(--measure);
+.fact-card__where-icon {
+  flex: none;
+  margin-top: 1px;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .fact-card,
-  .fact-card__row {
-    transition: background-color var(--motion-fast);
-  }
+.fact-card__where--ai .fact-card__where-icon {
+  color: var(--color-ai-text);
+}
+
+.fact-card__where--caution .fact-card__where-icon {
+  color: var(--color-caution-text);
+}
+
+.fact-card__where--human .fact-card__where-icon {
+  color: var(--color-human-text);
+}
+
+.fact-card__note {
+  font-size: var(--text-13);
+  color: var(--color-ink-muted);
+}
+
+/* The footer band: the decisions, full width under the evidence. */
+.fact-card__footer {
+  padding: var(--space-2) var(--space-3) var(--space-2) var(--space-4);
+  background: var(--color-surface-subtle);
+  border-top: 1px solid var(--color-border);
+  border-radius: 0 0 var(--radius-lg) var(--radius-lg);
 }

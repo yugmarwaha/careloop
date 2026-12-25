@@ -1,11 +1,19 @@
-/* SourceViewer: a source page as a white sheet on the grey desk, in the interface's
-   sans at 16/1.5 (no serif: the transcription is not the original's typography, and
-   Open the original shows that). Every quote is underlined; only the selected fact's
-   is filled and outlined (proposal section 10). Values come from styles/tokens.css. */
+/* SourceViewer: a source page as a sheet of white paper on a quiet desk, under one
+   toolbar row of quiet icon buttons. Plex Sans 15/1.6 on the sheet (no serif: the
+   transcription is not the original's typography, and Open the original shows that).
+   Quotes are marked in pale yellow; the selected fact's in full yellow with an ink
+   outline, so it differs by more than colour (WCAG 1.4.1). Tokens only. */
+
+/* The card: flush, the toolbar its top edge and the desk the rest. Its name is a hidden
+   heading (SourceViewer.tsx). */
+.source-viewer__card {
+  padding: 0;
+}
 
 .source-viewer {
-  display: grid;
-  gap: var(--space-2);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
   font-size: var(--text-14);
   line-height: var(--leading-tight);
 }
@@ -20,39 +28,46 @@
   height: 16px;
 }
 
-/* The card: the viewer's own panel, tighter than a page card (16 px, not 24 px) so the
-   sheet gets the room. Its name is a hidden heading (SourceViewer.tsx). */
-.source-viewer__card {
-  padding: var(--space-4);
-}
+/* ---- The toolbar ------------------------------------------------------------------ */
 
-/* The toolbar (decision ymarwaha/034, "Facts tab layout, second pass"): one row. The
-   title (the document picker on the Facts tab) takes what the row has left; the three
-   tool groups sit together at the end and wrap below the title as one block when the
-   column is too narrow for both. */
 .source-viewer__toolbar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2) var(--space-3);
+  gap: var(--space-1) var(--space-3);
+  min-height: 3rem;
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
+  border-bottom: 1px solid var(--color-border);
 }
 
 .source-viewer__lead {
-  flex: 1 1 9rem;
+  display: flex;
+  flex: 1 1 10rem;
+  align-items: center;
   min-width: 0;
 }
 
 .source-viewer__title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
   margin: 0;
-  font-size: var(--text-16);
+  font-size: var(--text-14);
   font-weight: var(--weight-semibold);
   color: var(--color-ink);
   overflow-wrap: anywhere;
 }
 
+.source-viewer__title-icon {
+  flex: none;
+  color: var(--color-ink-subtle);
+}
+
 .source-viewer__title-page {
   font-weight: var(--weight-regular);
-  color: var(--color-ink-muted);
+  color: var(--color-ink-subtle);
+  white-space: nowrap;
 }
 
 .source-viewer__tools {
@@ -63,132 +78,66 @@
   margin-inline-start: auto;
 }
 
-/* A phone narrower than the three groups: they wrap instead of running off the card. */
-@media (max-width: 23.9375rem) {
-  .source-viewer__tools {
-    flex-wrap: wrap;
-    justify-content: flex-end;
-  }
-}
-
-/* A group of related buttons. A hairline sets each group off from the one before, so
-   the row needs no edges around its buttons. */
+/* Related buttons sit together; a short hairline sets each group off. */
 .source-viewer__group {
   display: flex;
   align-items: center;
-  gap: var(--space-1);
+  gap: 2px;
 }
 
-.source-viewer__group + .source-viewer__group {
-  padding-inline-start: var(--space-2);
-  border-inline-start: 1px solid var(--color-border);
+.source-viewer__group + .source-viewer__group::before {
+  content: '';
+  width: 1px;
+  height: 1.25rem;
+  margin-inline: var(--space-1);
+  background: var(--color-border);
 }
 
-/* Open the original and Expand page: a link and a button drawn as the same quiet round
-   icon button as their neighbours (the Button component's quiet variant). */
+/* Every tool is a 28 px square quiet icon button: the Button component's quiet small
+   variant, and a link and a button drawn to match it. */
+.source-viewer__step.button {
+  width: 1.75rem;
+  padding: 0;
+}
+
 .source-viewer__tool {
   display: inline-grid;
   flex: none;
   place-items: center;
-  width: calc(var(--control-height) - var(--space-1));
-  height: calc(var(--control-height) - var(--space-1));
-  color: var(--color-ink);
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0;
+  font: inherit;
+  color: var(--color-ink-muted);
   background: transparent;
   border: 0;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-md);
+  cursor: pointer;
 }
 
 .source-viewer__tool:hover {
-  background: var(--color-surface-subtle);
+  color: var(--color-ink);
+  background: var(--color-row-hover);
 }
 
-.source-viewer__state {
-  color: var(--color-ink-muted);
-}
-
-.source-viewer__note {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-2);
-  max-width: var(--measure);
-  color: var(--color-ink-muted);
-}
-
-/* Said in amber words with an icon: look before you trust. */
-.source-viewer__missing {
-  font-weight: var(--weight-semibold);
-  color: var(--color-caution-text);
-}
-
-.source-viewer__desk {
-  padding: var(--space-3);
-  background: var(--color-surface-subtle);
-  border-radius: var(--radius-md);
-}
-
-/* The sheet. It scrolls inside itself, so choosing a fact never moves the window;
-   line breaks are the page's own. */
-.source-viewer__page {
-  position: relative; /* so a quote's offsetTop is measured from the box */
-  max-width: var(--measure);
-  max-height: 36rem;
-  margin: 0 auto;
-  overflow-y: auto;
-  padding: var(--space-5) var(--space-6);
-  font-family: var(--font-sans);
-  /* Smaller and Larger text scale this; the line length (in ch) scales with it. */
-  font-size: calc(var(--page-base, var(--text-16)) * var(--page-zoom, 1));
-  line-height: var(--leading-prose);
-  font-style: normal;
-  color: var(--color-paper-ink);
-  background: var(--color-paper);
-  border-radius: var(--radius-sm);
-  box-shadow: var(--shadow-card);
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-
-.source-viewer__page:focus-visible {
+.source-viewer__tool:focus-visible {
+  outline: var(--focus-ring);
   outline-offset: var(--focus-offset-inset);
 }
 
-/* Every quoted passage: a dotted underline, no fill, so a page full of quotes stays
-   readable and the eye lands on the one that is filled. */
-.source-viewer__page .evidence {
-  padding: 0;
-  color: inherit;
-  font-style: normal;
-  background: none;
-  border-bottom: 2px dotted var(--color-paper-rule);
-}
-
-/* The selected fact's quote: the highlighter fill and an ink outline, told apart from
-   the others by more than colour (WCAG 1.4.1). */
-.source-viewer__page .evidence--selected {
-  padding: 1px 2px;
-  background: var(--color-mark-selected);
-  border-bottom-color: transparent;
-  border-radius: var(--radius-sm);
-  outline: 2px solid var(--color-paper-ink);
-  outline-offset: 1px;
-}
-
-.source-viewer__page .evidence--selected:focus-visible {
-  outline: var(--focus-ring);
-  outline-offset: var(--focus-offset);
-}
-
-/* The page control, "‹ 1 / 3 ›": the number is the page menu, drawn as plain text with a
-   tint under the pointer, so the control reads as a pager and not as a form field. */
+/* The page control, "‹ 1 / 3 ›": the number is the page menu, drawn as plain figures
+   with a tint under the pointer, so it reads as a pager and not as a form field. */
 .source-viewer__select {
   display: inline-flex;
 }
 
 .source-viewer__select select {
-  min-height: calc(var(--control-height) - var(--space-1));
+  height: 1.75rem;
   padding: 0 var(--space-1);
   font: inherit;
+  font-size: var(--text-13);
   font-weight: var(--weight-semibold);
+  font-variant-numeric: var(--font-numeric);
   color: var(--color-ink);
   text-align: center;
   appearance: none;
@@ -199,42 +148,172 @@
 }
 
 .source-viewer__select select:hover {
-  background: var(--color-surface-subtle);
+  background: var(--color-row-hover);
+}
+
+.source-viewer__select select:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset-inset);
 }
 
 .source-viewer__total {
-  margin-inline-start: calc(-1 * var(--space-1));
-  color: var(--color-ink-muted);
+  padding-inline-end: var(--space-1);
+  font-size: var(--text-13);
+  color: var(--color-ink-subtle);
   white-space: nowrap;
 }
 
-/* Page arrows, text size, Jump to quote and Collapse page: round icon buttons, named in
-   aria-label, their words in a Tip. */
-.source-viewer__step {
-  width: calc(var(--control-height) - var(--space-1));
-  padding: 0;
+/* ---- Notes over the page ---------------------------------------------------------- */
+
+.source-viewer__note {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  font-size: var(--text-13);
+  line-height: var(--leading-prose);
+  border-bottom: 1px solid var(--color-border);
 }
 
-/* A <button> drawn as the round tool (Expand page). */
-button.source-viewer__tool {
-  padding: 0;
-  font: inherit;
-  cursor: pointer;
+.source-viewer__note .source-viewer__icon {
+  margin-top: 2px;
 }
 
-/* The reading view: a modal dialog nearly the size of the window, on a dimmed page.
-   The same viewer inside, its toolbar on top and the sheet taking the rest of the
-   height, with larger base text. */
+.source-viewer__note--ai {
+  color: var(--color-ai-text);
+  background: var(--color-ai-bg);
+}
+
+/* Said in amber words with an icon: look before you trust. */
+.source-viewer__missing {
+  font-weight: var(--weight-medium);
+  color: var(--color-caution-text);
+  background: var(--color-caution-bg);
+}
+
+/* ---- The desk and the sheet ------------------------------------------------------- */
+
+.source-viewer__desk {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+}
+
+/* The desk is the scroll box, so choosing a fact never moves the window. A screen may
+   cap its height (the conflicts list does). */
+.source-viewer__page {
+  position: relative; /* a quote's offsetTop is measured from here (scrollIntoBox) */
+  max-height: 40rem;
+  overflow-y: auto;
+  padding: var(--space-6) var(--space-5);
+  font-family: var(--font-sans);
+  background: var(--color-surface-subtle);
+  border-radius: inherit;
+  scrollbar-width: thin;
+  scrollbar-gutter: stable;
+}
+
+.source-viewer__page:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset-inset);
+}
+
+/* A sheet of paper, letter-shaped until its text needs more; line breaks are the
+   page's own. White in both themes. */
+.source-viewer__sheet {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 46rem;
+  min-height: 12rem;
+  margin: 0 auto;
+  padding: clamp(var(--space-5), 7%, var(--space-12)) clamp(var(--space-5), 8%, 3.5rem);
+  /* Smaller and Larger text scale this. */
+  font-size: calc(var(--page-base, 0.9375rem) * var(--page-zoom, 1));
+  line-height: 1.6;
+  color: var(--color-paper-ink);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: var(--color-paper);
+  border-radius: 2px;
+  box-shadow: var(--shadow-card-raised);
+  aspect-ratio: 8.5 / 11;
+}
+
+/* Every quoted passage: a pale highlighter wash. */
+.source-viewer__page .evidence {
+  padding: 1px 0;
+  color: inherit;
+  background: var(--color-mark);
+  border-radius: 2px;
+}
+
+/* The selected fact's quote: full yellow and an ink outline. */
+.source-viewer__page .evidence--selected {
+  padding: 1px 2px;
+  background: var(--color-mark-selected);
+  outline: 1.5px solid var(--color-paper-ink);
+  outline-offset: 1px;
+}
+
+.source-viewer__page .evidence--selected:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+
+/* Loading: a sheet of grey lines. */
+.source-viewer__page--waiting .source-viewer__sheet {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.source-viewer__line {
+  height: 10px;
+}
+
+.source-viewer__page--empty {
+  display: grid;
+  place-items: center;
+  min-height: 12rem;
+}
+
+.source-viewer__state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  max-width: 24rem;
+  margin: 0;
+  font-size: var(--text-13);
+  color: var(--color-ink-muted);
+  text-align: center;
+}
+
+.source-viewer__state-icon {
+  color: var(--color-ink-subtle);
+}
+
+.source-viewer__state--away {
+  padding: var(--space-12) var(--space-4);
+  margin-inline: auto;
+}
+
+/* ---- The reading view ------------------------------------------------------------- */
+
+/* A modal dialog nearly the size of the window, on a dimmed page: the same viewer, its
+   toolbar on top and the desk taking the rest, with larger base text. */
 .source-viewer__dialog {
-  width: min(72rem, calc(100vw - 2 * var(--space-6)));
+  width: min(76rem, calc(100vw - 2 * var(--space-6)));
   max-width: none;
   height: calc(100vh - 2 * var(--space-6));
   max-height: none;
-  padding: var(--space-4) var(--space-5);
+  padding: 0;
+  overflow: hidden;
   color: var(--color-ink);
   background: var(--color-surface);
   border: 0;
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-xl);
   box-shadow: var(--shadow-overlay);
 }
 
@@ -244,41 +323,42 @@ button.source-viewer__tool {
 }
 
 .source-viewer__dialog::backdrop {
-  background: rgba(15, 25, 38, 0.55);
+  background: var(--color-backdrop);
 }
 
-.source-viewer__dialog .source-viewer {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-height: 0;
-}
-
+.source-viewer__dialog .source-viewer,
 .source-viewer__dialog .source-viewer__desk {
-  display: flex;
   flex: 1;
   min-height: 0;
 }
 
 .source-viewer__dialog .source-viewer__page {
-  --page-base: var(--text-18);
+  --page-base: 1.0625rem;
 
   flex: 1;
   max-height: none;
+  padding-block: var(--space-8);
+}
+
+.source-viewer__dialog .source-viewer__sheet {
+  max-width: 52rem;
 }
 
 @media (max-width: 47.9375rem) {
   .source-viewer__dialog {
     width: 100vw;
     height: 100vh;
-    padding: var(--space-3);
     border-radius: 0;
+  }
+
+  .source-viewer__page {
+    padding: var(--space-3);
   }
 }
 
 @media (prefers-reduced-motion: no-preference) {
   .source-viewer__dialog[open] {
-    animation: source-viewer-open var(--motion-medium) ease-out;
+    animation: source-viewer-open var(--motion-medium) var(--ease-out);
   }
 }
 

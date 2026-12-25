@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type RefObject } from 'react'
-import { ChevronDown, Info, Search, TriangleAlert } from 'lucide-react'
+import { ChevronDown, CircleCheck, Info, Lock, Search, TriangleAlert } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router'
 import {
   api,
@@ -46,8 +46,9 @@ function verified(fact: ReviewFact): boolean {
  * or all. It opens on Waiting when anything waits, and the choice is kept for the
  * browser session in `sessionStorage`, so moving between patients keeps it. */
 type Filter = 'waiting' | 'verified' | 'all'
-/** `label` is what the chip shows; `more` is the rest of its name, hidden on screen so
- * the chips fit the header's row ("Waiting (3)" is read "Waiting for review (3)"). */
+/** `label` is what the segment shows, beside its count; `more` is the rest of its name,
+ * left off screen so the segments stay short ("Waiting 3" is read "Waiting for review
+ * (3)"). */
 const FILTERS: { id: Filter; label: string; more?: string; matches: (fact: ReviewFact) => boolean }[] = [
   { id: 'waiting', label: 'Waiting', more: ' for review', matches: waiting },
   { id: 'verified', label: 'Verified', matches: verified },
@@ -78,25 +79,25 @@ type Verb = 'Approved' | 'Corrected' | 'Rejected'
 /** "Undo approving …": the words of the toast's Undo button for each decision. */
 const UNDOING: Record<Verb, string> = { Approved: 'approving', Corrected: 'correcting', Rejected: 'rejecting' }
 
-/** Mock-up 2, the Facts tab (proposal section 5 with section 10; record
- * `sbhargava24/023`, which supersedes the list-left cards of `ymarwaha/024`; decluttered
- * in `ymarwaha/034`). The selected fact's page is on the left in a sticky
- * `SourceViewer`, every quote on it underlined and the fact's own filled, with the
- * document picker in its toolbar. The facts are on the right, filtered to Waiting,
- * Verified or All (Waiting first when anything waits), in foldable groups by kind,
- * each a slim `FactCard` row (a status icon with a tip, then the value); the
- * selected one opens under its row with its quote, provenance and history, and for a
- * clinician the `ReviewActionBar` (Approve, Correct, Reject, Previous and Next, with the
- * keys A, C, R, J and K while focus is in the list) and the open form. The last
- * decision can be undone from the bar's toast (`POST /facts/{id}/reopen`). Approving an
- * Unverified fact opens a confirmation in its row, and only **Approve anyway** approves
- * (decision `ymarwaha/022`). The facts panel's header is one row (decision `ymarwaha/034`,
- * "Facts tab layout, second pass"): the title with an info icon holding the rule that
- * only verified or corrected facts reach the summary, the filter chips, and a search
- * button that opens evidence search inline at the top of the panel; closing it puts
- * focus back on the button. History comes from the patient's audit log, loaded once
- * per visit and again after each decision. Nurses read only. Only verified and
- * corrected facts reach the summary and the timeline. */
+/** Mock-up 2, the Facts tab: a two-pane verification workstation (proposal section 5
+ * with section 10; record `sbhargava24/023`; decluttered in `ymarwaha/034`). On a wide
+ * screen both panes fill the height under the chart banner and scroll on their own.
+ *
+ * Left, the selected fact's page in a `SourceViewer`, every quote on it marked and the
+ * fact's own in full yellow, with the document picker as its title. Right, the facts:
+ * a slim toolbar (a **Waiting** / **Verified** / **All** segmented filter with counts,
+ * Waiting first when anything waits; an info tip with the rule that only verified or
+ * corrected facts reach the summary; a search button that opens `EvidenceSearch` under
+ * the toolbar, and takes focus back when it closes), then the facts in foldable groups
+ * by kind, each a 44 px `FactCard` row. The selected one opens into a panel with its
+ * quote, provenance and history, any open form, and for a clinician the
+ * `ReviewActionBar` (Approve, Correct, Reject, Previous and Next, with the keys A, C,
+ * R, J and K while focus is in the list) as its footer. The last decision can be undone
+ * from the bar's pill (`POST /facts/{id}/reopen`). Approving an Unverified fact opens a
+ * confirmation in its panel, and only **Approve anyway** approves (decision
+ * `ymarwaha/022`). History comes from the patient's audit log, loaded once per visit
+ * and again after each decision. Nurses read only. Only verified and corrected facts
+ * reach the summary and the timeline. */
 export default function FactReviewPage() {
   const patientId = usePatientId()
   // Loads the heading again after each change here, so its counts, the tab badges and
@@ -210,18 +211,21 @@ export default function FactReviewPage() {
   if (facts === null) return <StateMessage variant="loading" label="Loading the facts" rows={4} />
   if (facts.length === 0) {
     return (
-      <>
-        <StateMessage
-          variant="empty"
-          title="No facts yet"
-          action={<Link to={`/patients/${patientId}/documents`}>Go to Documents</Link>}
-        >
-          Facts appear here once a document on the Documents tab has been read.
-        </StateMessage>
+      <div className="fact-review-empty">
         <section className="card">
+          <StateMessage
+            variant="empty"
+            art="documents"
+            title="No facts yet"
+            action={<Link to={`/patients/${patientId}/documents`}>Go to Documents</Link>}
+          >
+            Facts appear once a document has been read.
+          </StateMessage>
+        </section>
+        <section className="card card--flush">
           <EvidenceSearch patientId={patientId} />
         </section>
-      </>
+      </div>
     )
   }
 
@@ -405,133 +409,132 @@ export default function FactReviewPage() {
     all: inDocument.length,
   }
 
-  /** What ends the selected fact's open row: for a clinician the review bar and the
-   * open form; for anyone else the line that says who decides. */
-  function openRow(fact: ReviewFact) {
+  /** The selected fact's footer band: for a clinician the review bar; for anyone else
+   * the line that says who decides. */
+  function footerOf(fact: ReviewFact) {
     if (!canReview) {
-      return <p className="fact-review__readonly">Only a clinician can approve, correct or reject a fact.</p>
+      return (
+        <p className="fact-review__readonly">
+          <Lock aria-hidden="true" focusable="false" size={14} strokeWidth={2} />
+          Only a clinician can approve, correct or reject a fact.
+        </p>
+      )
     }
     return (
-      <>
-        <ReviewActionBar
-          name={factText(fact.current)}
-          status={fact.status}
-          position={position + 1}
-          total={shown.length}
-          busy={busy}
-          onAction={(action) => act(action)}
-          shortcuts={shortcuts}
-          onShortcutsChange={setShortcuts}
-          focus={barFocus}
-          refused={refused}
-          undo={
-            undo && {
-              message: `${undo.verb}: ${undo.name}.`,
-              label: `Undo ${UNDOING[undo.verb]} ${undo.name}`,
-              busy: undo.busy,
-              error: undo.error,
-              onUndo: () => void undoLast(),
-              onDismiss: () => setUndo(null),
-            }
+      <ReviewActionBar
+        name={factText(fact.current)}
+        status={fact.status}
+        position={position + 1}
+        total={shown.length}
+        busy={busy}
+        onAction={(action) => act(action)}
+        shortcuts={shortcuts}
+        onShortcutsChange={setShortcuts}
+        focus={barFocus}
+        refused={refused}
+        undo={
+          undo && {
+            message: `${undo.verb}: ${undo.name}.`,
+            label: `Undo ${UNDOING[undo.verb]} ${undo.name}`,
+            busy: undo.busy,
+            error: undo.error,
+            onUndo: () => void undoLast(),
+            onDismiss: () => setUndo(null),
           }
-        />
-        {form(fact)}
-      </>
+        }
+      />
     )
   }
+
+  const picker = documents.length > 1 && (
+    <div className="fact-review__picker">
+      <Field label="Document" labelHidden>
+        {(control) => (
+          <select
+            {...control}
+            value={documentId ?? ''}
+            title={documents.find((document) => document.id === documentId)?.filename}
+            onChange={(event) => chooseDocument(Number(event.target.value))}
+          >
+            {documents.map((document) => (
+              <option key={document.id} value={document.id}>
+                {/* The open document's own count is the Waiting filter's; leaving it off
+                    keeps its file name whole in the closed picker. */}
+                {document.id === documentId ? document.filename : `${document.filename} (${document.waiting} waiting)`}
+              </option>
+            ))}
+          </select>
+        )}
+      </Field>
+      <ChevronDown className="fact-review__picker-chevron" aria-hidden="true" focusable="false" size={16} strokeWidth={2} />
+    </div>
+  )
+  const quoted = selected ?? inDocument[0]
 
   return (
     <>
       <p className="visually-hidden" role="status">
         {announcement}
       </p>
-      <div className="grid-12 fact-review">
-        {/* Source on the left, first in the DOM so Tab reaches it first; the facts after
-            it, one tab stop each (record sbhargava24/023). Under 1024 px the source sits
-            above the facts. */}
-        <div className="col-6 fact-review__source">
-          {/* With several documents the picker is the viewer's title (decision
-              ymarwaha/034); with one, the viewer shows the file name. */}
-          {(() => {
-            const picker = documents.length > 1 && (
-              <div className="fact-review__picker">
-                <Field label="Document" labelHidden>
-                  {(control) => (
-                    <select
-                      {...control}
-                      value={documentId ?? ''}
-                      title={documents.find((document) => document.id === documentId)?.filename}
-                      onChange={(event) => chooseDocument(Number(event.target.value))}
-                    >
-                      {documents.map((document) => (
-                        <option key={document.id} value={document.id}>
-                          {/* The open document's own count is the Waiting chip's; leaving it
-                              off keeps its file name whole in the closed picker. */}
-                          {document.id === documentId
-                            ? document.filename
-                            : `${document.filename} (${document.waiting} waiting)`}
-                        </option>
-                      ))}
-                    </select>
-                  )}
-                </Field>
-              </div>
-            )
-            const quoted = selected ?? inDocument[0]
-            return quoted ? (
-              <SourceViewer fact={quoted} quotes={inDocument} pages={pages} leading={picker || undefined} />
-            ) : (
-              picker
-            )
-          })()}
+      <div className="fact-review">
+        {/* Source first in the DOM so Tab reaches it first; the facts after it, one tab
+            stop each (record sbhargava24/023). On a wide screen both panes fill the
+            height under the banner and scroll on their own; under 1024 px they stack. */}
+        <div className="fact-review__source">
+          {quoted ? (
+            <SourceViewer fact={quoted} quotes={inDocument} pages={pages} leading={picker || undefined} />
+          ) : (
+            picker
+          )}
         </div>
-        <div className="col-6 fact-review__work" onKeyDown={onKeyDown}>
-          <section className="card card--raised card--flush fact-review__facts" aria-labelledby="fact-review-heading">
-            <div className="fact-review__header">
-              <div className="fact-review__title">
-                <h2 id="fact-review-heading">
-                  Extracted facts <span className="num fact-review__total">({inDocument.length})</span>
-                </h2>
-                {/* The rule that matters most about this list, kept out of the way: its
-                    words are the icon's name and show in a tip. It is a tab stop so the
-                    keyboard can read the tip too. */}
-                <span className="fact-review__info has-tip" tabIndex={0}>
-                  <Info aria-hidden="true" focusable="false" size={16} strokeWidth={2} />
-                  <Tip placement="start" names>
-                    Only verified or corrected facts are used in the summary.
-                  </Tip>
-                </span>
-              </div>
+        <div className="fact-review__work" onKeyDown={onKeyDown}>
+          <section className="card card--flush fact-review__facts" aria-labelledby="fact-review-heading">
+            <h2 id="fact-review-heading" className="visually-hidden">
+              Extracted facts ({inDocument.length})
+            </h2>
+            <div className="fact-review__toolbar">
               {/* What the list shows: a segmented control of toggle buttons. */}
-              <div className="fact-filter" role="group" aria-label="Show facts">
+              <div className="segmented fact-review__filter" role="group" aria-label="Show facts">
                 {FILTERS.map((option) => (
                   <button
                     key={option.id}
                     type="button"
-                    className="fact-filter__option"
                     aria-pressed={showing === option.id}
+                    aria-label={`${option.label}${option.more ?? ''} (${counts[option.id]})`}
                     onClick={() => chooseFilter(option.id)}
                   >
                     {option.label}
-                    {option.more && <span className="visually-hidden">{option.more}</span>}{' '}
-                    <span className="num fact-filter__count">({counts[option.id]})</span>
+                    <span className="num fact-review__filter-count">{counts[option.id]}</span>
                   </button>
                 ))}
               </div>
-              {!searching && (
-                <button
-                  ref={searchButton}
-                  type="button"
-                  className="fact-review__search has-tip"
-                  onClick={() => setSearching(true)}
-                  aria-label="Search documents"
-                >
-                  <Search aria-hidden="true" focusable="false" size={16} strokeWidth={2} />
-                  <Tip>Search documents</Tip>
-                </button>
-              )}
+              <div className="fact-review__tools">
+                {/* The rule that matters most about this list, kept out of the way: its
+                    words are the icon's name and show in a tip. A tab stop, so the
+                    keyboard can read the tip too. */}
+                <span className="fact-review__tool fact-review__info has-tip" tabIndex={0}>
+                  <Info aria-hidden="true" focusable="false" size={16} strokeWidth={2} />
+                  <Tip names>Only verified or corrected facts are used in the summary.</Tip>
+                </span>
+                {!searching && (
+                  <button
+                    ref={searchButton}
+                    type="button"
+                    className="fact-review__tool has-tip"
+                    onClick={() => setSearching(true)}
+                    aria-label="Search documents"
+                  >
+                    <Search aria-hidden="true" focusable="false" size={16} strokeWidth={2} />
+                    <Tip>Search documents</Tip>
+                  </button>
+                )}
+              </div>
             </div>
-            {searching && <EvidenceSearch patientId={patientId} onClose={closeSearch} />}
+            {searching && (
+              <div className="fact-review__search">
+                <EvidenceSearch patientId={patientId} onClose={closeSearch} />
+              </div>
+            )}
             {historyError && (
               <div className="fact-review__history-error">
                 <StateMessage variant="error" onRetry={loadHistory}>
@@ -539,18 +542,18 @@ export default function FactReviewPage() {
                 </StateMessage>
               </div>
             )}
-            <div className="fact-review__table">
+            <div className="fact-review__scroll">
               {groups.length === 0 && (
-                <p className="fact-review__none">
-                  {showing === 'waiting' ? 'Nothing waits for review in this document.' : 'No verified facts in this document yet.'}{' '}
+                <div className="fact-review__none">
+                  <CircleCheck className="fact-review__none-icon" aria-hidden="true" focusable="false" size={20} strokeWidth={1.75} />
+                  <p>{showing === 'waiting' ? 'Nothing waits for review in this document.' : 'No verified facts in this document yet.'}</p>
                   <button type="button" className="fact-review__show-all" onClick={() => chooseFilter('all')}>
                     Show all facts
                   </button>
-                </p>
+                </div>
               )}
               {groups.map((group) => {
                 const open = !folded.has(group.kind)
-                const groupWaiting = group.facts.filter(waiting).length
                 return (
                   <div key={group.kind} className="fact-review__group">
                     {/* The heading is a disclosure: it folds the group's rows. */}
@@ -562,16 +565,8 @@ export default function FactReviewPage() {
                         aria-controls={`fact-list-${group.kind}`}
                         onClick={() => toggleGroup(group.kind)}
                       >
-                        <ChevronDown className="fact-review__group-chevron" aria-hidden="true" focusable="false" size={18} />
+                        <ChevronDown className="fact-review__group-chevron" aria-hidden="true" focusable="false" size={14} strokeWidth={2.25} />
                         {kindName(group.kind, 2)} <span className="num fact-review__group-count">{group.facts.length}</span>
-                        {/* The count once; how many wait only when that is a different
-                            number (under the Waiting filter it never is). */}
-                        {groupWaiting > 0 && groupWaiting < group.facts.length && (
-                          <span className="fact-review__group-waiting">
-                            {' · '}
-                            <span className="num">{groupWaiting}</span> waiting
-                          </span>
-                        )}
                       </button>
                     </h3>
                     <ol
@@ -590,8 +585,9 @@ export default function FactReviewPage() {
                               focusRequest={focusOn?.id === fact.id ? focusOn.request : 0}
                               history={history?.get(fact.id)}
                               concern={concerns.get(fact.id)}
+                              footer={fact.id === selected?.id && footerOf(fact)}
                             >
-                              {fact.id === selected?.id && openRow(fact)}
+                              {fact.id === selected?.id && form(fact)}
                             </FactCard>
                           </li>
                         ))}
@@ -778,9 +774,7 @@ function CorrectionForm({ fact, onDone }: { fact: ReviewFact; onDone: (changed: 
 
   return (
     <form ref={form} className="fact-review__form" onSubmit={submit} aria-label={`Correct ${factText(fact.current)}`}>
-      <p className="fact-review__form-lead">
-        Correct the {kindName(kind, 1).toLowerCase()}. The AI’s values are kept beside yours.
-      </p>
+      <p className="fact-review__form-title">Correct the {kindName(kind, 1).toLowerCase()}</p>
       {refused && <Notice tone="error">{refused}</Notice>}
       <div className="fact-review__fields">
         <Field label="Name" required>
@@ -818,7 +812,7 @@ function CorrectionForm({ fact, onDone }: { fact: ReviewFact; onDone: (changed: 
           )}
         </Field>
       </div>
-      <NoteField note={note} onChange={setNote} hint="Why you corrected it. Kept in the audit log." />
+      <NoteField note={note} onChange={setNote} hint="Why you corrected it. The AI’s values are kept beside yours." />
       <div className="button-row">
         <Button type="submit" variant="primary" disabled={sending}>
           Save correction
@@ -852,9 +846,9 @@ function RejectForm({ fact, onDone }: { fact: ReviewFact; onDone: (changed: Revi
 
   return (
     <form ref={form} className="fact-review__form" onSubmit={submit} aria-label={`Reject ${factText(fact.current)}`}>
-      <p className="fact-review__form-lead">A rejected fact stays out of the summary and the timeline. You can change this later.</p>
+      <p className="fact-review__form-title">Reject this fact</p>
       {refused && <Notice tone="error">{refused}</Notice>}
-      <NoteField note={note} onChange={setNote} hint="Why it is wrong, for example “not in this document”." autoFocus />
+      <NoteField note={note} onChange={setNote} hint="Why it is wrong, for example “not in this document”. It stays out of the summary until you change it." autoFocus />
       <div className="button-row">
         <Button type="submit" variant="primary" disabled={sending}>
           Reject fact

@@ -67,9 +67,10 @@ export interface AuditTrailStripProps {
   onRetry?: () => void;
 }
 
-/** The history of a fact or conflict. Collapsed, it shows only the latest event; **Show
- * history** opens the rest. The caller passes the events of one target, filtered from
- * the patient's audit log. */
+/** The history of a fact or conflict as a compact vertical timeline: a dot per event
+ * on a hairline, newest first, each note under its event. Collapsed, it shows only the
+ * latest event; **Show history** opens the rest. The caller passes the events of one
+ * target, filtered from the patient's audit log. */
 export function AuditTrailStrip({
   events,
   loading = false,
@@ -108,7 +109,7 @@ export function AuditTrailStrip({
       <ol id={listId} className="audit-trail__list" aria-label="History">
         {shown.map((event) => (
           <li key={event.id} className="audit-trail__event">
-            <span>{auditEventLabel(event)}</span>
+            <span className="audit-trail__label">{auditEventLabel(event)}</span>
             {noteOf(event) && (
               <span className="audit-trail__note">
                 With note: {noteOf(event)}

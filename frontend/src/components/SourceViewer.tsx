@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
 import {
-  ChevronLeft, ChevronRight, Crosshair, ExternalLink, Maximize2, Minimize2, ScanText, TriangleAlert, ZoomIn, ZoomOut,
+  ChevronLeft, ChevronRight, Crosshair, ExternalLink, FileText, FileX, Maximize2, Minimize2, ScanText, TriangleAlert, ZoomIn,
+  ZoomOut,
 } from 'lucide-react'
 import { api, documentPageUrl, errorMessage, type PageText, type ReviewFact } from '../api/client'
 import { highlight } from '../evidence'
@@ -32,28 +33,23 @@ type Loaded = { key: string; text: PageText | null; error?: string }
 const ZOOMS = [0.875, 1, 1.125, 1.25, 1.5, 1.75, 2] as const
 const START_ZOOM = 1
 
-/** A fact's source page, as the evidence check read it: the text on a white sheet over
- * a grey desk, every quote on it underlined and the selected fact's quote filled and
- * outlined (proposal section 10). The text is rendered as text, never HTML: it
- * came from an uploaded file. With `pageCount` or `pages`, the reader can move between
- * pages (buttons, a menu, or `[` and `]` while focus is inside) and **Jump to quote**
- * brings them back. Fact review and conflicts share it (docs/ux-redesign.md).
+/** A fact's source page, as the evidence check read it: the text on a white sheet of
+ * paper over a quiet desk, every quote on it marked in pale yellow and the selected
+ * fact's quote in full yellow (proposal section 10). The text is rendered as text, never
+ * HTML: it came from an uploaded file. Fact review and conflicts share it.
  *
- * Everything that moves the view sits in one toolbar row above the page (decisions
- * ymarwaha/034, and "Facts tab layout, second pass" in ymarwaha/034): the document's
- * title at the start, which is the screen's `leading` control when it passes one (the
- * Facts tab's document picker) and otherwise the file name, then at the end three
- * groups with a hairline between them: the page control ("‹ 1 / 3 ›"), the text size
- * (− and +), and Jump to quote, Open the original and Expand page. Each is a quiet
- * round icon button whose name shows in a `Tip` (the page arrows' tips name their
- * keys), so the sheet gets the rest of the height. The card has no visible heading: its
- * name, "file · page N", stays for screen readers as a hidden heading.
+ * One toolbar row above the desk holds everything that moves the view (decision
+ * ymarwaha/034): the title at the start (the screen's `leading` control when it passes
+ * one, such as the Facts tab's document picker, else the file name), then quiet icon
+ * buttons, each named in a `Tip`: the page control "‹ 1 / 3 ›" with `[` and `]` (only
+ * with `pageCount` or `pages`), the text size (also Ctrl/Cmd with − and +, 0 resets),
+ * **Jump to quote**, Open the original and **Expand page**. Expand opens the same viewer
+ * as a modal `<dialog>` reading view with larger text; Escape or **Collapse page**
+ * closes it and focus returns to Expand page. The card's name, "file · page N", is a
+ * hidden heading.
  *
- * **Smaller text** and **Larger text** (or Ctrl/Cmd with − and +, 0 to reset, while
- * focus is inside) size the page's text. **Expand page** opens the same viewer as a
- * near-full-screen reading view: a modal `<dialog>` with the page larger, the quote
- * still marked, and every control above. The browser keeps focus inside it; Escape or
- * **Collapse page** closes it and focus returns to Expand page (decision ymarwaha/034). */
+ * `.source-viewer__page` is the scroll box (the desk), with the sheet inside it, so a
+ * screen can cap its height, as the conflicts list does. */
 export function SourceViewer({ fact, quotes, pageCount, pages, leading }: SourceViewerProps) {
   const { document_id: documentId, document_filename: filename } = fact
   const factPage = fact.extracted.page
@@ -192,6 +188,7 @@ export function SourceViewer({ fact, quotes, pageCount, pages, leading }: Source
         <div className="source-viewer__lead">
           {leading ?? (
             <p className="source-viewer__title">
+              <FileText className="source-viewer__title-icon" aria-hidden="true" focusable="false" size={16} strokeWidth={2} />
               {filename}
               {/* With no page control, the page is part of the title. */}
               {!pageList && <span className="source-viewer__title-page"> · page {page}</span>}
@@ -320,13 +317,29 @@ export function SourceViewer({ fact, quotes, pageCount, pages, leading }: Source
         {announcement}
       </p>
       {current === null ? (
-        <p className="source-viewer__state">Loading the page…</p>
+        <div className="source-viewer__desk">
+          <div className="source-viewer__page source-viewer__page--waiting">
+            <div className="source-viewer__sheet" aria-hidden="true">
+              {[92, 64, 78, 40, 86, 70, 55].map((width, index) => (
+                <span key={index} className="skeleton source-viewer__line" style={{ width: `${width}%` }} />
+              ))}
+            </div>
+            <span className="visually-hidden">Loading the page…</span>
+          </div>
+        </div>
       ) : current.text === null ? (
-        <p className="source-viewer__state">{current.error}</p>
+        <div className="source-viewer__desk">
+          <div className="source-viewer__page source-viewer__page--empty">
+            <p className="source-viewer__state">
+              <FileX className="source-viewer__state-icon" aria-hidden="true" focusable="false" size={20} strokeWidth={1.75} />
+              {current.error}
+            </p>
+          </div>
+        </div>
       ) : (
         <>
           {current.text.source === 'transcription' && (
-            <p className="source-viewer__note">
+            <p className="source-viewer__note source-viewer__note--ai">
               <ScanText className="source-viewer__icon" aria-hidden="true" focusable="false" size={16} strokeWidth={2} />
               The AI transcribed this text from an image. Open the original to compare.
             </p>
@@ -337,8 +350,6 @@ export function SourceViewer({ fact, quotes, pageCount, pages, leading }: Source
               This fact’s quote was not found on this page.
             </p>
           )}
-          {/* The grey desk under a white sheet: the page reads as a document, not as
-              the app's own text. */}
           <div className="source-viewer__desk">
             <div
               className="source-viewer__page"
@@ -347,31 +358,33 @@ export function SourceViewer({ fact, quotes, pageCount, pages, leading }: Source
               role="region"
               aria-label={`Text of ${filename}, page ${page}`}
             >
-              {segments.map((segment, index) =>
-                segment.mark === 'none' ? (
-                  <span key={index}>{segment.text}</span>
-                ) : segment.mark === 'selected' ? (
-                  <mark
-                    key={index}
-                    ref={selectedMark}
-                    tabIndex={-1}
-                    aria-current="true"
-                    className="evidence evidence--selected"
-                  >
-                    {segment.text}
-                  </mark>
-                ) : (
-                  <mark key={index} className="evidence evidence--quote">
-                    {segment.text}
-                  </mark>
-                ),
-              )}
+              <div className="source-viewer__sheet">
+                {segments.map((segment, index) =>
+                  segment.mark === 'none' ? (
+                    <span key={index}>{segment.text}</span>
+                  ) : segment.mark === 'selected' ? (
+                    <mark
+                      key={index}
+                      ref={selectedMark}
+                      tabIndex={-1}
+                      aria-current="true"
+                      className="evidence evidence--selected"
+                    >
+                      {segment.text}
+                    </mark>
+                  ) : (
+                    <mark key={index} className="evidence evidence--quote">
+                      {segment.text}
+                    </mark>
+                  ),
+                )}
+              </div>
             </div>
           </div>
         </>
       )}
     </div>
-)
+  )
 
   return (
     <section className="card source-viewer__card" aria-labelledby={headingId}>
@@ -379,7 +392,7 @@ export function SourceViewer({ fact, quotes, pageCount, pages, leading }: Source
         {title}
       </h2>
       {expanded ? (
-        <p className="source-viewer__state">The page is open in the reading view.</p>
+        <p className="source-viewer__state source-viewer__state--away">The page is open in the reading view.</p>
       ) : (
         viewer
       )}

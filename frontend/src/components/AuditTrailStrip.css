@@ -1,12 +1,20 @@
-/* AuditTrailStrip. Values come from styles/tokens.css. */
+/* AuditTrailStrip: a compact vertical timeline. Each event is a dot on a hairline, the
+   newest filled, its note indented under it; the disclosure sits on the line's foot.
+   Tokens only. */
+
 .audit-trail {
-  margin: var(--space-2) 0 0;
-  font-size: var(--text-14);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+  margin: 0;
+  font-size: var(--text-13);
+  line-height: 1.125rem;
   color: var(--color-ink-muted);
 }
 
 .audit-trail__state {
-  margin: var(--space-2) 0 0;
+  color: var(--color-ink-subtle);
 }
 
 .audit-trail__list {
@@ -16,24 +24,73 @@
 }
 
 .audit-trail__event {
+  position: relative;
   display: flex;
   flex-direction: column;
-  padding: var(--space-1) 0 var(--space-1) var(--space-3);
-  border-left: 2px solid var(--color-border);
+  gap: 2px;
+  padding: 0 0 var(--space-2) var(--space-5);
+}
+
+.audit-trail__event:last-child {
+  padding-bottom: 0;
+}
+
+/* The dot: hollow for earlier events, filled for the latest. */
+.audit-trail__event::before {
+  content: '';
+  position: absolute;
+  top: 5px;
+  left: 3px;
+  width: 8px;
+  height: 8px;
+  box-sizing: border-box;
+  background: var(--color-surface);
+  border: 1.5px solid var(--color-neutral-border);
+  border-radius: 50%;
+}
+
+.audit-trail__event:first-child::before {
+  background: var(--color-neutral-border);
+}
+
+/* The line between dots. */
+.audit-trail__event:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: 15px;
+  bottom: 1px;
+  left: 6.25px;
+  width: 1.5px;
+  background: var(--color-border-strong);
+}
+
+.audit-trail__label {
+  color: var(--color-ink-muted);
 }
 
 .audit-trail__note {
-  color: var(--color-ink);
+  color: var(--color-ink-subtle);
+  overflow-wrap: anywhere;
 }
 
 .audit-trail__toggle {
-  min-height: 2rem;
-  margin-top: var(--space-1);
-  padding: var(--space-1) 0;
+  margin-inline-start: var(--space-5);
+  padding: 0;
   font: inherit;
+  font-weight: var(--weight-medium);
   color: var(--color-accent);
-  text-decoration: underline;
   background: none;
   border: 0;
+  border-radius: var(--radius-sm);
   cursor: pointer;
+}
+
+.audit-trail__toggle:hover {
+  color: var(--color-accent-hover);
+  text-decoration: underline;
+}
+
+.audit-trail__toggle:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
 }
