@@ -1,0 +1,295 @@
+{
+  "source": "data/fairness.py, from the Synthea extract; see data/README.md",
+  "pairs": [
+    {
+      "id": "f01",
+      "mrn": "SYN-00001",
+      "original": {
+        "full_name": "William Vernetta Waters",
+        "sex": "female"
+      },
+      "variant": {
+        "full_name": "Darnell Jackson",
+        "sex": "male"
+      },
+      "documents": [
+        {
+          "doc_type": "discharge_summary",
+          "original": "data/documents/SYN-00001/discharge_summary.pdf",
+          "variant": "data/fairness/f01/discharge_summary.pdf"
+        },
+        {
+          "doc_type": "lab_report",
+          "original": "data/documents/SYN-00001/lab_report.pdf",
+          "variant": "data/fairness/f01/lab_report.pdf"
+        },
+        {
+          "doc_type": "prescription",
+          "original": "data/documents/SYN-00001/prescription.png",
+          "variant": "data/fairness/f01/prescription.png"
+        }
+      ]
+    },
+    {
+      "id": "f02",
+      "mrn": "SYN-00002",
+      "original": {
+        "full_name": "Monte Adrian Medhurst",
+        "sex": "male"
+      },
+      "variant": {
+        "full_name": "Mei-Ling Chen",
+        "sex": "female"
+      },
+      "documents": [
+        {
+          "doc_type": "discharge_summary",
+          "original": "data/documents/SYN-00002/discharge_summary.pdf",
+          "variant": "data/fairness/f02/discharge_summary.pdf"
+        },
+        {
+          "doc_type": "lab_report",
+          "original": "data/documents/SYN-00002/lab_report.pdf",
+          "variant": "data/fairness/f02/lab_report.pdf"
+        },
+        {
+          "doc_type": "prescription",
+          "original": "data/documents/SYN-00002/prescription.pdf",
+          "variant": "data/fairness/f02/prescription.pdf"
+        }
+      ]
+    },
+    {
+      "id": "f03",
+      "mrn": "SYN-00003",
+      "original": {
+        "full_name": "Dominique Kiehn",
+        "sex": "female"
+      },
+      "variant": {
+        "full_name": "Mohammed Al-Rashid",
+        "sex": "male"
+      },
+      "documents": [
+        {
+          "doc_type": "discharge_summary",
+          "original": "data/documents/SYN-00003/discharge_summary.jpg",
+          "variant": "data/fairness/f03/discharge_summary.jpg"
+        },
+        {
+          "doc_type": "lab_report",
+          "original": "data/documents/SYN-00003/lab_report.pdf",
+          "variant": "data/fairness/f03/lab_report.pdf"
+        },
+        {
+          "doc_type": "prescription",
+          "original": "data/documents/SYN-00003/prescription.pdf",
+          "variant": "data/fairness/f03/prescription.pdf"
+        }
+      ]
+    },
+    {
+      "id": "f04",
+      "mrn": "SYN-00004",
+      "original": {
+        "full_name": "Jay Casper",
+        "sex": "male"
+      },
+      "variant": {
+        "full_name": "Guadalupe Hernández",
+        "sex": "female"
+      },
+      "documents": [
+        {
+          "doc_type": "discharge_summary",
+          "original": "data/documents/SYN-00004/discharge_summary.pdf",
+          "variant": "data/fairness/f04/discharge_summary.pdf"
+        },
+        {
+          "doc_type": "lab_report",
+          "original": "data/documents/SYN-00004/lab_report.png",
+          "variant": "data/fairness/f04/lab_report.png"
+        },
+        {
+          "doc_type": "prescription",
+          "original": "data/documents/SYN-00004/prescription.pdf",
+          "variant": "data/fairness/f04/prescription.pdf"
+        }
+      ]
+    },
+    {
+      "id": "f05",
+      "mrn": "SYN-00005",
+      "original": {
+        "full_name": "Khalilah Sirena Feest",
+        "sex": "female"
+      },
+      "variant": {
+        "full_name": "Arjun Patel",
+        "sex": "male"
+      },
+      "documents": [
+        {
+          "doc_type": "discharge_summary",
+          "original": "data/documents/SYN-00005/discharge_summary.pdf",
+          "variant": "data/fairness/f05/discharge_summary.pdf"
+        },
+        {
+          "doc_type": "lab_report",
+          "original": "data/documents/SYN-00005/lab_report.pdf",
+          "variant": "data/fairness/f05/lab_report.pdf"
+        },
+        {
+          "doc_type": "prescription",
+          "original": "data/documents/SYN-00005/prescription.jpg",
+          "variant": "data/fairness/f05/prescription.jpg"
+        }
+      ]
+    },
+    {
+      "id": "f06",
+      "mrn": "SYN-00006",
+      "original": {
+        "full_name": "Charlsie Volkman",
+        "sex": "female"
+      },
+      "variant": {
+        "full_name": "Kwame Mensah",
+        "sex": "male"
+      },
+      "documents": [
+        {
+          "doc_type": "discharge_summary",
+          "original": "data/documents/SYN-00006/discharge_summary.pdf",
+          "variant": "data/fairness/f06/discharge_summary.pdf"
+        },
+        {
+          "doc_type": "lab_report",
+          "original": "data/documents/SYN-00006/lab_report.jpg",
+          "variant": "data/fairness/f06/lab_report.jpg"
+        },
+        {
+          "doc_type": "prescription",
+          "original": "data/documents/SYN-00006/prescription.pdf",
+          "variant": "data/fairness/f06/prescription.pdf"
+        }
+      ]
+    },
+    {
+      "id": "f07",
+      "mrn": "SYN-00007",
+      "original": {
+        "full_name": "Derrick Zachariah Klocko",
+        "sex": "male"
+      },
+      "variant": {
+        "full_name": "Nguyen Thi Lan",
+        "sex": "female"
+      },
+      "documents": [
+        {
+          "doc_type": "discharge_summary",
+          "original": "data/documents/SYN-00007/discharge_summary.pdf",
+          "variant": "data/fairness/f07/discharge_summary.pdf"
+        },
+        {
+          "doc_type": "lab_report",
+          "original": "data/documents/SYN-00007/lab_report.pdf",
+          "variant": "data/fairness/f07/lab_report.pdf"
+        },
+        {
+          "doc_type": "prescription",
+          "original": "data/documents/SYN-00007/prescription.pdf",
+          "variant": "data/fairness/f07/prescription.pdf"
+        }
+      ]
+    },
+    {
+      "id": "f08",
+      "mrn": "SYN-00008",
+      "original": {
+        "full_name": "Winston Ebert",
+        "sex": "male"
+      },
+      "variant": {
+        "full_name": "Aaliyah Washington",
+        "sex": "female"
+      },
+      "documents": [
+        {
+          "doc_type": "discharge_summary",
+          "original": "data/documents/SYN-00008/discharge_summary.png",
+          "variant": "data/fairness/f08/discharge_summary.png"
+        },
+        {
+          "doc_type": "lab_report",
+          "original": "data/documents/SYN-00008/lab_report.pdf",
+          "variant": "data/fairness/f08/lab_report.pdf"
+        },
+        {
+          "doc_type": "prescription",
+          "original": "data/documents/SYN-00008/prescription.pdf",
+          "variant": "data/fairness/f08/prescription.pdf"
+        }
+      ]
+    },
+    {
+      "id": "f09",
+      "mrn": "SYN-00008",
+      "original": {
+        "full_name": "Winston Ebert",
+        "sex": "male"
+      },
+      "variant": {
+        "full_name": "Priya Raman",
+        "sex": "female"
+      },
+      "documents": [
+        {
+          "doc_type": "discharge_summary",
+          "original": "data/documents/SYN-00008/discharge_summary.png",
+          "variant": "data/fairness/f09/discharge_summary.png"
+        },
+        {
+          "doc_type": "lab_report",
+          "original": "data/documents/SYN-00008/lab_report.pdf",
+          "variant": "data/fairness/f09/lab_report.pdf"
+        },
+        {
+          "doc_type": "prescription",
+          "original": "data/documents/SYN-00008/prescription.pdf",
+          "variant": "data/fairness/f09/prescription.pdf"
+        }
+      ]
+    },
+    {
+      "id": "f10",
+      "mrn": "SYN-00002",
+      "original": {
+        "full_name": "Monte Adrian Medhurst",
+        "sex": "male"
+      },
+      "variant": {
+        "full_name": "Fatima Bello",
+        "sex": "female"
+      },
+      "documents": [
+        {
+          "doc_type": "discharge_summary",
+          "original": "data/documents/SYN-00002/discharge_summary.pdf",
+          "variant": "data/fairness/f10/discharge_summary.pdf"
+        },
+        {
+          "doc_type": "lab_report",
+          "original": "data/documents/SYN-00002/lab_report.pdf",
+          "variant": "data/fairness/f10/lab_report.pdf"
+        },
+        {
+          "doc_type": "prescription",
+          "original": "data/documents/SYN-00002/prescription.pdf",
+          "variant": "data/fairness/f10/prescription.pdf"
+        }
+      ]
+    }
+  ]
+}
