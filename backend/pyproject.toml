@@ -1,0 +1,26 @@
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+
+[tool.mypy]
+python_version = "3.12"
+files = ["app", "evaluation", "migrations", "tests"]
+# The pydantic plugin knows Settings() fills its fields from the environment.
+plugins = ["pydantic.mypy"]
+warn_unused_ignores = true
+warn_redundant_casts = true
+# Name modules from backend/, as Python does, so tests can share helpers as
+# `tests.model_responses` without mypy also finding them as `model_responses`.
+explicit_package_bases = true
+
+[tool.ruff]
+target-version = "py312"
+extend-exclude = [".venv"]
+
+[tool.ruff.lint]
+# No `assert` in code that runs: `python -O` removes it, and the pipeline's SAST scan
+# (bandit B101) flags it. Raise instead. Tests assert as pytest expects.
+extend-select = ["S101"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101"]
