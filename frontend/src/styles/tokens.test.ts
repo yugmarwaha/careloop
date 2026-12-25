@@ -67,6 +67,16 @@ const pairs: [foreground: string, background: string, minimum: number][] = [
     (bg): [string, string, number] => ['color-brand-beat', bg, UI],
   ),
   ['color-disabled-text', 'color-disabled-bg', TEXT],
+  // Metadata and column labels.
+  ...['color-page', 'color-surface', 'color-surface-subtle', 'color-row-hover', 'color-row-selected'].map(
+    (bg): [string, string, number] => ['color-ink-subtle', bg, TEXT],
+  ),
+  // Words on the sidebar, at rest and on a hovered or current item.
+  ...['color-chrome', 'color-chrome-tide', 'color-chrome-raised'].flatMap((bg): [string, string, number][] => [
+    ['color-on-chrome', bg, TEXT],
+    ['color-on-chrome-muted', bg, TEXT],
+  ]),
+  ['color-focus-on-chrome', 'color-chrome-raised', UI],
   // Chrome: one gradient from the sign-in backdrop's deep navy to the tide teal, so
   // everything drawn on it is checked against both ends (decision ymarwaha/031).
   ...['color-sign-in-deep', 'color-chrome-tide'].map((bg): [string, string, number] => ['color-on-chrome', bg, TEXT]),

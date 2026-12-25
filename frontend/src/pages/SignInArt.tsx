@@ -2,7 +2,7 @@ import { useId } from 'react'
 
 /** The sign-in screen's illustration, drawn in code (decision ymarwaha/040): a navy
  * field over a faint ECG grid, a source document whose highlighted line is traced along
- * a curve to a verified fact, and one heartbeat that runs under it all. It is the
+ * a curve to a verified fact, and one heartbeat across the top, like a monitor. It is the
  * product's idea in one picture: every fact goes back to the line it came from.
  * Decorative and `aria-hidden`; it scales to its box with `slice`, so the left side,
  * where the words sit, may crop while the document and the fact stay in view. */
@@ -67,7 +67,7 @@ export function SignInArt({ className }: { className?: string }) {
       </g>
 
       {/* The source document. */}
-      <g transform="translate(470 120) rotate(-6)">
+      <g transform="translate(470 140) rotate(-6)">
         <rect x="0" y="0" width="210" height="270" rx="14" fill={`url(#${g('sheet')})`} stroke="#ffffff" strokeOpacity="0.16" />
         <rect x="22" y="24" width="90" height="10" rx="5" fill="#ffffff" fillOpacity="0.5" />
         <rect x="22" y="44" width="60" height="7" rx="3.5" fill="#ffffff" fillOpacity="0.22" />
@@ -85,17 +85,17 @@ export function SignInArt({ className }: { className?: string }) {
       {/* The trace from the line to the fact. */}
       <path
         className="sign-in__art-link"
-        d="M640 268 C 720 300, 720 380, 650 430"
+        d="M640 288 C 720 320, 720 390, 650 440"
         fill="none"
         stroke={`url(#${g('link')})`}
         strokeWidth="2"
         strokeLinecap="round"
         strokeDasharray="4 7"
       />
-      <circle cx="640" cy="268" r="5" fill="#ffd84d" />
+      <circle cx="640" cy="288" r="5" fill="#ffd84d" />
 
       {/* The verified fact. */}
-      <g transform="translate(470 430)">
+      <g transform="translate(470 440)">
         <rect x="-6" y="-6" width="300" height="124" rx="20" fill="#4fd8cb" fillOpacity="0.12" filter={`url(#${g('soft')})`} />
         <rect x="0" y="0" width="288" height="112" rx="16" fill="#ffffff" />
         <rect x="20" y="20" width="62" height="18" rx="9" fill="#eef3fe" />
@@ -108,17 +108,17 @@ export function SignInArt({ className }: { className?: string }) {
       </g>
 
       {/* A second, waiting fact, AI-suggested: dashed. */}
-      <g transform="translate(520 570)" opacity="0.75">
+      <g transform="translate(560 580)" opacity="0.6">
         <rect x="0" y="0" width="238" height="64" rx="14" fill="none" stroke="#c0aeff" strokeOpacity="0.6" strokeDasharray="5 5" />
         <rect x="18" y="18" width="110" height="9" rx="4.5" fill="#ffffff" fillOpacity="0.45" />
         <rect x="18" y="36" width="70" height="7" rx="3.5" fill="#ffffff" fillOpacity="0.2" />
         <circle cx="206" cy="32" r="11" fill="none" stroke="#c0aeff" strokeOpacity="0.8" strokeDasharray="3 3" strokeWidth="2" />
       </g>
 
-      {/* The heartbeat under it all. */}
+      {/* The heartbeat across the top. */}
       <path
         className="sign-in__art-trace"
-        d="M0 760 H 250 l 18 -30 l 22 70 l 26 -120 l 22 110 l 16 -30 H 520 l 14 -18 l 16 36 l 14 -18 H 900"
+        d="M0 118 H 190 l 14 -18 l 16 40 l 20 -70 l 18 64 l 12 -16 H 420 l 10 -10 l 12 20 l 10 -10 H 900"
         fill="none"
         stroke={`url(#${g('trace')})`}
         strokeWidth="2.5"

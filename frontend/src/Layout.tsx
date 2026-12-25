@@ -25,11 +25,6 @@ interface RailLink {
   end?: boolean
 }
 
-/** The rail's colour set (decision ymarwaha/035): `'light'` is an experiment, a soft
- * teal tint with ink words; `'dark'` is the sign-in gradient. index.css keeps both sets
- * under `[data-rail-theme]`, so switching back is this one line. */
-const RAIL_THEME: 'light' | 'dark' = 'light'
-
 /** Where each role can go from the rail, as keys into the messages. A new top-level
  * screen adds one entry here (and its route in routes.tsx). */
 // Every role's own account page, last in each rail.
@@ -50,15 +45,14 @@ const RAIL_LINKS: Record<Role, readonly RailLink[]> = {
   ],
 }
 
-// The frame around every screen (proposal section 3, look in decisions ymarwaha/031 and
-// ymarwaha/035): a skip link (WCAG 2.4.1), the gradient rail down the left when signed
-// in (the brand and the Sidebar toggle at its top, then the links), then the
-// content column: a light top bar (the only banner) holding one account button, whose
-// panel has the language, the appearance and Log out (AccountMenu.tsx), and the
-// one <main>. Signed out there is no rail, and the bar holds the brand on the sign-in
-// backdrop. The skip link stays the first link and moves focus to <main>, which is why
-// <main> takes tabIndex -1.
-// The rail and top bar use no <ul>/<li>: screens' tests count every list item on the page.
+// The frame around every screen (decision ymarwaha/040): a skip link (WCAG 2.4.1), the
+// navy sidebar down the left when signed in (the brand and the Sidebar toggle at its
+// top, then the links), then the content column: a slim top bar (the only banner)
+// holding the account button, whose panel has the language, the appearance and Log out
+// (AccountMenu.tsx), and the one <main>. Signed out there is no sidebar, and the bar
+// holds the brand over the sign-in screen. The skip link stays the first link and moves
+// focus to <main>, which is why <main> takes tabIndex -1.
+// The sidebar and top bar use no <ul>/<li>: screens' tests count every list item on the page.
 export default function Layout() {
   const { session, logOut } = useAuth()
   const { rail, setRail, railWidth, text } = usePreferences()
@@ -103,7 +97,7 @@ export default function Layout() {
         // widens. Expanded, staff
         // also see their assigned patients, with a search, under Patients (decision
         // ymarwaha/033).
-        <div className="app-rail" data-rail-theme={RAIL_THEME}>
+        <div className="app-rail">
           <div className="app-rail__top">
             <Brand className="app-rail__brand" />
             {/* Icon only in both widths: the hidden words are its one name, the tip shows
