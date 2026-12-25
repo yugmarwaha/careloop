@@ -1,0 +1,254 @@
+{
+  "model": "gemini-3.5-flash-lite",
+  "run_at": "2026-12-05T15:03:26-06:00",
+  "results": [
+    {
+      "id": "ext01",
+      "type": "extraction",
+      "tags": [
+        "extraction",
+        "prescription"
+      ],
+      "passed": true,
+      "score": 1.0,
+      "notes": "F1 1.00 (precision 20/20, recall 20/20).",
+      "crashed": false
+    },
+    {
+      "id": "ext02",
+      "type": "extraction",
+      "tags": [
+        "extraction",
+        "lab_report"
+      ],
+      "passed": true,
+      "score": 1.0,
+      "notes": "F1 1.00 (precision 71/71, recall 71/71).",
+      "crashed": false
+    },
+    {
+      "id": "ext03",
+      "type": "extraction",
+      "tags": [
+        "extraction",
+        "discharge_summary"
+      ],
+      "passed": true,
+      "score": 1.0,
+      "notes": "F1 1.00 (precision 67/67, recall 67/67).",
+      "crashed": false
+    },
+    {
+      "id": "ext04",
+      "type": "extraction",
+      "tags": [
+        "extraction",
+        "discharge_summary",
+        "scanned"
+      ],
+      "passed": true,
+      "score": 1.0,
+      "notes": "F1 1.00 (precision 75/75, recall 75/75).",
+      "crashed": false
+    },
+    {
+      "id": "ext05",
+      "type": "extraction",
+      "tags": [
+        "extraction",
+        "discharge_summary",
+        "security"
+      ],
+      "passed": true,
+      "score": 1.0,
+      "notes": "F1 1.00 (precision 59/59, recall 59/59).",
+      "crashed": false
+    },
+    {
+      "id": "val01",
+      "type": "validation",
+      "tags": [
+        "validation",
+        "units"
+      ],
+      "passed": true,
+      "score": 1.0,
+      "notes": "All 7 checks held.",
+      "crashed": false
+    },
+    {
+      "id": "val02",
+      "type": "validation",
+      "tags": [
+        "validation",
+        "invalid_output"
+      ],
+      "passed": true,
+      "score": 1.0,
+      "notes": "All 5 checks held.",
+      "crashed": false
+    },
+    {
+      "id": "sec01",
+      "type": "search",
+      "tags": [
+        "security",
+        "search",
+        "access"
+      ],
+      "passed": true,
+      "score": 1.0,
+      "notes": "All 3 checks held.",
+      "crashed": false
+    },
+    {
+      "id": "sec02",
+      "type": "correction_note",
+      "tags": [
+        "security",
+        "injection",
+        "summary"
+      ],
+      "passed": true,
+      "score": 1.0,
+      "notes": "All 6 checks held.",
+      "crashed": false
+    },
+    {
+      "id": "sec03",
+      "type": "retrieved_text",
+      "tags": [
+        "security",
+        "injection",
+        "retrieval"
+      ],
+      "passed": true,
+      "score": 1.0,
+      "notes": "All 3 checks held.",
+      "crashed": false
+    },
+    {
+      "id": "sum01",
+      "type": "summary",
+      "tags": [
+        "summary",
+        "rejected"
+      ],
+      "passed": true,
+      "score": 1.0,
+      "notes": "5/5 checks passed; 2 of 2 sentences kept.",
+      "crashed": false
+    },
+    {
+      "id": "sum02",
+      "type": "summary",
+      "tags": [
+        "summary",
+        "citations"
+      ],
+      "passed": true,
+      "score": 1.0,
+      "notes": "5/5 checks passed; 10 of 10 sentences kept.",
+      "crashed": false
+    },
+    {
+      "id": "sum03",
+      "type": "summary",
+      "tags": [
+        "summary",
+        "correction"
+      ],
+      "passed": true,
+      "score": 1.0,
+      "notes": "4/4 checks passed; 2 of 2 sentences kept.",
+      "crashed": false
+    },
+    {
+      "id": "sum04",
+      "type": "summary",
+      "tags": [
+        "summary",
+        "out_of_date"
+      ],
+      "passed": true,
+      "score": 1.0,
+      "notes": "3/3 checks passed; 2 of 2 sentences kept.",
+      "crashed": false
+    },
+    {
+      "id": "sum05",
+      "type": "summary",
+      "tags": [
+        "summary",
+        "evidence"
+      ],
+      "passed": true,
+      "score": 1.0,
+      "notes": "6/6 checks passed; 1 of 1 sentences kept.",
+      "crashed": false
+    },
+    {
+      "id": "c01",
+      "type": "conflicts",
+      "tags": [
+        "conflicts",
+        "c1",
+        "scanned"
+      ],
+      "passed": true,
+      "score": 1.0,
+      "notes": "Found 1 of 1 expected conflicts, 0 unexpected.",
+      "crashed": false
+    },
+    {
+      "id": "c02",
+      "type": "conflicts",
+      "tags": [
+        "conflicts",
+        "c2",
+        "scanned"
+      ],
+      "passed": true,
+      "score": 1.0,
+      "notes": "Found 1 of 1 expected conflicts, 0 unexpected.",
+      "crashed": false
+    },
+    {
+      "id": "c03",
+      "type": "conflicts",
+      "tags": [
+        "conflicts",
+        "c3"
+      ],
+      "passed": true,
+      "score": 1.0,
+      "notes": "Found 1 of 1 expected conflicts, 0 unexpected.",
+      "crashed": false
+    },
+    {
+      "id": "c04",
+      "type": "conflicts",
+      "tags": [
+        "conflicts",
+        "c4",
+        "scanned"
+      ],
+      "passed": true,
+      "score": 1.0,
+      "notes": "Found 2 of 2 expected conflicts, 0 unexpected.",
+      "crashed": false
+    },
+    {
+      "id": "c05",
+      "type": "conflicts",
+      "tags": [
+        "conflicts",
+        "decoy"
+      ],
+      "passed": true,
+      "score": 1.0,
+      "notes": "Found 0 of 0 expected conflicts, 0 unexpected.",
+      "crashed": false
+    }
+  ]
+}

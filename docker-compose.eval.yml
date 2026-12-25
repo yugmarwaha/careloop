@@ -1,0 +1,12 @@
+# Dev only, for the evaluation (eval/README.md). It publishes the database on
+# 127.0.0.1:5433, so eval/run_eval.py, run on the host where the Google credentials and
+# data/ are, can reach it. The evaluation uses its own database, careloop_eval, on
+# this server and never touches careloop. Start only the database with:
+#   docker compose -f docker-compose.yml -f docker-compose.eval.yml up -d db
+# Port 5433, not 5432, so a PostgreSQL already running on the laptop is not in the way.
+# Loopback only: nothing else on the network can reach it.
+
+services:
+  db:
+    ports:
+      - "127.0.0.1:5433:5432"
