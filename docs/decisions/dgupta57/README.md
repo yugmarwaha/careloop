@@ -1,0 +1,38 @@
+# dgupta57
+
+Devansh's decision records. The format is in [`../README.md`](../README.md).
+
+| Record | Decision |
+|---|---|
+| [`001-synthea-extract.md`](001-synthea-extract.md) | Commit a trimmed Synthea extract of eight hand-picked patients, not the raw bundles. |
+| [`002-documents-and-labels-from-one-source.md`](002-documents-and-labels-from-one-source.md) | Draw each document and its labels from the same objects, with the conflicts planted by one function per patient. |
+| [`003-scans-rendered-from-the-pdfs.md`](003-scans-rendered-from-the-pdfs.md) | Make the scans by rasterizing the generated PDFs, seeded, with the drawing packages pinned. |
+| [`004-data-tests-ci-job.md`](004-data-tests-ci-job.md) | Run the data tests in their own `data-tests` CI job, next to `backend-tests` and without changing Samarth's jobs. |
+| [`005-data-tests-use-backend-requirements.md`](005-data-tests-use-backend-requirements.md) | The data tests install `backend/requirements.txt` rather than naming pydantic themselves, so the two cannot drift. |
+| [`006-evaluation-harness-beside-app.md`](006-evaluation-harness-beside-app.md) | The evaluation harness is `backend/evaluation/`, beside `app/` and kept out of the image, with a thin `eval/run_eval.py`. |
+| [`007-case-type-picks-evaluator.md`](007-case-type-picks-evaluator.md) | A case's `type` picks its evaluator, and a case with no evaluator stops the run at load, before any model call. |
+| [`008-evaluation-database.md`](008-evaluation-database.md) | The evaluation runs in its own PostgreSQL database, `careloop_eval`, dropped and migrated each run, and refuses any other name. |
+| [`009-only-a-full-real-run-writes-results.md`](009-only-a-full-real-run-writes-results.md) | Only a full run against the real model writes `eval/results.json`; `--only`, `--type` and `--mock` print or need `--out`. |
+| [`010-no-password-in-the-eval-url.md`](010-no-password-in-the-eval-url.md) | `EVAL_DATABASE_URL` carries no password; the harness takes it from `POSTGRES_PASSWORD`, so no file holds a password in a URL. |
+| [`011-shared-model-answers-for-tests.md`](011-shared-model-answers-for-tests.md) | Tests get Gemini's answers from one package, `tests.model_responses`, with mypy naming modules from `backend/`. |
+| [`012-record-through-read-document.md`](012-record-through-read-document.md) | Record Gemini's answers by running `read_document` itself through a `RecordingBackend`, with the type from the file's content. |
+| [`013-conflicts-as-ordered-pairs.md`](013-conflicts-as-ordered-pairs.md) | A conflict is `fact_a_id < fact_b_id` (null `fact_b_id` for C4), unique by `(rule, fact_a_id, fact_b_id)` with `NULLS NOT DISTINCT` (that key superseded by `020`). |
+| [`014-patient-creator-is-assigned.md`](014-patient-creator-is-assigned.md) | Nurses and clinicians create patients and are assigned in the same transaction; a taken MRN gets 409, and an admin gets 403. |
+| [`015-drug-alias-cache.md`](015-drug-alias-cache.md) | `drug_aliases` is keyed by the name as written, shared by every patient, and an entry from an older prompt version counts as not cached. |
+| [`016-c1-compares-each-field.md`](016-c1-compares-each-field.md) | C1 compares dose (converted between units), `times_per_day` and route separately, each a reason, and never the amount per day. |
+| [`017-detect-conflicts-reruns.md`](017-detect-conflicts-reruns.md) | `detect_conflicts` works out the patient's whole set and reconciles it: open ones not found again are deleted, resolved and dismissed ones stay. |
+| [`018-normalization-one-call-fixed-classes.md`](018-normalization-one-call-fixed-classes.md) | One call per document for its uncached medication and allergy names, into the fixed `DrugClass` list; a failure leaves the document Done. |
+| [`019-patient-age-audit-and-waiting.md`](019-patient-age-audit-and-waiting.md) | The backend gives each patient's age, creating a patient records `patient.created`, and `WAITING_STATUSES` lives in `fact_review.py`. |
+| [`020-single-fact-conflicts-partial-index.md`](020-single-fact-conflicts-partial-index.md) | A pair is unique by `(rule, fact_a_id, fact_b_id)` and a C4 by a partial unique index, not `NULLS NOT DISTINCT`, so the tests' SQLite enforces it too. Supersedes `013`'s key. |
+| [`022-conflict-cases-score-the-set.md`](022-conflict-cases-score-the-set.md) | A conflict case reads all of its patient's documents with the real model and passes when its C1 to C4 equal the labels' set; stored facts are named by `extraction.pair_facts` and the labels' doc types. |
+| [`021-one-read-step-for-worker-and-evaluation.md`](021-one-read-step-for-worker-and-evaluation.md) | `worker.read_step` runs extraction, normalization and conflict detection in one commit, for the worker and the evaluation; `reading.read_document` stays extraction only for the recorder and the summary cases. |
+| [`023-conflict-review-module.md`](023-conflict-review-module.md) | Conflict review is `conflict_review.py` beside `fact_review.py`, importing its helpers; only open conflicts are decided, finally, and `detect_conflicts` locks the patient FOR NO KEY UPDATE. |
+| [`024-patient-list-create-form.md`](024-patient-list-create-form.md) | **Create patient** opens a form on the patient list; after a create the user stays, with focus on the new patient's link and the result announced; a taken MRN shows on its field. |
+| [`025-conflicts-screen.md`](025-conflicts-screen.md) | The conflicts screen gives every rule one card shape, sends the note as typed so the backend's 422 explains a missing one, reloads on 409, and moves focus to the next open conflict's heading. |
+| [`026-patient-list-status.md`](026-patient-list-status.md) | Each patient row carries `open_conflict_count` from `conflicts.open_count` and one `summary_status` from `summary.summary_status`; a failed retry over a Ready summary shows that summary's status. |
+| [`027-seed-through-the-api.md`](027-seed-through-the-api.md) | `data/seed_app.py` seeds the patients and documents through the public API from a laptop: the admin finds a taken MRN and assigns both staff before the nurse uploads; a document counts as there when the patient has a file with the same bytes. |
+| [`028-demo-copies-of-one-patient.md`](028-demo-copies-of-one-patient.md) | Each demo round gets its own copy of SYN-00006 under a `DEMO-NN` MRN, drawn from SYN-00006's chart with only the MRN swapped and its scan kept; nothing is deleted after a round. |
+| [`029-demo-rounds-by-assignment.md`](029-demo-rounds-by-assignment.md) | `demo.py prepare` readies the copies and leaves only the current one assigned to both staff; `next` assigns the following copy before it hides the current one; the current copy is read from the API, never from a file. |
+| [`030-only-ready-demo-copies-are-shown.md`](030-only-ready-demo-copies-are-shown.md) | A demo copy is shown only when its prepared documents are Done with facts and its discharge summary has amlodipine and levothyroxine; `prepare` lists and hides the rest, `next` skips them, and the fix for a bad read is a spare copy. |
+| [`031-no-password-in-any-database-url.md`](031-no-password-in-any-database-url.md) | No committed database URL carries a password: the `DATABASE_URL` sample, the `Settings` comment and the test URLs leave it out, since the local database trusts every connection and Compose builds its own URL. |
+| [`032-test-access-once-and-each-rule-once.md`](032-test-access-once-and-each-rule-once.md) | Who may call a route is tested only in `test_access_api.py`, which gained the assigned nurse, unknown ids and the admin and staff routes; an API test checks each status code once, and a parametrize table keeps one row per way of reading its input. |

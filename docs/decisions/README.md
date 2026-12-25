@@ -1,0 +1,36 @@
+# decisions
+
+One file per design decision: what we chose, what we rejected, and why. Before you change an area, read the records for it, so you don't bring back an option the team already rejected. If a reason no longer holds, write a new record that supersedes the old one instead of editing it.
+
+Each teammate has a folder named by NetID, the part of `git config user.email` before `@`. Records inside are numbered in order, `NNN-short-name.md`, so two people never take the same number.
+
+- [`ymarwaha/`](ymarwaha/README.md): Yug
+- [`sbhargava24/`](sbhargava24/README.md): Samarth
+- [`dgupta57/`](dgupta57/README.md): Devansh
+- [`raggarwal24/`](raggarwal24/README.md): Rishabh
+
+## Write a record
+
+Add it to your own folder with your next number, and add one line for it to that folder's `README.md`, in the same commit as the change it explains. If your folder's `README.md` has a **Backfill** list, write those records first, then remove them from the list.
+
+```markdown
+# 004: Store Gemini's values and the correction side by side
+
+- **Date:** 2026-11-24
+- **Status:** Accepted   (or: Superseded by `ymarwaha/009`)
+- **Checkpoint:** YT4CP3
+
+## Context
+What problem forced a choice, in two or three sentences.
+
+## Decision
+What we chose, and how it works.
+
+## Rejected
+- **The other option.** Why it lost.
+
+## Consequences
+What this makes easy, what it makes harder, and what to watch.
+```
+
+Team-wide stack choices from before these records (PostgreSQL with pgvector, Redis with RQ, Gemini on Vertex AI) are in `docs/proposal.md`, under **Stack and why**.
