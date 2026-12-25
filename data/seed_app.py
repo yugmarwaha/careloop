@@ -62,7 +62,7 @@ SHORT_PASSWORD = (
 )
 STILL_READING = {"queued", "reading"}
 
-# Gemini on the VM reads the 24 documents one after another, about half a minute each.
+# The model on the VM reads the 24 documents one after another, about half a minute each.
 WAIT_SECONDS = 30 * 60
 POLL_SECONDS = 5
 

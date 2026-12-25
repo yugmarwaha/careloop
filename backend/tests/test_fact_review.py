@@ -163,7 +163,7 @@ def test_going_back_to_values_that_failed_a_check_needs_an_acknowledgement_too(
     assert approve(db, clinician, fact, acknowledge_unverified=True).status is FactStatus.approved
 
 
-def test_correct_keeps_geminis_values_beside_the_clinicians(
+def test_correct_keeps_models_values_beside_the_clinicians(
     db: Session, fact: FactRow, clinician: User
 ) -> None:
     values = METFORMIN_VALUES.model_copy(update={"dose": 850})
@@ -204,7 +204,7 @@ def test_a_correction_leaves_no_derived_value_from_the_old_values(
     )
 
 
-def test_approving_a_corrected_fact_goes_back_to_geminis_values(
+def test_approving_a_corrected_fact_goes_back_to_models_values(
     db: Session, fact: FactRow, clinician: User
 ) -> None:
     correct(db, clinician, fact,
@@ -397,7 +397,7 @@ def test_a_corrected_name_takes_its_generic_name_from_the_cache(
     db: Session, fact: FactRow, clinician: User, normalization_jobs: list[int]
 ) -> None:
     db.add(DrugAlias(name="glucophage", generic_name="metformin", drug_class=DrugClass.other,
-                     model_name="gemini", prompt_version=NORMALIZE_VERSION))
+                     model_name="test-model", prompt_version=NORMALIZE_VERSION))
     db.commit()
 
     corrected = correct(db, clinician, fact,

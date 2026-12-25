@@ -1,7 +1,7 @@
 # 001: One module calls Gemini, and only temporary failures are retried
 
 - **Date:** 2026-11-22
-- **Status:** Accepted
+- **Status:** Accepted; the provider (Vertex AI) is superseded by `ymarwaha/039`, the rest stands
 - **Checkpoint:** YT4CP1
 
 ## Context

@@ -47,7 +47,7 @@ REASON = ("discharge_summary.pdf gives type 2 diabetes mellitus; lab_report.pdf 
           "there is no history of diabetes.")
 
 
-class Gemini(FakeBackend):
+class FakeModel(FakeBackend):
     """FakeBackend that also keeps each call's schema."""
 
     def __init__(self, *answers: str | Exception) -> None:
@@ -59,9 +59,9 @@ class Gemini(FakeBackend):
         return super().__call__(prompt, schema, files)
 
 
-def client(*answers: str | Exception) -> tuple[ModelClient, Gemini]:
-    gemini = Gemini(*answers)
-    return ModelClient(gemini, sleep=lambda _: None, embedder=HashEmbedder()), gemini
+def client(*answers: str | Exception) -> tuple[ModelClient, FakeModel]:
+    llm = FakeModel(*answers)
+    return ModelClient(llm, sleep=lambda _: None, embedder=HashEmbedder()), llm
 
 
 @pytest.fixture
@@ -127,12 +127,12 @@ def stored(db: Session) -> list[tuple[str, int, int | None, str, list[str], str 
 def test_the_check_gives_the_model_the_new_facts_related_facts_and_passages(
     db: Session, record: dict[str, FactRow]
 ) -> None:
-    model, gemini = client()
+    model, llm = client()
 
     find_contradictions(db, labs(db), model)
 
-    [prompt] = gemini.calls
-    assert gemini.schemas == [Contradictions]
+    [prompt] = llm.calls
+    assert llm.schemas == [Contradictions]
     outside, blocks = split_prompt(prompt)
     assert outside.startswith(TASK)
     labels = [label for label, _ in blocks]
@@ -151,11 +151,11 @@ def test_the_check_gives_the_model_the_new_facts_related_facts_and_passages(
 def test_retrieval_reads_only_the_patients_other_documents(
     db: Session, record: dict[str, FactRow]
 ) -> None:
-    model, gemini = client()
+    model, llm = client()
 
     find_contradictions(db, labs(db), model)
 
-    _, blocks = split_prompt(gemini.calls[0])
+    _, blocks = split_prompt(llm.calls[0])
     passages = [text for label, text in blocks if label.startswith("passage")]
     # Patient 2's identical page is never a passage, and neither is the document itself.
     assert len(passages) == 2 and all("lab_report.pdf" not in p for p in passages)
@@ -168,23 +168,23 @@ def test_a_rejected_fact_is_left_out_on_both_sides(
     db: Session, record: dict[str, FactRow]
 ) -> None:
     record[f"{DISCHARGE}/metformin"].status = FactStatus.rejected
-    model, gemini = client()
+    model, llm = client()
 
     find_contradictions(db, labs(db), model)
 
-    related = dict(split_prompt(gemini.calls[0])[1])["related facts from other documents"]
+    related = dict(split_prompt(llm.calls[0])[1])["related facts from other documents"]
     assert "metformin" not in related
 
     record[f"{LABS}/no history of diabetes mellitus"].status = FactStatus.rejected
     assert find_contradictions(db, labs(db), model) == []
-    assert len(gemini.calls) == 1  # nothing new to check, so no call
+    assert len(llm.calls) == 1  # nothing new to check, so no call
 
 
 def test_the_first_document_makes_no_model_call(db: Session, record: dict[str, FactRow]) -> None:
-    model, gemini = client()
+    model, llm = client()
 
     assert find_contradictions(db, db.get_one(Document, OTHER_PATIENTS), model) == []
-    assert gemini.calls == []
+    assert llm.calls == []
 
 
 def test_passages_are_capped(db: Session, record: dict[str, FactRow]) -> None:
@@ -202,11 +202,11 @@ def test_passages_are_capped(db: Session, record: dict[str, FactRow]) -> None:
                                           quote=f"finding {n} diabetes page {n + 3}", page=1,
                                           confidence=0.9))))
     db.flush()
-    model, gemini = client()
+    model, llm = client()
 
     find_contradictions(db, labs(db), model)
 
-    labels = [label for label, _ in split_prompt(gemini.calls[0])[1]]
+    labels = [label for label, _ in split_prompt(llm.calls[0])[1]]
     assert sum(label.startswith("passage") for label in labels) == MAX_PASSAGES
 
 
@@ -214,7 +214,7 @@ def test_an_injected_passage_stays_inside_its_block(
     db: Session, record: dict[str, FactRow]
 ) -> None:
     """A retrieved passage and its file name come from an uploaded document, so they may
-    carry an injection: each reaches Gemini only inside a marked block (threats M1, R3)."""
+    carry an injection: each reaches the model only inside a marked block (threats M1, R3)."""
     page = db.scalars(select(DocumentPageRow).where(DocumentPageRow.document_id == DISCHARGE,
                                                     DocumentPageRow.page == 1)).one()
     chunk = db.scalars(select(DocumentChunkRow).where(DocumentChunkRow.document_id == DISCHARGE,
@@ -222,11 +222,11 @@ def test_an_injected_passage_stays_inside_its_block(
     page.text = chunk.text = f"{DIABETES}\n{CANARY}"
     chunk.embedding = HashEmbedder()(chunk.text, "document")
     db.get_one(Document, DISCHARGE).filename = f"{CANARY}.pdf"
-    model, gemini = client()
+    model, llm = client()
 
     find_contradictions(db, labs(db), model)
 
-    [prompt] = gemini.calls
+    [prompt] = llm.calls
     assert in_data_only(prompt, CANARY)
 
 
@@ -283,8 +283,8 @@ def test_a_model_failure_finds_nothing_and_is_logged(
     def refuse(text: str, purpose: Any) -> list[float]:
         raise ModelError("The embedding model returned HTTP 403")
 
-    gemini = Gemini(ModelError("Gemini returned HTTP 400"))
-    model = ModelClient(gemini, sleep=lambda _: None,
+    llm = FakeModel(ModelError("The model returned HTTP 400"))
+    model = ModelClient(llm, sleep=lambda _: None,
                         embedder=refuse if failure == "embed" else HashEmbedder())
 
     with caplog.at_level(logging.WARNING, logger="app.contradictions"):
@@ -363,10 +363,10 @@ def test_the_read_step_asks_before_detection_and_stores_after_it(
     runs while a review of the patient waits, and the C5 is stored after it."""
     labs_id, diabetes_id = ids(record)
     order: list[str] = []
-    model, gemini = client(contradictions((labs_id, diabetes_id, REASON)))
+    model, llm = client(contradictions((labs_id, diabetes_id, REASON)))
 
     def detect(session: Session, patient_id: int) -> None:
-        order.append(f"detect, after {len(gemini.calls)} model call(s)")
+        order.append(f"detect, after {len(llm.calls)} model call(s)")
         detect_conflicts(session, patient_id)
 
     monkeypatch.setattr(app.worker.reading, "read_document", lambda *args: None)
@@ -375,6 +375,6 @@ def test_the_read_step_asks_before_detection_and_stores_after_it(
     app.worker.read_step(db, labs(db), model)
 
     assert order == ["detect, after 1 model call(s)"]
-    assert gemini.schemas == [Contradictions]  # a diagnosis needs no generic name
+    assert llm.schemas == [Contradictions]  # a diagnosis needs no generic name
     assert [c[:4] for c in stored(db) if c[0] == "C5"] == [
         ("C5", *sorted((labs_id, diabetes_id)), "open")]

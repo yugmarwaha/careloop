@@ -17,12 +17,12 @@ The interface contract:
   context's client, and
   returns the facts it stored. A document the reading refuses raises
   `reading.DocumentUnreadable`, which fails the case. `read(document, answer=...)`
-  takes `answer` as Gemini's reply to the reading instead of asking Gemini to read;
+  takes `answer` as the model's reply to the reading instead of asking the model to read;
   the generic names, the contradiction check and the embedding still use this
   context's client.
 - `add_approved(patient, path)` adds a document whose facts are its hand labels,
   read with `labelled_answer(path)` and approved by the run's clinician, for a case
-  that tests a later step and must not depend on how Gemini reads (decision
+  that tests a later step and must not depend on how the model reads (decision
   sbhargava24/011).
 - Each helper commits what it adds, as the app does, so pipeline steps that open
   their own transactions see it.
@@ -82,7 +82,7 @@ def labelled_document(path: str) -> dict[str, Any]:
 
 
 def labelled_answer(path: str) -> str:
-    """What a perfect Gemini answers for the labelled document at `path` (from the
+    """What a perfect model answers for the labelled document at `path` (from the
     repository root): its type, date and facts as hand labelled. A scan has no text
     layer, so its transcription is each fact's quote on its own line of its page,
     which is enough for the evidence check to find every quote."""
@@ -157,16 +157,16 @@ class EvalContext:
                            doc_type, document_date)
 
     def client_answering(self, answer: str) -> ModelClient:
-        """This context's client, except that Gemini's reply to the reading is `answer`
-        and Gemini is not asked to read. Every other call, such as the generic names,
+        """This context's client, except that the model's reply to the reading is `answer`
+        and the model is not asked to read. Every other call, such as the generic names,
         and the embedding still go to this context's client (decision sbhargava24/011)."""
         return self.client.wrapped(lambda backend: _ScriptedReading(answer, backend))
 
     def read(self, document: Document, answer: str | None = None) -> list[Fact]:
         """Reads `document` with `worker.read_step`, the worker's own step (facts,
         normalization and conflicts), and marks it Done. Returns its stored facts in
-        the order they were added. With `answer`, that text is Gemini's reply to the
-        reading and Gemini is not asked to read; every other call, such as the generic
+        the order they were added. With `answer`, that text is the model's reply to the
+        reading and the model is not asked to read; every other call, such as the generic
         names, still goes to this context's client."""
         client = self.client if answer is None else self.client_answering(answer)
         read_step(self.session, document, client)

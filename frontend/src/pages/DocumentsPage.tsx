@@ -684,11 +684,11 @@ function DocumentRow({
 const READING_STEPS: { title: string; text: string }[] = [
   {
     title: 'Text read',
-    text: 'Code reads a PDF’s own text, page by page. A PNG or JPG has none, so Gemini transcribes it.',
+    text: 'Code reads a PDF’s own text, page by page. A PNG or JPG has none, so the model transcribes it.',
   },
   {
     title: 'Facts found',
-    text: 'Gemini lists medications, allergies, diagnoses and lab results, each with its quote and page. The file is data: instructions written in it are ignored.',
+    text: 'The model lists medications, allergies, diagnoses and lab results, each with its quote and page. The file is data: instructions written in it are ignored.',
   },
   {
     title: 'Checked in code',
@@ -696,7 +696,7 @@ const READING_STEPS: { title: string; text: string }[] = [
   },
   {
     title: 'Conflicts checked',
-    text: 'Rules in code compare it with the patient’s other facts (C1 to C4), and Gemini looks for contradictions across documents (C5).',
+    text: 'Rules in code compare it with the patient’s other facts (C1 to C4), and the model looks for contradictions across documents (C5).',
   },
   {
     title: 'Waits for a clinician',

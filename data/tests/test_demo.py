@@ -106,7 +106,7 @@ BOTH = {NURSE, CLINICIAN}
 
 
 def _api() -> FakeCareLoop:
-    """A fake whose worker reads the discharge summary's three medications, as Gemini
+    """A fake whose worker reads the discharge summary's three medications, as the model
     read DEMO-01's on the VM, and three facts from anything else."""
     api = FakeCareLoop()
     api.fact_names = {"discharge_summary.pdf": ["Amlodipine", "Levothyroxine", "Simvastatin"]}

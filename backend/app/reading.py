@@ -1,4 +1,4 @@
-"""Reading one document: Gemini extracts its facts, and code checks them before they are stored.
+"""Reading one document: the model extracts its facts, and code checks them before they are stored.
 
 `read_document` is the worker's read step (`app.worker.run_reading`). It adds rows to
 the session and never commits, so a failure anywhere leaves nothing behind:
@@ -6,10 +6,10 @@ the session and never commits, so a failure anywhere leaves nothing behind:
 1. **A run.** One `extraction_runs` row with the model and `PROMPT_VERSION`, so the
    evaluation can compare readings.
 2. **The page text.** For a PDF, code reads each page's text layer with pypdf
-   (`TextSource.pdf_text`): the evidence check then compares Gemini's quotes with text
-   Gemini did not write. An image has no text layer, so Gemini transcribes it as part
+   (`TextSource.pdf_text`): the evidence check then compares the model's quotes with text
+   the model did not write. An image has no text layer, so the model transcribes it as part
    of its answer (`ScannedExtraction`, `TextSource.transcription`).
-3. **The facts.** Gemini gets the file as an attachment under `validation.build_prompt`'s
+3. **The facts.** The model gets the file as an attachment under `validation.build_prompt`'s
    fixed rule, so text inside it is data, never instructions. Each fact then passes
    `validation.check_fact` and the evidence check (`validation.check_evidence`: is
    its quote on its page?). One with any problem is stored as Unverified with the
@@ -82,14 +82,14 @@ SCAN_TASK = (
 
 
 class DocumentFacts(Extraction):
-    """Gemini's answer for a PDF: its facts, and what kind of document it is."""
+    """The model's answer for a PDF: its facts, and what kind of document it is."""
 
     document_type: Literal["prescription", "lab_report", "discharge_summary"] | None = None
     document_date: date | None = None
 
 
 class ScannedDocumentFacts(ScannedExtraction, DocumentFacts):
-    """Gemini's answer for an image: the same, plus its transcription of each page."""
+    """The model's answer for an image: the same, plus its transcription of each page."""
 
 
 class DocumentUnreadable(Exception):
@@ -173,7 +173,7 @@ def _checked(
 
 
 def _one_text_per_page(pages: list[PageText]) -> list[PageText]:
-    """Gemini's transcription, one entry per page: a page it gave twice keeps its
+    """The model's transcription, one entry per page: a page it gave twice keeps its
     first text, so the `(document, page)` key holds."""
     seen: dict[int, PageText] = {}
     for page in pages:
@@ -182,7 +182,7 @@ def _one_text_per_page(pages: list[PageText]) -> list[PageText]:
 
 
 def _fill_document_details(document: Document, answer: BaseModel, today: date) -> None:
-    """Sets the type and date Gemini found, only where the nurse gave none. A date in
+    """Sets the type and date the model found, only where the nurse gave none. A date in
     the future is a misreading, so it is ignored."""
     found_type = getattr(answer, "document_type", None)
     if document.doc_type is DocumentType.unknown and found_type:

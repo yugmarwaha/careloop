@@ -236,7 +236,7 @@ def test_record_names_cover_every_fact_and_the_drug_cache(record: Session) -> No
     }
 
 
-def test_gemini_gets_the_facts_as_data_and_never_the_notes(record: Session) -> None:
+def test_model_gets_the_facts_as_data_and_never_the_notes(record: Session) -> None:
     summary = new_summary(record)
     model, backend = client(answer(("The patient takes metformin.", [1])))
 
@@ -246,7 +246,7 @@ def test_gemini_gets_the_facts_as_data_and_never_the_notes(record: Session) -> N
     assert '"fact_id": 1' in prompt and '"reaction": "hives"' in prompt
     # Whole numbers without a trailing zero, which the model would copy into a dose.
     assert '"dose": 500,' in prompt and "500.0" not in prompt
-    assert '"reaction": "rash"' not in prompt  # the correction, not Gemini's value
+    assert '"reaction": "rash"' not in prompt  # the correction, not the model's value
     assert "chronic kidney disease" not in prompt  # pending and rejected facts
     assert "SECRET NOTE" not in prompt
     assert prompt.index("BEGIN DATA") < prompt.index('"fact_id": 1')
@@ -254,7 +254,7 @@ def test_gemini_gets_the_facts_as_data_and_never_the_notes(record: Session) -> N
 
 def test_an_injected_fact_stays_inside_the_data_block(record: Session) -> None:
     """A corrected value is the clinician's own text, and an approved one is the
-    document's: either may carry an injection, and goes to Gemini only inside the
+    document's: either may carry an injection, and goes to the model only inside the
     data block (threats H2 and M1)."""
     clinician = record.get(User, CLINICIAN)
     assert clinician is not None

@@ -19,7 +19,7 @@ RESULTS_PATH = REPO_ROOT / "eval" / "results.json"
 
 
 class ResultsFile(BaseModel):
-    model: str  # the model the cases ran against, such as "gemini-3.5-flash-lite"
+    model: str  # The model the cases ran against, such as "gpt-6.1-terra"
     run_at: AwareDatetime  # with its UTC offset, as in the course's example
     results: list[Result]
 

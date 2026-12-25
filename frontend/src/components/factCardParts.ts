@@ -7,7 +7,7 @@ import { factText } from '../facts'
 import { formatDate, formatDateTime, shortName } from '../format'
 import type { Tone } from './StatusLabel'
 
-/** Below this, a fact says its AI confidence is low. Gemini's confidence is its own
+/** Below this, a fact says its AI confidence is low. The model's confidence is its own
  * guess, not a measured probability, so it decides nothing: it is shown only when low,
  * as one more reason to look, and never gates a decision (decision `ymarwaha/024`). */
 export const LOW_CONFIDENCE = 0.8

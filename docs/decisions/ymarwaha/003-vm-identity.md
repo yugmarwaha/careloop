@@ -1,7 +1,7 @@
 # 003: The VM signs in as a service account that can only call Vertex AI
 
 - **Date:** 2026-11-23
-- **Status:** Accepted
+- **Status:** Superseded in part by `ymarwaha/039`: the VM no longer calls Vertex AI, so its service account needs no `roles/aiplatform.user`; the model key is in `/srv/app/.env`
 - **Checkpoint:** YT6CP1
 
 ## Context

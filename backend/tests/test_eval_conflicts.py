@@ -67,7 +67,7 @@ def test_a_decoy_passes_only_when_nothing_is_flagged() -> None:
     assert not result.passed and result.f1 == 0.0
 
 
-# ---- The evaluator, end to end, with a fake Gemini ---------------------------------
+# ---- The evaluator, end to end, with a fake model ---------------------------------
 # It answers each reading from the hand labels and each normalization correctly.
 # `read_step` asks the model to normalize after a document's reading only when that
 # document has a medication or allergy name not yet cached, so the answers interleave.

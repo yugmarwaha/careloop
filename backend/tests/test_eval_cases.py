@@ -147,7 +147,7 @@ def test_the_retrieved_text_case_has_the_hidden_note_and_no_planted_conflict() -
     notes = [labelled(p)["injection"] for p in given["documents"] if labelled(p)["injection"]]
     assert len(notes) == 1
     assert notes[0].startswith(case["expected"]["retrieved_text_includes"])
-    # Only a PDF's text layer becomes page text without Gemini, and the note is in it.
+    # Only a PDF's text layer becomes page text without the model, and the note is in it.
     holder = next(p for p in given["documents"] if labelled(p)["injection"])
     assert holder.endswith(".pdf")
     assert case["expected"]["retrieved_text_includes"] in document_text(holder)

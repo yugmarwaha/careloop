@@ -1,13 +1,13 @@
-"""Records Gemini's real answer for each synthetic document, for tests to replay.
+"""Records the model's real answer for each synthetic document, for tests to replay.
 
-Run it from `backend/` after `gcloud auth application-default login`:
+Run it from `backend/`, with `OPENAI_API_KEY` in the repository's `.env`:
 
-    GOOGLE_CLOUD_PROJECT=qna-ymarwaha .venv/bin/python -m tests.model_responses.record
+    .venv/bin/python -m tests.model_responses.record
 
 `--only documents/SYN-00001/lab_report.pdf,...` records just those. Each document is
-read by `reading.read_document` itself, in a throwaway SQLite database, so Gemini
+read by `reading.read_document` itself, in a throwaway SQLite database, so the model
 gets exactly the task, schema and attachment the worker sends, and nothing here copies
-them. `RecordingBackend` keeps the raw text Gemini returned. A document whose reading
+them. `RecordingBackend` keeps the raw text the model returned. A document whose reading
 fails, after the model client's retries or because the answer did not validate, gets
 no recording: it is printed, the run goes on, and the exit status is 1. Rerun those
 with `--only`, and commit only a full set (`test_model_responses.py` checks).
@@ -33,7 +33,7 @@ from sqlalchemy.pool import StaticPool
 
 from app.config import get_settings
 from app.database import Base
-from app.model_client import Attachment, Backend, ModelClient, ModelError, VertexBackend
+from app.model_client import Attachment, Backend, ModelClient, ModelError, OpenAIBackend
 from app.reading import PROMPT_VERSION, DocumentUnreadable, read_document
 from app.tables import Document, Patient
 from app.uploads import detect_type
@@ -41,9 +41,8 @@ from app.users import Role, User
 
 from . import DATA, Recording, documents, file_sha256, save
 
-PROJECT = "qna-ymarwaha"  # the team's project, docs/deployment.md
-# Run from backend/ after `gcloud auth application-default login`.
-COMMAND = f"GOOGLE_CLOUD_PROJECT={PROJECT} .venv/bin/python -m tests.model_responses.record"
+# Run from backend/, with OPENAI_API_KEY in the repository's .env.
+COMMAND = ".venv/bin/python -m tests.model_responses.record"
 
 
 class RecordingBackend:
@@ -112,25 +111,25 @@ def record(
     backend: Backend,
     sleep: Callable[[float], None] = time.sleep,
 ) -> Recording:
-    """Reads the document at `path` with `backend` and returns Gemini's answer. Raises
+    """Reads the document at `path` with `backend` and returns the model's answer. Raises
     `ModelError` or `DocumentUnreadable` if the reading fails. Nothing it adds to
     `engine` outlives the call."""
     recorder = RecordingBackend(backend)
     with Session(engine) as session:
         read_synthetic(session, path, ModelClient(recorder, sleep=sleep))
         session.rollback()
-    assert recorder.text is not None  # read_document succeeded, so Gemini answered
+    assert recorder.text is not None  # read_document succeeded, so the model answered
     return Recording(document=path, document_sha256=file_sha256(path),
                      model=get_settings().model_name,
                      prompt_version=PROMPT_VERSION, recorded_on=date.today().isoformat(),
                      answer=json.loads(recorder.text))
 
 
-def _vertex() -> VertexBackend:
+def _openai() -> OpenAIBackend:
     settings = get_settings()
-    if not settings.google_cloud_project:
-        raise SystemExit("Set GOOGLE_CLOUD_PROJECT to the project that pays for Vertex AI.")
-    return VertexBackend.from_settings(settings)
+    if not settings.openai_api_key:
+        raise SystemExit("Set OPENAI_API_KEY in the repository's .env to record.")
+    return OpenAIBackend.from_settings(settings)
 
 
 def main(argv: Sequence[str] | None = None, backend: Backend | None = None) -> int:
@@ -149,7 +148,7 @@ def main(argv: Sequence[str] | None = None, backend: Backend | None = None) -> i
 
     os.environ.setdefault("DATABASE_URL", "sqlite://")  # Settings need one; never used
     get_settings.cache_clear()
-    backend = backend or _vertex()
+    backend = backend or _openai()
     engine = memory_engine()
     failed = []
     for path in paths:

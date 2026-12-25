@@ -12,7 +12,7 @@ import './SummaryPage.css'
  * to 60 seconds, so 2 seconds shows it soon after without loading the API. */
 export const POLL_MS = 2000
 
-/** The Summary tab (proposal section 5): a summary Gemini wrote from the verified
+/** The Summary tab (proposal section 5): a summary the model wrote from the verified
  * (approved) and corrected facts only, every sentence cited to the page its facts came
  * from, beside a numbered table of those pages. A clinician asks for a new one; the
  * worker writes it while this screen asks again every 2 seconds. A failed attempt shows
@@ -180,7 +180,7 @@ export default function SummaryPage() {
  * fact is one a clinician confirmed; the screen calls an approved fact "verified". */
 function writtenBy(summary: Summary): string {
   const count = new Set(summary.sentences.flatMap((s) => s.citations.map((c) => c.fact_id))).size
-  return `Written by Gemini, citing ${count} clinician-verified ${count === 1 ? 'fact' : 'facts'}`
+  return `Written by AI, citing ${count} clinician-verified ${count === 1 ? 'fact' : 'facts'}`
 }
 
 /** The summary as plain text for a clinic note: each sentence with its source numbers,

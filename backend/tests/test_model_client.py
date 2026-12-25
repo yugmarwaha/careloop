@@ -3,25 +3,25 @@ from collections.abc import Callable
 from types import SimpleNamespace
 from typing import Any, cast
 
-import httpx
+import httpx2
+import openai
 import pytest
-from google import genai
-from google.auth.exceptions import DefaultCredentialsError
-from google.genai import errors
 from pydantic import BaseModel
 
 from app.config import get_settings
 from app.model_client import (
     EMBEDDING_DIMENSIONS,
     MAX_RETRIES,
+    Attachment,
     EmbeddingPurpose,
     FakeBackend,
     HashEmbedder,
     ModelClient,
     ModelError,
     ModelUnavailableError,
+    OpenAIBackend,
     TransientModelError,
-    VertexBackend,
+    _strict_schema,
     get_model_client,
 )
 
@@ -42,35 +42,35 @@ def client(*answers: str | Exception) -> tuple[ModelClient, FakeBackend, list[fl
 
 
 class FakeSdk:
-    """Stands in for `google.genai.Client`, so no request leaves the test. Records the
-    location each SDK client is built for, and each call with the location it went to.
-    A test sets `answers[method]` to what `generate_content` or `embed_content` does."""
+    """Stands in for `openai.OpenAI`, so no request leaves the test. Records each call
+    with its arguments. A test sets `answers[name]` to what `responses.create` or
+    `embeddings.create` does."""
 
     def __init__(self) -> None:
-        self.built: list[str] = []
-        self.calls: list[tuple[str, str]] = []
+        self.calls: list[tuple[str, dict[str, Any]]] = []
         self.answers: dict[str, Callable[..., Any]] = {}
+        self.responses = SimpleNamespace(create=self._method("responses"))
+        self.embeddings = SimpleNamespace(create=self._method("embeddings"))
 
-    def __call__(self, **kwargs: Any) -> SimpleNamespace:
-        location: str = kwargs["location"]
-        self.built.append(location)
+    def _method(self, name: str) -> Callable[..., Any]:
+        def call(**kwargs: Any) -> Any:
+            self.calls.append((name, kwargs))
+            return self.answers[name](**kwargs)
 
-        def method(name: str) -> Callable[..., Any]:
-            def call(**call_kwargs: Any) -> Any:
-                self.calls.append((location, name))
-                return self.answers[name](**call_kwargs)
-
-            return call
-
-        return SimpleNamespace(models=SimpleNamespace(
-            generate_content=method("generate_content"), embed_content=method("embed_content")))
+        return call
 
 
 @pytest.fixture
 def sdk(monkeypatch: pytest.MonkeyPatch) -> FakeSdk:
     fake = FakeSdk()
-    monkeypatch.setattr(genai, "Client", fake)
+    monkeypatch.setattr(openai, "OpenAI", lambda **_: fake)
     return fake
+
+
+def answer(text: str = "", status: str = "completed", **extra: Any) -> SimpleNamespace:
+    """A Responses API answer: its status, its output items and their joined text."""
+    return SimpleNamespace(status=status, output=extra.pop("output", []),
+                           output_text=text, incomplete_details=extra.pop("details", None))
 
 
 def test_returns_answer_validated_against_schema() -> None:
@@ -142,109 +142,127 @@ def test_fake_answers_empty_object_once_script_runs_out() -> None:
     assert model.generate("Extract", Extraction) == Extraction()
 
 
+REQUEST = httpx2.Request("POST", "https://api.openai.com/v1/responses")
+
+
+def status_error(status: int) -> openai.APIStatusError:
+    return openai.APIStatusError(
+        "failed", response=httpx2.Response(status, request=REQUEST), body=None)
+
+
 @pytest.mark.parametrize(
     ("sdk_error", "expected"),
     [
-        (errors.ServerError(503, {"error": {"message": "overloaded"}}), TransientModelError),
-        (errors.ClientError(429, {"error": {"message": "quota"}}), TransientModelError),
-        (httpx.ReadTimeout("slow"), TransientModelError),
-        (errors.ClientError(400, {"error": {"message": "bad schema"}}), ModelError),
+        (status_error(503), TransientModelError),
+        (status_error(429), TransientModelError),
+        (openai.APITimeoutError(REQUEST), TransientModelError),
+        (openai.APIConnectionError(request=REQUEST), TransientModelError),
+        (status_error(400), ModelError),
     ],
 )
-def test_vertex_backend_sorts_sdk_errors_into_transient_and_permanent(
+def test_openai_backend_sorts_sdk_errors_into_transient_and_permanent(
     sdk_error: Exception, expected: type[ModelError], sdk: FakeSdk
 ) -> None:
     def raise_error(**_: object) -> None:
         raise sdk_error
 
-    backend = vertex()
-    sdk.answers["generate_content"] = raise_error
+    sdk.answers["responses"] = raise_error
 
     with pytest.raises(ModelError) as caught:
-        backend("Extract", Medication, ())
+        backend()("Extract", Medication, ())
     assert type(caught.value) is expected
 
 
-def test_vertex_backend_returns_json_text(sdk: FakeSdk) -> None:
-    sent: dict[str, Any] = {}
+def test_a_wrong_api_key_says_so_and_is_not_retried(sdk: FakeSdk) -> None:
+    def refused(**_: object) -> None:
+        raise status_error(401)
 
-    def generate_content(**kwargs: object) -> SimpleNamespace:
-        sent.update(kwargs)
-        return SimpleNamespace(text='{"name": "aspirin", "dose_mg": 81}')
+    sdk.answers["responses"] = refused
 
-    backend = vertex()
-    sdk.answers["generate_content"] = generate_content
-
-    assert backend("Extract", Medication, ()) == '{"name": "aspirin", "dose_mg": 81}'
-    assert sent["config"].response_mime_type == "application/json"
-    assert sent["config"].response_schema is Medication
-
-
-def test_vertex_backend_refuses_an_empty_answer(sdk: FakeSdk) -> None:
-    # Such as an answer a safety filter blocked: no text to validate.
-    backend = vertex()
-    sdk.answers["generate_content"] = lambda **_: SimpleNamespace(text=None)
-
-    with pytest.raises(ModelError, match="Gemini returned an empty answer."):
-        backend("Extract", Medication, ())
-
-
-def test_vertex_backend_without_google_credentials_says_so(sdk: FakeSdk) -> None:
-    # The SDK raises this on the first call when Application Default Credentials are
-    # missing, as on a laptop before `gcloud auth application-default login`.
-    def no_credentials(**_: object) -> None:
-        raise DefaultCredentialsError("File not found")
-
-    backend = vertex()
-    sdk.answers["generate_content"] = no_credentials
-
-    with pytest.raises(ModelError, match="no Google Cloud credentials") as caught:
-        backend("Extract", Medication, ())
+    with pytest.raises(ModelError, match="OPENAI_API_KEY") as caught:
+        backend()("Extract", Medication, ())
     assert type(caught.value) is ModelError  # permanent: retrying cannot help
 
 
-def vertex() -> VertexBackend:
-    return VertexBackend(
-        project="demo",
-        location="global",
-        model="gemini-3.5-flash-lite",
-        embedding_model="gemini-embedding-001",
-        embedding_location="us-central1",
-    )
+def test_openai_backend_asks_for_strict_json_and_returns_its_text(sdk: FakeSdk) -> None:
+    sdk.answers["responses"] = lambda **_: answer('{"name": "aspirin", "dose_mg": 81}')
+
+    assert backend()("Extract", Medication, ()) == '{"name": "aspirin", "dose_mg": 81}'
+
+    [(_, sent)] = sdk.calls
+    assert sent["model"] == "gpt-test"
+    assert sent["text"]["format"] == {
+        "type": "json_schema", "name": "Medication",
+        "schema": _strict_schema(Medication), "strict": True}
+    [message] = sent["input"]
+    assert message["content"] == [{"type": "input_text", "text": "Extract"}]
 
 
-def answers_json_and_vectors(sdk: FakeSdk) -> None:
-    sdk.answers["generate_content"] = lambda **_: SimpleNamespace(text='{"medications": []}')
-    sdk.answers["embed_content"] = lambda **_: SimpleNamespace(
-        embeddings=[SimpleNamespace(values=unit(1))])
+def test_a_pdf_goes_as_a_file_and_a_scan_as_an_image_before_the_prompt(sdk: FakeSdk) -> None:
+    sdk.answers["responses"] = lambda **_: answer("{}")
+
+    backend()("Extract", Extraction, [Attachment(b"%PDF", "application/pdf"),
+                                      Attachment(b"\x89PNG", "image/png")])
+
+    [(_, sent)] = sdk.calls
+    pdf, png, prompt = sent["input"][0]["content"]
+    assert pdf == {"type": "input_file", "filename": "document.pdf",
+                   "file_data": "data:application/pdf;base64,JVBERg=="}
+    assert png == {"type": "input_image", "image_url": "data:image/png;base64,iVBORw=="}
+    assert prompt == {"type": "input_text", "text": "Extract"}
 
 
-def test_gemini_and_the_embedding_model_each_go_to_their_own_location(sdk: FakeSdk) -> None:
-    # Gemini 3.5 Flash-Lite is served at `global` only, and gemini-embedding-001 is not
-    # served there (HTTP 404), so one location cannot serve both (sbhargava24/017).
-    answers_json_and_vectors(sdk)
-    backend = vertex()
+def test_the_strict_schema_requires_every_field_and_drops_defaults() -> None:
+    # OpenAI's strict mode needs every property listed as required and no extras.
+    schema = _strict_schema(Extraction)
 
-    backend("Extract", Extraction, ())
-    backend.embed("a chunk", "document")
-    backend.embed("a query", "query")
-    backend("Extract", Extraction, ())
-
-    assert sdk.calls == [("global", "generate_content"), ("us-central1", "embed_content"),
-                         ("us-central1", "embed_content"), ("global", "generate_content")]
-    assert sdk.built == ["global", "us-central1"]  # each SDK client built once, then reused
+    assert schema["required"] == ["medications"]
+    assert schema["additionalProperties"] is False
+    assert "default" not in str(schema)
 
 
-def test_one_location_for_both_models_builds_one_sdk_client(sdk: FakeSdk) -> None:
-    answers_json_and_vectors(sdk)
-    backend = VertexBackend(project="demo", location="us-central1", model="gemini-3.5-flash-lite",
-                            embedding_model="gemini-embedding-001",
-                            embedding_location="us-central1")
+@pytest.mark.parametrize(
+    ("reply", "problem"),
+    [
+        (answer(""), "empty answer"),
+        (answer('{"name": "asp', status="incomplete",
+                details=SimpleNamespace(reason="max_output_tokens")), "cut off"),
+        (answer("", output=[SimpleNamespace(content=[SimpleNamespace(
+            type="refusal", refusal="I can't help with that.")])]), "refused"),
+    ],
+)
+def test_openai_backend_refuses_an_answer_it_cannot_use(
+    reply: SimpleNamespace, problem: str, sdk: FakeSdk
+) -> None:
+    sdk.answers["responses"] = lambda **_: reply
 
-    backend("Extract", Extraction, ())
-    backend.embed("a chunk", "document")
+    with pytest.raises(ModelError, match=problem):
+        backend()("Extract", Medication, ())
 
-    assert sdk.built == ["us-central1"]
+
+def test_the_sdk_client_is_built_once_with_no_sdk_retries(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    built: list[dict[str, Any]] = []
+    fake = FakeSdk()
+    fake.answers["responses"] = lambda **_: answer("{}")
+
+    def build(**kwargs: Any) -> FakeSdk:
+        built.append(kwargs)
+        return fake
+
+    monkeypatch.setattr(openai, "OpenAI", build)
+    model = backend()
+    model("Extract", Extraction, ())
+    model("Extract", Extraction, ())
+
+    # ModelClient retries; the SDK's own retries would multiply them.
+    assert built == [{"api_key": "sk-test", "timeout": 60, "max_retries": 0}]
+
+
+def backend() -> OpenAIBackend:
+    return OpenAIBackend(api_key="sk-test", model="gpt-test",
+                         embedding_model="text-embedding-test")
 
 
 # --- embeddings ------------------------------------------------------------
@@ -320,7 +338,7 @@ def test_a_vector_that_cannot_be_searched_raises_model_error(
 
 
 def test_a_wrapped_client_generates_through_the_wrapping_backend() -> None:
-    # The evaluation scripts Gemini's answer for one case, or records its prompts,
+    # The evaluation scripts the model's answer for one case, or records its prompts,
     # without losing the shared client's embedder.
     model, original, _ = client('{"medications": []}')
     seen: list[str] = []
@@ -379,61 +397,43 @@ def test_the_fake_embedder_gives_a_text_with_no_words_a_direction_too() -> None:
     assert vector[0] == 1.0 and sum(abs(x) for x in vector) == 1.0
 
 
-def test_vertex_embeds_one_text_per_request_with_the_task_type_and_size(sdk: FakeSdk) -> None:
-    sent: list[dict[str, Any]] = []
-
-    def embed_content(**kwargs: Any) -> SimpleNamespace:
-        sent.append(kwargs)
-        return SimpleNamespace(embeddings=[SimpleNamespace(values=unit(3))])
-
-    backend = vertex()
-    sdk.answers["embed_content"] = embed_content
-
-    assert backend.embed("a chunk", "document") == unit(3)
-    backend.embed("a query", "query")
-
-    assert [s["contents"] for s in sent] == ["a chunk", "a query"]
-    assert sent[0]["model"] == "gemini-embedding-001"
-    assert [s["config"].task_type for s in sent] == ["RETRIEVAL_DOCUMENT", "RETRIEVAL_QUERY"]
-    assert sent[0]["config"].output_dimensionality == EMBEDDING_DIMENSIONS
+def vectors(*values: list[float]) -> SimpleNamespace:
+    return SimpleNamespace(data=[SimpleNamespace(embedding=v) for v in values])
 
 
-@pytest.mark.parametrize(
-    ("sdk_error", "expected"),
-    [
-        (errors.ServerError(503, {"error": {"message": "overloaded"}}), TransientModelError),
-    ],
-)
-def test_vertex_embedding_errors_are_sorted_like_generation_errors(
-    sdk_error: Exception, expected: type[ModelError], sdk: FakeSdk
-) -> None:
+def test_openai_embeds_one_text_per_request_cut_to_the_column_size(sdk: FakeSdk) -> None:
+    sdk.answers["embeddings"] = lambda **_: vectors(unit(3))
+
+    assert backend().embed("a chunk", "document") == unit(3)
+    backend().embed("a query", "query")
+
+    sent = [kwargs for _, kwargs in sdk.calls]
+    assert [s["input"] for s in sent] == ["a chunk", "a query"]
+    assert {s["model"] for s in sent} == {"text-embedding-test"}
+    assert {s["dimensions"] for s in sent} == {EMBEDDING_DIMENSIONS}
+
+
+def test_openai_embedding_errors_are_sorted_like_generation_errors(sdk: FakeSdk) -> None:
     def raise_error(**_: object) -> None:
-        raise sdk_error
+        raise status_error(503)
 
-    backend = vertex()
-    sdk.answers["embed_content"] = raise_error
+    sdk.answers["embeddings"] = raise_error
 
-    with pytest.raises(ModelError) as caught:
-        backend.embed("a chunk", "document")
-    assert type(caught.value) is expected
+    with pytest.raises(TransientModelError):
+        backend().embed("a chunk", "document")
 
 
-def test_vertex_embedding_with_no_vector_raises_model_error(sdk: FakeSdk) -> None:
-    def no_vector(**_: object) -> SimpleNamespace:
-        return SimpleNamespace(embeddings=[])
-
-    backend = vertex()
-    sdk.answers["embed_content"] = no_vector
+def test_openai_embedding_with_no_vector_raises_model_error(sdk: FakeSdk) -> None:
+    sdk.answers["embeddings"] = lambda **_: vectors()
 
     with pytest.raises(ModelError, match="no vector"):
-        backend.embed("a chunk", "document")
+        backend().embed("a chunk", "document")
 
 
 @pytest.fixture
 def settings_env(monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setenv("DATABASE_URL", "postgresql+psycopg://careloop@db.example/careloop")
-    for name in ("GOOGLE_CLOUD_PROJECT", "GOOGLE_CLOUD_LOCATION",
-                 "GOOGLE_CLOUD_EMBEDDING_LOCATION"):
+    for name in ("OPENAI_API_KEY", "MODEL_NAME", "EMBEDDING_MODEL"):
         monkeypatch.delenv(name, raising=False)  # a developer's own .env must not leak in
     get_settings.cache_clear()
     get_model_client.cache_clear()
@@ -451,53 +451,44 @@ def test_model_provider_mock_selects_fake_backend(settings_env: pytest.MonkeyPat
     assert isinstance(model._embedder, HashEmbedder)
 
 
-def test_model_provider_vertex_embeds_with_the_configured_model(
+def test_model_provider_openai_uses_the_configured_models(
     settings_env: pytest.MonkeyPatch,
 ) -> None:
-    settings_env.setenv("MODEL_PROVIDER", "vertex")
-    settings_env.setenv("GOOGLE_CLOUD_PROJECT", "demo")
-    settings_env.setenv("EMBEDDING_MODEL", "text-embedding-005")
+    settings_env.setenv("MODEL_PROVIDER", "openai")
+    settings_env.setenv("OPENAI_API_KEY", "sk-test")
+    settings_env.setenv("MODEL_NAME", "gpt-other")
+    settings_env.setenv("EMBEDDING_MODEL", "text-embedding-3-large")
 
     model = get_model_client()
 
-    assert isinstance(model._backend, VertexBackend)
+    assert isinstance(model._backend, OpenAIBackend)
     assert model._embedder == model._backend.embed
-    assert model._backend._embedding_model == "text-embedding-005"
+    assert model._backend._model == "gpt-other"
+    assert model._backend._embedding_model == "text-embedding-3-large"
 
 
-def test_vertex_by_default_sends_gemini_to_global_and_embeddings_to_us_central1(
-    settings_env: pytest.MonkeyPatch, sdk: FakeSdk
+def test_openai_is_the_default_provider_with_its_default_models(
+    settings_env: pytest.MonkeyPatch,
 ) -> None:
-    settings_env.setenv("MODEL_PROVIDER", "vertex")
-    settings_env.setenv("GOOGLE_CLOUD_PROJECT", "demo")
-    answers_json_and_vectors(sdk)
+    settings_env.delenv("MODEL_PROVIDER", raising=False)
+    settings_env.setenv("OPENAI_API_KEY", "sk-test")
+
     model = get_model_client()
 
-    model.embed(["a chunk"])
-    model.generate("Extract", Extraction)
-
-    assert sdk.calls == [("us-central1", "embed_content"), ("global", "generate_content")]
-
-
-def test_vertex_takes_each_location_from_the_environment(
-    settings_env: pytest.MonkeyPatch, sdk: FakeSdk
-) -> None:
-    settings_env.setenv("MODEL_PROVIDER", "vertex")
-    settings_env.setenv("GOOGLE_CLOUD_PROJECT", "demo")
-    settings_env.setenv("GOOGLE_CLOUD_LOCATION", "us-east5")
-    settings_env.setenv("GOOGLE_CLOUD_EMBEDDING_LOCATION", "europe-west4")
-    answers_json_and_vectors(sdk)
-    model = get_model_client()
-
-    model.generate("Extract", Extraction)
-    model.embed(["a chunk"])
-
-    assert sdk.calls == [("us-east5", "generate_content"), ("europe-west4", "embed_content")]
+    assert isinstance(model._backend, OpenAIBackend)
+    assert (model._backend._model, model._backend._embedding_model) == (
+        "gpt-6.1-terra", "text-embedding-3-small")
 
 
-def test_vertex_without_project_raises_model_error(settings_env: pytest.MonkeyPatch) -> None:
-    settings_env.setenv("MODEL_PROVIDER", "vertex")
-    settings_env.setenv("GOOGLE_CLOUD_PROJECT", "")
+def test_openai_without_api_key_raises_model_error(settings_env: pytest.MonkeyPatch) -> None:
+    settings_env.setenv("MODEL_PROVIDER", "openai")
+    settings_env.setenv("OPENAI_API_KEY", "")
 
-    with pytest.raises(ModelError, match="GOOGLE_CLOUD_PROJECT"):
+    with pytest.raises(ModelError, match="OPENAI_API_KEY"):
         get_model_client()
+
+
+def test_the_api_key_is_never_shown_in_the_settings(settings_env: pytest.MonkeyPatch) -> None:
+    settings_env.setenv("OPENAI_API_KEY", "sk-very-secret")
+
+    assert "sk-very-secret" not in repr(get_settings())

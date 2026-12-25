@@ -9,7 +9,7 @@ The project's required documents. The code and the evaluation set live elsewhere
 | `schedule.md` | Who does each checkpoint of each task, and on which day, to finish by Mon Nov 30. |
 | `workflow.md` | Every checkpoint in the order of work, with what each one needs first. |
 | `ux-redesign.md` | The frontend redesign: personas, workflows, the design system, the components to build in order, and the usability metrics. |
-| `deployment.md` | The Google Cloud VM, its service account and IP, how it calls Gemini, and the commands that rebuild it. |
+| `deployment.md` | The Google Cloud VM, its service account and IP, how it calls the OpenAI API with its key, and the commands that rebuild it. |
 | `evaluation.md` | How the AI feature was scored, the scores, the failures found and what changed because of them, with the fairness results. Each teammate writes the section for their own cases. |
 | `expo.md` | What the team needs at the expo table on Dec 11: the demo plan, the demo inputs, the backup plan, and short answers on security, fairness and the evaluation. Each teammate writes the section for their own checkpoint. |
 | `accessibility.md` | The keyboard and screen-reader audit (`RT4CP9`) and the same pass on each screen built after it, the patient list (`DT4CP7`, `DT4CP9`) and the Possible conflicts tab (`DT4CP8`): how it was checked, what passes, what was fixed, and what is still unchecked. |

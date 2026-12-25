@@ -1,10 +1,10 @@
-"""The one way CareLoop calls Gemini.
+"""The one way CareLoop calls the language model.
 
 Every caller (the API, and later the RQ worker) uses `get_model_client().generate(...)`.
 The interface contract:
 
 - `generate(task, schema, files, untrusted=...)` returns an instance of `schema`, a
-  Pydantic model, validated from the model's JSON. Gemini is told the schema, so it
+  Pydantic model, validated from the model's JSON. The model is told the schema, so it
   answers in that shape.
 - `task` is the instruction, written in code. Text from documents or users never goes
   in it: it goes in `untrusted`, a label-to-text mapping. Every call is sent through
@@ -26,10 +26,11 @@ The interface contract:
   bad request or a wrong-shaped answer only wastes time.
 
 This module hides the provider: the SDK, credentials, model names, timeout, and how
-errors are classified. `MODEL_PROVIDER` picks the backend: `vertex` for Gemini on
-Vertex AI, `mock` for a fake that needs no credentials (unit tests and CI).
+errors are classified. `MODEL_PROVIDER` picks the backend: `openai` for the OpenAI
+API, `mock` for a fake that needs no credentials (unit tests and CI).
 """
 
+import base64
 import math
 import re
 import time
@@ -39,23 +40,15 @@ from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
 from functools import lru_cache, partial
-from types import ModuleType
-from typing import TYPE_CHECKING, Literal, Protocol
+from typing import TYPE_CHECKING, Any, Literal, Protocol, cast
 
-import httpx
 from pydantic import BaseModel, ValidationError
 
 from app.config import Settings, get_settings
 from app.validation import build_prompt
 
 if TYPE_CHECKING:
-    from google import genai
-
-httpx2: ModuleType | None
-try:  # The SDK uses httpx2, a fork of httpx, when it is installed.
-    import httpx2
-except ImportError:  # pragma: no cover
-    httpx2 = None
+    import openai
 
 TIMEOUT_SECONDS = 60
 MAX_RETRIES = 3
@@ -89,7 +82,7 @@ class ModelUnavailableError(ModelError):
 
 @dataclass(frozen=True)
 class Attachment:
-    """A file sent with the prompt, such as an uploaded PDF. Gemini reads it directly."""
+    """A file sent with the prompt, such as an uploaded PDF. The model reads it directly."""
 
     data: bytes
     mime_type: str = "application/pdf"
@@ -124,7 +117,7 @@ class ModelClient:
         self._backend = backend
         self._sleep = sleep  # Injected so tests can retry without waiting.
         # Without one, the offline fake: tests that read documents need no setup.
-        # `get_model_client` passes Vertex's for MODEL_PROVIDER=vertex.
+        # `get_model_client` passes OpenAI's for MODEL_PROVIDER=openai.
         self._embedder: Embedder = embedder or HashEmbedder()
 
     def generate[T: BaseModel](
@@ -139,7 +132,7 @@ class ModelClient:
         try:
             return schema.model_validate_json(text)
         except ValidationError as error:
-            # Not retried: the schema already constrains Gemini, so a wrong shape is
+            # Not retried: the schema already constrains the model, so a wrong shape is
             # rare and a second try is unlikely to fix it.
             raise ModelError(
                 f"The model's answer did not match the expected format "
@@ -149,8 +142,8 @@ class ModelClient:
     def embed(
         self, texts: Sequence[str], purpose: EmbeddingPurpose = "document"
     ) -> list[list[float]]:
-        """One checked vector per text, in order, one request per text: Vertex's docs
-        give `gemini-embedding-001` one text per request (decision sbhargava24/009)."""
+        """One checked vector per text, in order, one request per text, so a retry
+        repeats only the text that failed (decision sbhargava24/009)."""
         vectors = []
         for text in texts:
             vector = self._with_retries(partial(self._embedder, text, purpose))
@@ -200,7 +193,7 @@ class FakeBackend:
     Each answer is JSON text, or an exception to raise (to test failures). Once the
     script runs out, it answers `{}`, which validates for schemas whose fields all have
     defaults, such as an extraction whose fact lists default to empty. That keeps
-    `MODEL_PROVIDER=mock` usable for running the app without Google Cloud.
+    `MODEL_PROVIDER=mock` usable for running the app without an API key.
     """
 
     def __init__(self, answers: Iterable[str | Exception] = ()):
@@ -236,141 +229,139 @@ class HashEmbedder:
         return [x / length for x in vector]
 
 
-# Network failures that may pass on retry, from whichever httpx the SDK uses.
-_TRANSPORT_ERRORS: tuple[type[Exception], ...] = (
-    httpx.TransportError,
-    TimeoutError,
-    ConnectionError,
-) + ((httpx2.TransportError,) if httpx2 else ())
-
 # HTTP statuses worth retrying: request timeout, rate limit, and server errors.
 _RETRYABLE_STATUSES = {408, 429, 500, 502, 503, 504}
-
-
-# The Vertex task type for each purpose.
-_TASK_TYPES: dict[EmbeddingPurpose, str] = {
-    "document": "RETRIEVAL_DOCUMENT",
-    "query": "RETRIEVAL_QUERY",
-}
 
 
 @contextmanager
 def _sorted_sdk_errors(service: str) -> Iterator[None]:
     """Turns the SDK's errors into `TransientModelError` (worth a retry) or
-    `ModelError`. `service` names the model in the reason, such as "Gemini"."""
-    from google.auth.exceptions import DefaultCredentialsError
-    from google.genai import errors
+    `ModelError`. `service` names the model in the reason, such as "The model"."""
+    import openai
 
     try:
         yield
-    except errors.APIError as error:
-        reason = f"{service} returned HTTP {error.code}: {error.message}"
-        if error.code in _RETRYABLE_STATUSES:
+    except openai.APIStatusError as error:
+        reason = f"{service} returned HTTP {error.status_code}: {error.message}"
+        if error.status_code in _RETRYABLE_STATUSES:
             raise TransientModelError(reason) from error
+        if error.status_code == 401:
+            reason = "OpenAI refused OPENAI_API_KEY (HTTP 401). Check the key in .env."
         raise ModelError(reason) from error
-    except _TRANSPORT_ERRORS as error:
+    except openai.APIConnectionError as error:  # includes APITimeoutError
         raise TransientModelError(
             f"{service} did not answer in time or the connection failed ({type(error).__name__})."
         ) from error
-    except DefaultCredentialsError as error:
-        raise ModelError("The server has no Google Cloud credentials for Vertex AI.") from error
 
 
-class VertexBackend:
-    """Gemini and the embedding model on Vertex AI, through the Google Gen AI SDK.
+def _strict_schema(schema: type[BaseModel]) -> dict[str, Any]:
+    """The JSON schema of `schema` in the form OpenAI's strict Structured Outputs
+    accept: every property required, no extra properties, and no `default` keys.
 
-    Each model is called at its own location: `location` for Gemini and
-    `embedding_location` for the embedding model, because no one location serves both
-    (decision sbhargava24/017). An SDK client is bound to one location, so there is one
-    per location, built on its first call and reused.
+    A field with a default is optional to Pydantic but required here, so the model
+    always answers every field; validation then reads it as usual. The conversion is
+    the SDK's own (`to_strict_json_schema`, a private module, so requirements.txt pins
+    the SDK's major version); this function only drops the defaults it leaves in."""
+    from openai.lib._pydantic import to_strict_json_schema
 
-    Credentials come from Application Default Credentials: the VM's attached service
-    account in production, `gcloud auth application-default login` on a laptop. No key
-    file is read. Building the SDK client on the first call turns a missing credential
-    into a `ModelError` there instead of an import-time crash.
+    def without_defaults(node: Any) -> Any:
+        if isinstance(node, dict):
+            return {k: without_defaults(v) for k, v in node.items() if k != "default"}
+        if isinstance(node, list):
+            return [without_defaults(v) for v in node]
+        return node
+
+    return cast(dict[str, Any], without_defaults(to_strict_json_schema(schema)))
+
+
+def _file_part(file: Attachment) -> dict[str, str]:
+    """One attachment as a Responses API input part: a PDF as a file, a PNG or JPG
+    as an image, both inline as base64 data URLs so nothing is uploaded first."""
+    url = f"data:{file.mime_type};base64,{base64.b64encode(file.data).decode()}"
+    if file.mime_type == "application/pdf":
+        return {"type": "input_file", "filename": "document.pdf", "file_data": url}
+    return {"type": "input_image", "image_url": url}
+
+
+class OpenAIBackend:
+    """Generation and embeddings on the OpenAI API, through the official SDK.
+
+    Generation uses the Responses API with a strict JSON schema (`_strict_schema`), so
+    the answer is JSON in the schema's shape; `ModelClient` still validates it. The
+    SDK's own retries are off: `ModelClient` retries, the same way for every backend.
+
+    The key is `OPENAI_API_KEY`, read from the environment (`.env` locally, the
+    server's `.env` in production), never from a committed file. The SDK client is
+    built on the first call, so importing this module needs no key.
     """
 
-    def __init__(
-        self,
-        project: str,
-        location: str,
-        model: str,
-        embedding_model: str,
-        embedding_location: str,
-    ):
-        self._project = project
-        self._location = location
+    def __init__(self, api_key: str, model: str, embedding_model: str):
+        self._api_key = api_key
         self._model = model
         self._embedding_model = embedding_model
-        self._embedding_location = embedding_location
-        self._clients: dict[str, genai.Client] = {}
+        self._client: openai.OpenAI | None = None
 
     @classmethod
-    def from_settings(cls, settings: Settings) -> "VertexBackend":
-        """The backend the environment describes. The one place settings become a
-        `VertexBackend`, shared by `get_model_client` and the response recorder."""
-        if not settings.google_cloud_project:
-            raise ModelError("GOOGLE_CLOUD_PROJECT must be set when MODEL_PROVIDER=vertex.")
+    def from_settings(cls, settings: Settings) -> "OpenAIBackend":
+        """The backend the environment describes. The one place settings become an
+        `OpenAIBackend`, shared by `get_model_client` and the response recorder."""
+        if not settings.openai_api_key:
+            raise ModelError("OPENAI_API_KEY must be set when MODEL_PROVIDER=openai.")
         return cls(
-            project=settings.google_cloud_project,
-            location=settings.google_cloud_location,
+            api_key=settings.openai_api_key.get_secret_value(),
             model=settings.model_name,
             embedding_model=settings.embedding_model,
-            embedding_location=settings.google_cloud_embedding_location,
         )
 
     def __call__(
         self, prompt: str, schema: type[BaseModel], files: Sequence[Attachment]
     ) -> str:
-        from google.genai import types
-
-        config = types.GenerateContentConfig(
-            response_mime_type="application/json", response_schema=schema
-        )
-        contents = [
-            *(types.Part.from_bytes(data=f.data, mime_type=f.mime_type) for f in files),
-            prompt,
-        ]
-        with _sorted_sdk_errors("Gemini"):
-            response = self._sdk_client(self._location).models.generate_content(
-                model=self._model, contents=contents, config=config
+        content = [*(_file_part(f) for f in files), {"type": "input_text", "text": prompt}]
+        with _sorted_sdk_errors("The model"):
+            response = self._sdk_client().responses.create(
+                model=self._model,
+                input=cast(Any, [{"role": "user", "content": content}]),
+                text={"format": {
+                    "type": "json_schema",
+                    "name": schema.__name__,
+                    "schema": _strict_schema(schema),
+                    "strict": True,
+                }},
             )
 
-        if not response.text:
-            # For example, the answer was blocked by a safety filter.
-            raise ModelError("Gemini returned an empty answer.")
-        return response.text
+        if response.status == "incomplete":
+            details = response.incomplete_details
+            why = details.reason if details else "unknown reason"
+            raise ModelError(f"The model's answer was cut off ({why}).")
+        for item in response.output:
+            for part in getattr(item, "content", None) or []:
+                if getattr(part, "type", None) == "refusal":
+                    raise ModelError(f"The model refused to answer: {part.refusal}")
+        if not response.output_text:
+            raise ModelError("The model returned an empty answer.")
+        return response.output_text
 
     def embed(self, text: str, purpose: EmbeddingPurpose) -> list[float]:
-        """The `Embedder` for Vertex: one text per request, cut to
-        `EMBEDDING_DIMENSIONS` numbers by the model itself."""
-        from google.genai import types
-
-        config = types.EmbedContentConfig(
-            task_type=_TASK_TYPES[purpose], output_dimensionality=EMBEDDING_DIMENSIONS
-        )
+        """The `Embedder` for OpenAI: one text per request, cut to
+        `EMBEDDING_DIMENSIONS` numbers by the model itself. OpenAI's embedding models
+        embed a passage and a question the same way, so `purpose` changes nothing."""
         with _sorted_sdk_errors("The embedding model"):
-            response = self._sdk_client(self._embedding_location).models.embed_content(
-                model=self._embedding_model, contents=text, config=config
+            response = self._sdk_client().embeddings.create(
+                model=self._embedding_model, input=text, dimensions=EMBEDDING_DIMENSIONS
             )
 
-        embeddings = response.embeddings or []
-        if len(embeddings) != 1 or not embeddings[0].values:
+        if len(response.data) != 1 or not response.data[0].embedding:
             raise ModelError("The embedding model returned no vector.")
-        return list(embeddings[0].values)
+        return list(response.data[0].embedding)
 
-    def _sdk_client(self, location: str) -> "genai.Client":
-        if location not in self._clients:
-            from google import genai
-            from google.genai import types
+    def _sdk_client(self) -> "openai.OpenAI":
+        if self._client is None:
+            import openai
 
-            self._clients[location] = genai.Client(
-                vertexai=True,
-                project=self._project,
-                location=location,
-                http_options=types.HttpOptions(timeout=TIMEOUT_SECONDS * 1000),  # ms
+            self._client = openai.OpenAI(
+                api_key=self._api_key, timeout=TIMEOUT_SECONDS, max_retries=0
             )
-        return self._clients[location]
+        return self._client
 
 
 @lru_cache
@@ -379,5 +370,5 @@ def get_model_client() -> ModelClient:
     settings = get_settings()
     if settings.model_provider == "mock":
         return ModelClient(FakeBackend(), embedder=HashEmbedder())
-    vertex = VertexBackend.from_settings(settings)
-    return ModelClient(vertex, embedder=vertex.embed)
+    backend = OpenAIBackend.from_settings(settings)
+    return ModelClient(backend, embedder=backend.embed)

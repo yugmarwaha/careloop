@@ -1,7 +1,7 @@
 # 017: The embedding model gets its own Vertex AI location, us-central1 by default
 
 - **Date:** 2026-11-30
-- **Status:** Accepted
+- **Status:** Superseded by `ymarwaha/039` (the OpenAI API)
 - **Checkpoint:** ST4CP7
 
 ## Context

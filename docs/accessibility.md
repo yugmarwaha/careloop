@@ -4,7 +4,7 @@ What the keyboard-only audit of CareLoop found (`RT4CP9`), what was fixed, the s
 
 ## How we checked
 
-- **Where:** the deployed app at `http://136.119.111.84`, on 2026-12-01, signed in as each seeded role in turn: clinician, admin and nurse. The data was synthetic patient SYN-00002, with a discharge summary, a prescription and a lab report written for the test and read by the real Gemini.
+- **Where:** the deployed app at `http://136.119.111.84`, on 2026-12-01, signed in as each seeded role in turn: clinician, admin and nurse. The data was synthetic patient SYN-00002, with a discharge summary, a prescription and a lab report written for the test and read by the real model (Gemini, before the switch to OpenAI in decision `ymarwaha/039`).
 - **Keyboard:** every screen was used with Tab, Shift+Tab and Enter only, from sign-in to a cited summary, recording where focus went after each key and whether a focus ring showed.
 - **Automated checks in the page:** for every screen, a script measured the contrast of each piece of text against its real background (4.5:1, or 3:1 for large text), font sizes, that every control has an accessible name, the heading outline, the skip link, live regions, and statuses shown by colour only.
 - **Kept by tests:** `frontend/src/styles/tokens.test.ts` holds the colour pairs to WCAG AA, and each screen's test file checks the labels, roles, focus moves and announcements described below.

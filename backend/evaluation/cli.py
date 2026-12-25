@@ -60,7 +60,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         out = _output(args.out, partial=partial, mock=args.mock)
         if get_settings().model_provider == "mock" and not args.mock:
             raise CannotRun("MODEL_PROVIDER is mock, but the evaluation runs against the "
-                            "real model. Set MODEL_PROVIDER=vertex, or pass --mock to try "
+                            "real model. Set MODEL_PROVIDER=openai, or pass --mock to try "
                             "the harness with the fake model.")
         client = ModelClient(FakeBackend()) if args.mock else get_model_client()
     except (CaseError, CannotRun, EvalDatabaseError, ModelError) as error:
@@ -112,7 +112,7 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--type", help="run only the cases of this type")
     parser.add_argument("--out", type=Path, help="write the results here")
     parser.add_argument("--mock", action="store_true",
-                        help="use the fake model, to try the harness without Gemini")
+                        help="use the fake model, to try the harness without a real model")
     parser.add_argument("--cases", type=Path, default=CASES_PATH, help=argparse.SUPPRESS)
     return parser
 

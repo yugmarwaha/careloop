@@ -15,7 +15,7 @@ import { POLL_MS } from './SummaryPage'
 import { usePatientId, useReloadPatient } from './workspace'
 import './PatientOverviewPage.css'
 
-/** The Patient overview tab (decision raggarwal24/015): the few plain sentences Gemini
+/** The Patient overview tab (decision raggarwal24/015): the few plain sentences the model
  * writes to the patient from the facts on documents they can see, which a clinician
  * makes, checks and approves for the patient's portal. From the top:
  *
@@ -189,7 +189,7 @@ function Overview({ overview, canApprove, busy, onApprove, approvedLine }: {
           {overview.sentences.map((sentence) => sentence.text).join(' ')}
         </p>
         <p className="small muted">
-          Written by Gemini on {formatDateTime(overview.finished_at ?? overview.created_at)}, asked for
+          Written by AI on {formatDateTime(overview.finished_at ?? overview.created_at)}, asked for
           by {overview.requested_by_name}. The patient never sees the sources below.
         </p>
       </Card>

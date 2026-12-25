@@ -41,7 +41,7 @@ export interface ReviewActionBarProps {
  * Previous and Next, the shortcut list with a switch to turn the keys off, and the last
  * decision with **Undo**. A decision
  * already made is not offered again (it would get 409); a corrected fact offers
- * **Use AI values**, which approves Gemini's values. The bar adds no live region: the
+ * **Use AI values**, which approves the model's values. The bar adds no live region: the
  * screen announces results in its own status region (decision `raggarwal24/010`). */
 export function ReviewActionBar({
   name,

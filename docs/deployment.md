@@ -10,7 +10,7 @@ CareLoop runs on one Compute Engine VM in Google Cloud. This page lists what exi
 | VM | `careloop-server`, `e2-medium` (2 vCPU, 4 GB), zone `us-central1-a`, Ubuntu 24.04, 30 GB disk, no snapshot schedule. |
 | Public IP | `136.119.111.84`, the static address `permanent-grading-ip`. |
 | Firewall | The default `http-server` and `https-server` rules, through the VM's tags. |
-| VM identity | Service account `careloop-vm@qna-ymarwaha.iam.gserviceaccount.com`, role `roles/aiplatform.user` only, scope `cloud-platform`. |
+| VM identity | Service account `careloop-vm@qna-ymarwaha.iam.gserviceaccount.com`, scope `cloud-platform`. It needs no role: the model is called with an API key, not as this account (see below). |
 | Sign-in | OS Login: `gcloud compute ssh careloop-server --zone us-central1-a --project qna-ymarwaha`. |
 | Software | Docker Engine with the Compose plugin. Your user is in the `docker` group. |
 | App folder | `/srv/app`. Its `.env` exists only on the VM, readable by its owner only. |
@@ -29,15 +29,25 @@ No secret is stored in GitLab. The VM pulls images with the job's own `CI_REGIST
 
 The VM serves plain HTTP, so `deploy-on-vm.sh` sets `WEB_PORT=80` and `SESSION_COOKIE_SECURE=false`: a Secure cookie is never sent back over plain HTTP, and sign-in would fail. The cookie therefore travels unencrypted; `docs/threat-model.md` accepts this as A10 because the data is synthetic, and HTTPS is the fix.
 
-## How the VM calls Gemini
+## How the VM calls the model
 
-The VM's `.env` sets `MODEL_PROVIDER=vertex`, `GOOGLE_CLOUD_PROJECT=qna-ymarwaha`, `GOOGLE_CLOUD_LOCATION=global` and `MODEL_NAME=gemini-3.5-flash-lite`. The embedding model runs at `us-central1`, the default of `GOOGLE_CLOUD_EMBEDDING_LOCATION` in `docker-compose.yml`, because `global` does not serve it (decision `sbhargava24/017`), so the `.env` needs no line for it. The `.env` holds no Google credential. The SDK in `backend/app/model_client.py` gets a short-lived token for `careloop-vm` from the VM's metadata server, through Application Default Credentials. No key file exists anywhere.
+The app calls the OpenAI API (decision `ymarwaha/039`). The VM's `/srv/app/.env` sets `MODEL_PROVIDER=openai` and `OPENAI_API_KEY`, the team's key from <https://platform.openai.com/api-keys>. `MODEL_NAME` and `EMBEDDING_MODEL` default to `gpt-6.1-terra` and `text-embedding-3-small` in `docker-compose.yml`, so the `.env` needs a line only to change them. Without the key, every reading fails with a `ModelError` that names `OPENAI_API_KEY`.
 
-The role limits that token to Vertex AI. Code on the VM can't create VMs, change permissions or read other resources. That's why the VM doesn't use the default Compute Engine service account, which has Editor on the whole project.
+The key is the one model secret, so it lives only in that `.env` (created with `umask 077`, readable by its owner only), never in the repository, GitLab or a chat. `app/config.py` holds it as a `SecretStr`, which prints masked, so the settings never show it in a log. To rotate it, make a new key, replace the line, run `docker compose up -d` in `/srv/app`, then revoke the old key.
+
+Before the switch, the VM called Gemini on Vertex AI as `careloop-vm`, which had `roles/aiplatform.user` for that. The role is no longer needed; remove it, and the old `GOOGLE_CLOUD_PROJECT` and `GOOGLE_CLOUD_LOCATION` lines in the VM's `.env`, which nothing reads now:
+
+```bash
+gcloud projects remove-iam-policy-binding qna-ymarwaha --member "serviceAccount:careloop-vm@qna-ymarwaha.iam.gserviceaccount.com" --role roles/aiplatform.user --condition None
+```
+
+The VM still runs as `careloop-vm` rather than the default Compute Engine service account, which has Editor on the whole project.
 
 Docker Compose builds `DATABASE_URL` from `POSTGRES_PASSWORD`, so `.env` on the VM needs `POSTGRES_PASSWORD`, generated on the VM by `openssl rand -hex 24`. A `DATABASE_URL` line in that `.env` is not used by the containers. For the synthetic users to exist, the `.env` also needs `SEED_PASSWORD`, generated the same way and shared with the team privately.
 
 ## Check: the worker calls Vertex AI with no key file (2026-12-02, YT6CP2)
+
+This checked the Vertex AI setup used before the switch to OpenAI, and is kept as the record of `YT6CP2`. It no longer describes the VM: the model now needs `OPENAI_API_KEY` in the VM's `.env`.
 
 Done from a laptop signed in to `qna-ymarwaha`, with read-only commands. Nothing on the VM was changed.
 
@@ -70,7 +80,7 @@ This is zsh, the macOS default; in bash use `read -rsp 'Seed password: ' SEED_PA
 | Assigned | Nurse to 1 patient, clinician to 3 | Both to all 8 | Same |
 | Conflicts on SYN-00002, the decoy | Not counted | 4 open C1 | 0 |
 
-The seed created the five missing patients, assigned the nurse to SYN-00003 and SYN-00005, and uploaded 18 documents, which Gemini read to Done, with 2 to 12 facts each. SYN-00003's and SYN-00005's existing documents were the same bytes as `data/documents/`, so it uploaded nothing for them.
+The seed created the five missing patients, assigned the nurse to SYN-00003 and SYN-00005, and uploaded 18 documents, which Gemini, the model then, read to Done, with 2 to 12 facts each. SYN-00003's and SYN-00005's existing documents were the same bytes as `data/documents/`, so it uploaded nothing for them.
 
 SYN-00002's three documents had been uploaded by hand on 2026-12-02 as `*_SYN-00002.pdf`. Their bytes matched no version of `data/documents/` or `data/fairness/`, and they listed metformin 1000 mg once daily, so the seed uploaded the real three beside them. Conflict detection then paired the two sets into 4 C1 conflicts on the patient that must have none. With the agreement of the team member who tested on that data, they were removed on 2026-12-03 in one transaction, with everything built from them: 15 facts, 9 fact reviews, the patient's one summary, and their chunks, pages and extraction runs. Their 3 stored files were deleted too. The audit log keeps its entries. A `pg_dump` taken just before is `~/careloop-before-cleanup-2026-12-03-2210.sql.gz` in `dgupta57`'s home folder on the VM, readable by its owner only.
 
@@ -87,14 +97,9 @@ OS Login ties each sign-in to a Google account: nobody shares SSH keys, and acce
 | `roles/iap.tunnelResourceAccessor` | project | Sign in through Google's tunnel (`--tunnel-through-iap`) if port 22 is ever closed. |
 | `roles/iam.serviceAccountUser` | the `careloop-vm` service account only | OS Login requires it, because the VM runs as that account. |
 
-Devansh also has one role for recording Gemini's answers to the synthetic documents as test fixtures (`DT5CP1`). It is not needed to sign in, and it lets him start any Vertex AI work billed to the project, so it is removed once the recording is done and granted again only when `PROMPT_VERSION` changes:
-
-| Role | Where | Why |
-|---|---|---|
-| `roles/aiplatform.user` | project | Call Gemini from his laptop to record the fixtures. Granted 2026-11-29. |
+Recording the model's answers to the synthetic documents as test fixtures (`DT5CP1`) needs no Google Cloud role, only `OPENAI_API_KEY` in the recorder's `.env` (`backend/tests/model_responses/README.md`). Devansh had `roles/aiplatform.user` on the project, granted 2026-11-29, to record them with Gemini; if he still has it, remove it:
 
 ```bash
-gcloud projects add-iam-policy-binding qna-ymarwaha --member "user:<netid>@wisc.edu" --role roles/aiplatform.user --condition None
 gcloud projects remove-iam-policy-binding qna-ymarwaha --member "user:<netid>@wisc.edu" --role roles/aiplatform.user --condition None
 ```
 
@@ -120,9 +125,8 @@ gcloud projects get-iam-policy qna-ymarwaha --flatten bindings --filter "binding
 Run these on a machine signed in with `gcloud auth login`, as a project owner.
 
 ```bash
-gcloud services enable aiplatform.googleapis.com compute.googleapis.com --project qna-ymarwaha
+gcloud services enable compute.googleapis.com --project qna-ymarwaha
 gcloud iam service-accounts create careloop-vm --display-name "CareLoop VM" --project qna-ymarwaha
-gcloud projects add-iam-policy-binding qna-ymarwaha --member "serviceAccount:careloop-vm@qna-ymarwaha.iam.gserviceaccount.com" --role roles/aiplatform.user --condition None
 gcloud compute instances create careloop-server --project qna-ymarwaha --zone us-central1-a --machine-type e2-medium --image-family ubuntu-2404-lts-amd64 --image-project ubuntu-os-cloud --boot-disk-size 30GB --address 136.119.111.84 --tags http-server,https-server --service-account careloop-vm@qna-ymarwaha.iam.gserviceaccount.com --scopes cloud-platform --metadata enable-oslogin=TRUE
 ```
 
@@ -132,7 +136,7 @@ Then, on the VM:
 curl -fsSL https://get.docker.com | sudo sh && sudo usermod -aG docker $USER
 ```
 
-Sign out and back in, then create `/srv/app/.env` with `umask 077`, using the variables from `.env.example`. Set `POSTGRES_PASSWORD` to a password generated on the VM; never copy it from a laptop or a chat.
+Sign out and back in, then create `/srv/app/.env` with `umask 077`, using the variables from `.env.example`. Set `POSTGRES_PASSWORD` to a password generated on the VM; never copy it from a laptop or a chat. Set `MODEL_PROVIDER=openai` and `OPENAI_API_KEY` (see "How the VM calls the model").
 
 Then, for the deploy job, run this as an owner (in Cloud Shell, for example). It stops at the first error; if it stops partway, run only the commands after the failed one. It prints the three values the `deploy` job in `.gitlab-ci.yml` uses.
 

@@ -49,7 +49,7 @@ def test_one_name_written_several_ways_has_one_key(written: str, key: str) -> No
     assert alias_key(written) == key
 
 
-def test_gemini_answers_parse_through_the_model_client() -> None:
+def test_model_answers_parse_through_the_model_client() -> None:
     answer = {"answers": [
         {"name": "Glucophage XR", "generic_name": "metformin", "drug_class": "other"},
         {"name": "amoxicillin", "generic_name": "amoxicillin", "drug_class": "penicillins"},
@@ -143,7 +143,7 @@ def add_fact(db: Session, kind: FactKind, name: str, patient: int = 1,
 def cache(db: Session, name: str, generic: str, drug_class: DrugClass,
           version: str = PROMPT_VERSION) -> None:
     db.add(DrugAlias(name=name, generic_name=generic, drug_class=drug_class,
-                     model_name="gemini", prompt_version=version))
+                     model_name="test-model", prompt_version=version))
     db.flush()
 
 
@@ -179,7 +179,7 @@ def test_a_documents_uncached_names_go_in_one_call_each_in_its_own_block(
 
 def test_an_injected_drug_name_stays_inside_its_block(db: Session, patients: None) -> None:
     """A drug name as written comes from the document, so it may carry an injection:
-    it reaches Gemini only inside its marked block (threat M1)."""
+    it reaches the model only inside its marked block (threat M1)."""
     row = add_fact(db, FactKind.medication, CANARY)
     model, backend = scripted()
 

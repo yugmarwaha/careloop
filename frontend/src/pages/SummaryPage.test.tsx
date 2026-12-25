@@ -90,7 +90,7 @@ describe('the Summary tab', () => {
     // On paper the chips are "[1]", as before the chips.
     expect(printedText(card)).toContain('Daniel Reyes has type 2 diabetes and hypertension.[1]')
     expect(printedText(card)).toContain('atorvastatin 40 mg at night.[1][2]')
-    expect(printedText(card)).not.toContain('Written by Gemini')
+    expect(printedText(card)).not.toContain('Written by AI')
     expect(card).toHaveTextContent('Rejected and pending facts are not included. 1 sentence was removed by the citation check.')
 
     const sources = screen.getByRole('region', { name: 'Sources' })
@@ -109,7 +109,7 @@ describe('the Summary tab', () => {
 
     const card = await screen.findByRole('region', { name: 'Patient record summary' })
     // Facts 3, 4, 9 and 6: four distinct facts, each approved or corrected.
-    expect(within(card).getByText('Written by Gemini, citing 4 clinician-verified facts')).toHaveClass('summary-page__ai-mark')
+    expect(within(card).getByText('Written by AI, citing 4 clinician-verified facts')).toHaveClass('summary-page__ai-mark')
     expect(card.querySelectorAll('.summary-page__sentence')).toHaveLength(2)
   })
 
@@ -137,7 +137,7 @@ describe('the Summary tab', () => {
   })
 
   it('shows a sentence the model wrote as plain text, never as markup', async () => {
-    // Gemini wrote the sentence from facts read out of uploaded files (RT8CP2).
+    // The model wrote the sentence from facts read out of uploaded files (RT8CP2).
     const sentence = { text: 'He takes <b>metformin</b><script>alert(1)</script>.',
       citations: [{ fact_id: 9, page: 1, ...RX }] }
     fakeServer({ views: [{ current: summary({ sentences: [sentence] }), attempt: null }] })

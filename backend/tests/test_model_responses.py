@@ -131,7 +131,7 @@ def test_a_missing_recording_is_named(recordings: Path) -> None:
 def test_a_failed_document_gets_no_recording_and_the_run_goes_on(
     recordings: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    model = Seen(ModelError("Gemini returned HTTP 400"), perfect(PDF))
+    model = Seen(ModelError("The model returned HTTP 400"), perfect(PDF))
 
     status = main(["--only", f"{SCAN},{PDF}"], backend=model)
 
@@ -139,7 +139,7 @@ def test_a_failed_document_gets_no_recording_and_the_run_goes_on(
     assert status == 1
     assert not recording_path(SCAN).exists()
     assert recording(PDF).answer == json.loads(perfect(PDF))
-    assert f"FAILED   {SCAN}: Gemini returned HTTP 400" in out
+    assert f"FAILED   {SCAN}: The model returned HTTP 400" in out
     assert f"--only {SCAN}\n" in out
     assert "Do not commit a partial set" in out
 

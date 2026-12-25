@@ -18,11 +18,11 @@ RESULTS = [
 
 def test_the_file_has_the_course_format(tmp_path: Path) -> None:
     path = tmp_path / "results.json"
-    write_results(path, "gemini-3.5-flash-lite", datetime(2026, 11, 28, 14, 30, tzinfo=CHICAGO),
+    write_results(path, "gpt-6.1-terra", datetime(2026, 11, 28, 14, 30, tzinfo=CHICAGO),
                   RESULTS)
 
     assert json.loads(path.read_text()) == {
-        "model": "gemini-3.5-flash-lite",
+        "model": "gpt-6.1-terra",
         "run_at": "2026-11-28T14:30:00-06:00",
         "results": [
             {"id": "c01", "type": "conflicts", "tags": [], "passed": True, "score": 1.0,
@@ -50,5 +50,5 @@ def test_a_new_run_replaces_the_old_file_and_leaves_nothing_behind(tmp_path: Pat
 def test_a_run_time_without_a_time_zone_is_refused(tmp_path: Path) -> None:
     path = tmp_path / "results.json"
     with pytest.raises(ValidationError):
-        write_results(path, "gemini-3.5-flash-lite", datetime(2026, 11, 28, 14, 30), RESULTS)
+        write_results(path, "gpt-6.1-terra", datetime(2026, 11, 28, 14, 30), RESULTS)
     assert not path.exists()

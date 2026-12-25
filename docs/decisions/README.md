@@ -33,4 +33,4 @@ What we chose, and how it works.
 What this makes easy, what it makes harder, and what to watch.
 ```
 
-Team-wide stack choices from before these records (PostgreSQL with pgvector, Redis with RQ, Gemini on Vertex AI) are in `docs/proposal.md`, under **Stack and why**.
+Team-wide stack choices from before these records (PostgreSQL with pgvector, Redis with RQ, Gemini on Vertex AI) are in `docs/proposal.md`, under **Stack and why**. The model provider has since moved to the OpenAI API (`ymarwaha/039`).

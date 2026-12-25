@@ -19,7 +19,7 @@ class FakeCareLoop:
 
     A document the worker reads gets the medication facts `fact_names` lists for its
     file name, or three unnamed facts; one whose (MRN, file name) is in `empty` is read
-    as Done with no facts, as Gemini sometimes reads a scan."""
+    as Done with no facts, as the model sometimes reads a scan."""
 
     def __init__(self, users: tuple[str, ...] = (NURSE, CLINICIAN, ADMIN)) -> None:
         self.users = {email: index + 1 for index, email in enumerate(users)}

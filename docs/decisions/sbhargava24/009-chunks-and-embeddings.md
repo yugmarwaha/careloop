@@ -1,7 +1,7 @@
 # 009: Chunks of one page, embedded by gemini-embedding-001 at 768 numbers
 
 - **Date:** 2026-11-28
-- **Status:** Accepted; where the embedding model runs is superseded by `sbhargava24/017`
+- **Status:** Accepted; where the embedding model runs is superseded by `sbhargava24/017`, and which model embeds by `ymarwaha/039` (OpenAI `text-embedding-3-small` at 768 numbers)
 - **Checkpoint:** ST4CP7
 
 ## Context

@@ -35,7 +35,7 @@ METFORMIN = {
 }
 
 
-def test_extraction_parses_gemini_json_through_the_model_client() -> None:
+def test_extraction_parses_model_json_through_the_model_client() -> None:
     client = ModelClient(FakeBackend([json.dumps({"facts": [METFORMIN]})]), sleep=lambda _: None)
 
     extraction = client.generate("Extract", Extraction)
@@ -56,12 +56,12 @@ def test_out_of_range_or_unknown_values_are_rejected(bad: dict[str, object]) -> 
         ExtractedFact.model_validate(METFORMIN | bad)
 
 
-def test_only_images_ask_gemini_for_page_text() -> None:
+def test_only_images_ask_model_for_page_text() -> None:
     assert "pages" not in Extraction.model_json_schema()["properties"]
     assert "pages" in ScannedExtraction.model_json_schema()["properties"]
 
 
-def test_gemini_schema_leaves_out_fields_the_app_sets() -> None:
+def test_model_schema_leaves_out_fields_the_app_sets() -> None:
     fields = Extraction.model_json_schema()["$defs"]["ExtractedFact"]["properties"]
 
     assert {"quote", "page", "confidence", "dose_unit_text"} <= fields.keys()
@@ -81,7 +81,7 @@ def test_parse_unit_maps_spellings_and_leaves_the_rest_empty(
     assert parse_unit(text) is unit
 
 
-def test_correction_needs_no_evidence_and_keeps_gemini_values() -> None:
+def test_correction_needs_no_evidence_and_keeps_model_values() -> None:
     fact = Fact(
         id=1, run_id=1, document_id=1, patient_id=1,
         extracted=ExtractedFact.model_validate(METFORMIN),
@@ -116,12 +116,12 @@ def test_a_frequency_as_written_gives_doses_per_day(written: str | None, per_day
     assert parse_frequency(written) == per_day
 
 
-def test_every_frequency_in_the_labels_and_gemini_recordings_is_understood_or_as_needed() -> None:
+def test_every_frequency_in_the_labels_and_model_recordings_is_understood_or_as_needed() -> None:
     written = {f["frequency"] for path in model_responses.documents()
                for answer in (model_responses.labelled(path),
                               json.loads(model_responses.recorded(path)))
                for f in answer["facts"] if f.get("frequency")}
-    assert "three times daily for 10 days" in written  # Gemini's, not the labels'
+    assert "three times daily for 10 days" in written  # The model's, not the labels'
     unknown = {w for w in written if parse_frequency(w) is None and w != "as needed"}
     assert unknown == set()
 
@@ -142,8 +142,8 @@ def test_a_route_as_written_gives_one_comparable_word(written: str | None, route
     assert parse_route(written) == route
 
 
-def test_every_route_in_the_labels_and_gemini_recordings_means_oral() -> None:
-    # The synthetic documents only have oral drugs; Gemini wrote "by mouth" and "mouth".
+def test_every_route_in_the_labels_and_model_recordings_means_oral() -> None:
+    # The synthetic documents only have oral drugs; the model wrote "by mouth" and "mouth".
     written = {f["route"] for path in model_responses.documents()
                for answer in (model_responses.labelled(path),
                               json.loads(model_responses.recorded(path)))

@@ -158,7 +158,7 @@ def test_a_clinician_approves_a_fact(
     assert (entry.action, entry.target_id) == (AuditAction.fact_approved, 1)
 
 
-def test_a_clinician_corrects_a_fact_and_geminis_values_stay(
+def test_a_clinician_corrects_a_fact_and_models_values_stay(
     client_as: Callable[[int], TestClient],
 ) -> None:
     response = client_as(CLINICIAN).post(

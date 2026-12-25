@@ -8,7 +8,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
-from pydantic import Field
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -22,22 +22,17 @@ class Settings(BaseSettings):
     # No default: a missing value must fail loudly, not connect somewhere unexpected.
     database_url: str
 
-    # Which backend app/model_client.py uses: "vertex" calls Gemini on Vertex AI,
+    # Which backend app/model_client.py uses: "openai" calls the OpenAI API,
     # "mock" returns canned answers with no credentials (unit tests and CI).
-    model_provider: Literal["vertex", "mock"] = "vertex"
-    # The Google Cloud project billed for Vertex AI. Required when model_provider is
-    # "vertex"; credentials come from Application Default Credentials, never a key file.
-    google_cloud_project: str | None = None
-    # The Vertex AI region; "global" routes to any region that has capacity.
-    google_cloud_location: str = "global"
-    model_name: str = "gemini-3.5-flash-lite"
-    # The Vertex AI model that embeds document chunks and search queries for retrieval
+    model_provider: Literal["openai", "mock"] = "openai"
+    # The OpenAI API key. Required when model_provider is "openai"; it lives in .env
+    # (or the server's .env), never in a committed file.
+    openai_api_key: SecretStr | None = None  # SecretStr: never printed in a log or repr
+    # The model that reads documents and writes summaries (decision ymarwaha/039).
+    model_name: str = "gpt-6.1-terra"
+    # The model that embeds document chunks and search queries for retrieval
     # (decision sbhargava24/009). Its vectors are cut to 768 numbers, the column's size.
-    embedding_model: str = "gemini-embedding-001"
-    # Where the embedding model runs. Vertex AI does not serve gemini-embedding-001 at
-    # "global" (HTTP 404), and serves Gemini 3.5 Flash-Lite only there (ymarwaha/002), so
-    # embeddings need their own location (decision sbhargava24/017).
-    google_cloud_embedding_location: str = "us-central1"
+    embedding_model: str = "text-embedding-3-small"
 
     # The Redis that holds the queue of documents to read (app/queue.py).
     redis_url: str = "redis://localhost:6379/0"

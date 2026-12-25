@@ -4,7 +4,7 @@ the patient's other documents, for a clinician to review like C1 to C4.
 Rules C1 to C4 (`app.conflicts`) compare fields in code. Some disagreements have no
 field to compare: a diagnosis one document gives and another rules out, or an allergy
 in one note and "no known allergies" in the next. Only a model can read those, so this
-module asks Gemini, and code checks its answer before anything is stored.
+module asks the model, and code checks its answer before anything is stored.
 
 How one document is checked, in `find_contradictions`:
 
@@ -93,7 +93,7 @@ class Contradiction(BaseModel):
 
 
 class Contradictions(BaseModel):
-    """Gemini's answer for one document. Empty by default, so the fake model's `{}`
+    """The model's answer for one document. Empty by default, so the fake model's `{}`
     validates and `MODEL_PROVIDER=mock` finds no C5."""
 
     contradictions: list[Contradiction] = []

@@ -1,9 +1,9 @@
-"""The `validation` evaluator (ST7CP2): do the checks on Gemini's output hold?
+"""The `validation` evaluator (ST7CP2): do the checks on the model's output hold?
 
-A case gives a document and `input.answer`, what Gemini is taken to have returned:
+A case gives a document and `input.answer`, what the model is taken to have returned:
 an object is sent as its JSON, a string exactly as written (decision sbhargava24/011).
 The document is read by the worker's own job step, `worker.run_reading` with
-`worker.read_step`, with that answer in place of Gemini's reading, so the schema check,
+`worker.read_step`, with that answer in place of the model's reading, so the schema check,
 `check_fact`, normalization, conflicts, the plain-words failure reason and the rollback
 are all the real code. The generic names and embedding still use the run's client.
 

@@ -1,8 +1,8 @@
 #!/bin/sh
 # Runs on the VM, as root, called by the `deploy` CI job after it copied this script and
 # docker-compose.yml into the deploy user's home folder. It swaps in the images CI just
-# pushed and restarts the stack in /srv/app, whose .env (POSTGRES_PASSWORD, the Vertex AI
-# settings, SEED_PASSWORD) exists only on the VM.
+# pushed and restarts the stack in /srv/app, whose .env (POSTGRES_PASSWORD, MODEL_PROVIDER,
+# OPENAI_API_KEY, SEED_PASSWORD) exists only on the VM.
 #
 # Usage: deploy-on-vm.sh <registry> <registry-user> <image-prefix> <tag>
 # The registry password arrives on standard input, so it never appears in a command line.

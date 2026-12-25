@@ -1,24 +1,24 @@
-"""Gemini's answers for the synthetic documents in `data/`, for tests to hand to
+"""The model's answers for the synthetic documents in `data/`, for tests to hand to
 `FakeBackend`.
 
 The interface contract:
 
 - `path` is a document's path as `data/labels.json` gives it, such as
   `documents/SYN-00001/discharge_summary.pdf`. `documents()` lists them all.
-- `perfect(path, **extra)` is the JSON text a perfect Gemini would answer for
+- `perfect(path, **extra)` is the JSON text a perfect model would answer for
   `reading.read_document`'s call: every hand-labelled fact, the document's type and
   date, and `extra` on top (such as `pages=` for a scan's transcription). Use it when a
   test needs a known, correct reading.
-- `recorded(path)` is the JSON text Gemini really answered for that call, recorded from
+- `recorded(path)` is the JSON text the model really answered for that call, recorded from
   the document itself by `record.py`. It is what the model does, slips included, so a
   test meets a realistic answer. `recording(path)` is the whole `Recording`, with the
   model, the `reading.PROMPT_VERSION` it answered and the SHA-256 of the file it read
   (`file_sha256(path)`), so a test can tell when either has changed; `save` writes one.
 - `labelled(path)` is the document's entry in `data/labels.json`, for a test that
   compares what was stored with what should have been.
-- `contradictions(*pairs)` is the JSON text Gemini answers for the contradiction check
+- `contradictions(*pairs)` is the JSON text the model answers for the contradiction check
   (`app.contradictions`, rule C5): each pair is `(fact_id, other_fact_id, reason)`.
-  `contradictions()` reports none, which is what a perfect Gemini answers for every
+  `contradictions()` reports none, which is what a perfect model answers for every
   synthetic patient, since `data/labels.json` plants no C5.
 
 This module is the only code that knows the recordings' file format.
@@ -65,7 +65,7 @@ def contradictions(*pairs: tuple[int, int, str]) -> str:
 
 def perfect(path: str, **extra: Any) -> str:
     document = labelled(path)
-    # A label holds Gemini's fields plus our own `id`; keep only what Gemini answers.
+    # A label holds the model's fields plus our own `id`; keep only what the model answers.
     facts = [{**{k: v for k, v in f.items() if k in ExtractedFact.model_fields},
               "confidence": CONFIDENCE} for f in document["facts"]]
     return json.dumps({"document_type": document["doc_type"],
@@ -76,11 +76,11 @@ def perfect(path: str, **extra: Any) -> str:
 @dataclass(frozen=True)
 class Recording:
     document: str  # the path in data/labels.json
-    document_sha256: str  # of the file Gemini read; stale once the document changes
+    document_sha256: str  # of the file the model read; stale once the document changes
     model: str  # MODEL_NAME when it was recorded
     prompt_version: str  # reading.PROMPT_VERSION it answered
     recorded_on: str  # ISO date
-    # Gemini's JSON, parsed so a re-recording diffs line by line. Validation parses
+    # The model's JSON, parsed so a re-recording diffs line by line. Validation parses
     # the text anyway, so replaying `json.dumps(answer)` reads exactly the same.
     answer: dict[str, Any]
 

@@ -262,7 +262,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         out = _output(args.out, partial=bool(args.only), mock=args.mock)
         if get_settings().model_provider == "mock" and not args.mock:
             raise CannotRun("MODEL_PROVIDER is mock, but the fairness run needs the real "
-                            "model. Set MODEL_PROVIDER=vertex, or pass --mock.")
+                            "model. Set MODEL_PROVIDER=openai, or pass --mock.")
         client = ModelClient(FakeBackend()) if args.mock else get_model_client()
     except (CannotRun, EvalDatabaseError, ModelError) as error:
         print(error, file=sys.stderr)
@@ -340,7 +340,7 @@ def _parser() -> argparse.ArgumentParser:
                         metavar="ID,ID", help="run only these pairs")
     parser.add_argument("--out", type=Path, help="write the results here")
     parser.add_argument("--mock", action="store_true",
-                        help="use the fake model, to try the run without Gemini")
+                        help="use the fake model, to try the run without a real model")
     parser.add_argument("--pairs", type=Path, default=PAIRS_PATH, help=argparse.SUPPRESS)
     return parser
 

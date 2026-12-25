@@ -67,7 +67,7 @@ def test_a_corrected_fact_shows_only_the_clinicians_values(
     assert lisinopril.verification is Verification.verified
     assert lisinopril.corrected is True
     assert (lisinopril.name, lisinopril.dose) == ("lisinopril", 20)
-    assert "CANARY" not in lisinopril.model_dump_json()  # Gemini's name and 10 mg
+    assert "CANARY" not in lisinopril.model_dump_json()  # The model's name and 10 mg
 
 
 def test_a_pending_fact_keeps_its_values_and_is_not_yet_verified(

@@ -27,7 +27,7 @@ Each round shows its own copy of one tested patient: SYN-00006, Charlsie Volkman
 
 ### Tested on the deployed app, 2026-12-03
 
-Two full rounds on the VM with Gemini, on DEMO-01 and DEMO-03, gave the same result:
+Two full rounds on the VM with Gemini, before the switch to OpenAI (decision `ymarwaha/039`), on DEMO-01 and DEMO-03, gave the same result (rehearse a round with the OpenAI model before the expo):
 
 | Step | Result |
 |---|---|
@@ -68,7 +68,7 @@ It hides the copy just shown and puts the next ready one on both lists. It ends 
 
 - **The copy on the lists has already been shown.** This happens after a rehearsal, or if someone forgot `next`. A shown copy has a prescription on its Documents tab. Run `next` before the round starts.
 - **`next` exits with 1: no ready copy is left.** Run `prepare` with a higher `--count`, which takes about a minute per copy, then run `next` again. If the round has to start before that finishes, use the backup plan below.
-- **Gemini is slow or fails during the round.** The prepared documents are already read, so the round can go on from Fact review. If the app can't be reached, use the backup plan below.
+- **The model is slow or fails during the round.** The prepared documents are already read, so the round can go on from Fact review. If the app can't be reached, use the backup plan below.
 
 The VM's DEMO-01 and DEMO-03 were used for testing, and DEMO-02 is a spare that isn't ready. On 2026-12-03 the current copy is **DEMO-03, already shown**, so the first `next` on the day moves past it.
 
@@ -103,7 +103,7 @@ Nothing it asks for. Every prompt puts the document after a fixed rule that mark
 Show: `build_prompt` in `backend/app/validation.py`; threats M1, M2, M4.
 
 **How do you know every path to the model is covered?**
-A test reads our code, finds every call to the model, and fails if one is not listed with a test that puts an injection into that input. A new feature that calls Gemini fails CI until someone adds its injection test. Correction notes are never sent to the model at all.
+A test reads our code, finds every call to the model, and fails if one is not listed with a test that puts an injection into that input. A new feature that calls the model fails CI until someone adds its injection test. Correction notes are never sent to the model at all.
 Show: `backend/tests/test_injection_paths.py`; the table in `docs/threat-model.md`, "Prompt injection on every path".
 
 **What if the model misreads a dose or makes up a fact?**
@@ -118,11 +118,11 @@ Show: `check_sentence` in `backend/app/validation.py`; threat H5; the summary sc
 No. One SQL query both filters by patient and ranks by meaning, so another patient's text never enters the results. In our evaluation, another patient's discharge summary was the closest match to the query (cosine distance 0.363, against 0.397 to 0.447 for the right patient's documents), and the filter kept it out.
 Show: `search_statement` in `backend/app/search.py`; evaluation case `sec01`.
 
-**What leaves your server, and how do you call Gemini?**
-Documents and facts go to Gemini on Vertex AI, in our own Google Cloud project. The VM calls it as its own service account, which may only use Vertex AI, so no API key is stored anywhere. The deploy job gets a short-lived token that Google grants only to this repository's `main` branch.
+**What leaves your server, and how do you call the model?**
+Documents and facts go to the OpenAI API. The VM calls it with CareLoop's API key, which lives only in the VM's `.env`, never in the repository, and the app never prints it. The deploy job gets a short-lived token that Google grants only to this repository's `main` branch, so no deploy key is stored either.
 Show: `docs/deployment.md`.
 
-**What happens when Gemini is slow or down?**
+**What happens when the model is slow or down?**
 Each call has a 60-second timeout and up to three retries. Then the document is marked Failed with a reason in plain words, the file stays saved, and Retry reads it again. A failed summary leaves the last good one on screen, and the rest of the app keeps working because the model runs in a separate worker.
 Show: `docs/spec.md`, "When the model is slow or unavailable".
 
@@ -137,6 +137,7 @@ We made ten pairs of document sets that differ only in the patient's name and se
 Show: `docs/evaluation.md`, "Fairness"; `data/fairness/`.
 
 **What did you find?**
+These runs used Gemini, before the switch to OpenAI; they have not been re-run yet.
 
 | Pairs that match | Facts | Conflicts | Summary |
 |---|---|---|---|
@@ -147,7 +148,7 @@ The swap matched at least as often as the repeat in every part, so we found no d
 Show: `eval/fairness_results.json`.
 
 **Why compare with a repeat run?**
-Gemini words things differently on each call: "by mouth" one time, "mouth" the next. Without the repeat, every such difference would look like bias. A difference counts only when it goes beyond what reading the same documents twice gives.
+The model words things differently on each call: "by mouth" one time, "mouth" the next. Without the repeat, every such difference would look like bias. A difference counts only when it goes beyond what reading the same documents twice gives.
 Show: decision `sbhargava24/016`.
 
 **What does the fairness test not cover?**
@@ -160,11 +161,12 @@ Twenty cases in `eval/cases.jsonl` run the app's own code against the real model
 Show: `eval/README.md`; `docs/evaluation.md`.
 
 **What are the scores?**
+These scores come from runs with Gemini, before the switch to OpenAI; they have not been re-run yet.
 The validation and security cases passed all 21 checks in each of three runs. The summary cases passed 5 of 5 in each of three runs, and the citation check kept every sentence the model wrote. The extraction and conflict scores come from the team's full run (`DT7CP5`); add them here when it lands.
 Show: `docs/evaluation.md`, each teammate's "Scores".
 
 **What failed, and what did you change?**
-- On the first real runs, no document finished reading: the embedding model is not served where Gemini 3.5 Flash-Lite is. It now has its own location (`GOOGLE_CLOUD_EMBEDDING_LOCATION`).
+- On the first real runs, no document finished reading: Gemini's embedding model was not served where Gemini 3.5 Flash-Lite was, so it got its own location. The OpenAI API has no locations.
 - The summary wrote "seventy-five milligrams", and the citation check only read digits. It now reads numbers written as words, and the prompt asks for digits.
 - Doses came back as "75.0 mg". A trailing zero is on the Joint Commission's "Do Not Use" list, because "5.0 mg" can be read as 50 mg. The facts now go to the model as "75".
 

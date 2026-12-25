@@ -278,7 +278,7 @@ def model_down() -> ModelClient:
 
 
 def not_configured() -> ModelClient:
-    raise ModelError("GOOGLE_CLOUD_PROJECT must be set when MODEL_PROVIDER=vertex.")
+    raise ModelError("OPENAI_API_KEY must be set when MODEL_PROVIDER=openai.")
 
 
 @pytest.mark.parametrize("get_client", [model_down, not_configured])

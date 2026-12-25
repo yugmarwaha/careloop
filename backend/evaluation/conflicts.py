@@ -16,7 +16,7 @@ How a stored conflict is named. A conflict points at stored facts by database id
 the labels name facts `<MRN>/<doc type>/<name>`. Each document's stored facts are paired
 with that document's labelled facts by `extraction.pair_facts`, the extraction scorer's
 own pairing, so both scorers agree on which stored fact is which label. The doc type is
-the labels' for the case's file, never `Document.doc_type`, which is Gemini's guess. A
+the labels' for the case's file, never `Document.doc_type`, which is the model's guess. A
 stored fact with no label is named `<MRN>/<doc type>/<name as read> (not in the
 labels)`. A labelled fact with no stored fact is listed in the notes as not read, so a
 miss in reading shows apart from a miss in the rules.
@@ -114,7 +114,7 @@ def score(expected: list[dict[str, Any]], found: list[dict[str, Any]]) -> Score:
 
 
 def _pairable(fact: Fact) -> dict[str, Any]:
-    """A stored fact in the shape `pair_facts` reads, Gemini's own values, with its id."""
+    """A stored fact in the shape `pair_facts` reads, the model's own values, with its id."""
     return {**fact.extracted.model_dump(include={"kind", "name", "quote"}), "fact_id": fact.id}
 
 

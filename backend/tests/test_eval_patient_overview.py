@@ -1,4 +1,4 @@
-"""The `patient_overview` evaluator (`evaluation/patient_overview.py`) with a fake Gemini.
+"""The `patient_overview` evaluator (`evaluation/patient_overview.py`) with a fake model.
 
 The readings come from the hand labels through `EvalContext.read`; the fake answers the
 generic names, finds no contradictions, and writes the overview: one plain sentence per

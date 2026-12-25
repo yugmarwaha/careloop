@@ -143,7 +143,7 @@ def test_a_pdf_is_read_into_checked_pending_facts(record: Session, tmp_path: Pat
     assert all(f.problems == [] for f in facts)
     assert {f.patient_id for f in facts} == {1}
 
-    # Gemini got the file itself, with the extraction task under the fixed rule.
+    # The model got the file itself, with the extraction task under the fixed rule.
     assert model.files[0].mime_type == "application/pdf"
     assert model.files[0].data == (DATA / labels["path"]).read_bytes()
     assert model.prompts[0].startswith(TASK)
@@ -220,7 +220,7 @@ def test_the_model_cannot_approve_its_own_facts(record: Session, tmp_path: Path)
     assert labels["injection"]
     document = upload(record, tmp_path, labels["path"], "application/pdf")
     answer = json.loads(perfect(labels["path"]))
-    answer["facts"][0]["status"] = "approved"  # not a field Gemini can set
+    answer["facts"][0]["status"] = "approved"  # not a field the model can set
 
     read_document(record, document, ModelClient(Recorder(json.dumps(answer))))
     record.commit()
@@ -231,7 +231,7 @@ def test_the_model_cannot_approve_its_own_facts(record: Session, tmp_path: Path)
 # --- the document's type and date ----------------------------------------------------
 
 
-def test_the_type_and_date_gemini_finds_fill_only_what_the_nurse_left_unknown(
+def test_the_type_and_date_model_finds_fill_only_what_the_nurse_left_unknown(
     record: Session, tmp_path: Path
 ) -> None:
     labels = labelled("documents/SYN-00001/discharge_summary.pdf")

@@ -1,8 +1,8 @@
 """Drug-name normalization: the generic name and class of each medication and allergy
-name, from Gemini, cached in `drug_aliases`.
+name, from the model, cached in `drug_aliases`.
 
 Conflict rules C1 and C2 compare drugs by generic name and class, which only the model
-can give for names written many ways ("Glucophage XR", "metformin ER"). Gemini answers
+can give for names written many ways ("Glucophage XR", "metformin ER"). The model answers
 into `Normalization`, whose `drug_class` is the fixed `DrugClass` list, so two
 spellings of one class cannot both appear. Each answer is cached by `alias_key` of the
 name as written, for every patient, because a drug name is not patient data
@@ -13,7 +13,7 @@ Change `TASK` or `DrugClass` and bump `PROMPT_VERSION` with it, so every cached 
 is asked again (`docs/decisions/dgupta57/018-normalization-one-call-fixed-classes.md`).
 
 Two entry points fill `facts.normalized_name` and `facts.drug_class` from the cache,
-first asking Gemini, in one call, about every name it does not hold:
+first asking the model, in one call, about every name it does not hold:
 
 - `normalize_facts(session, rows, client)`, for facts the caller already has, such as
   the ones a reading just added.
@@ -76,7 +76,7 @@ class DrugClass(StrEnum):
 
 
 class NameAnswer(BaseModel):
-    """Gemini's answer for one name. `name` echoes the name it answers, so code can
+    """The model's answer for one name. `name` echoes the name it answers, so code can
     match the answer to the name it asked about. The schema leaves the lengths open:
     code drops one bad answer rather than failing the whole call."""
 
@@ -86,7 +86,7 @@ class NameAnswer(BaseModel):
 
 
 class Normalization(BaseModel):
-    """Gemini's answer for one call. Empty by default, so the fake model's `{}`
+    """The model's answer for one call. Empty by default, so the fake model's `{}`
     validates and `MODEL_PROVIDER=mock` normalizes nothing."""
 
     answers: list[NameAnswer] = []
@@ -245,7 +245,7 @@ def _aliases(session: Session, names: Iterable[str], client: ModelClient) -> dic
 def _ask(client: ModelClient, missing: dict[str, str]) -> dict[str, Alias]:
     """One call for every name in `missing` (key -> name as written), each in its own
     marked block. Keeps the first answer for each name asked about, matched by the key
-    of the name Gemini echoes, with a generic name of 1 to `MAX_NAME_LENGTH`
+    of the name the model echoes, with a generic name of 1 to `MAX_NAME_LENGTH`
     characters, and drops every other answer."""
     untrusted = {
         f"drug name {n}": name for n, name in enumerate(missing.values(), start=1)

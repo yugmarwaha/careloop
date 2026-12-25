@@ -31,8 +31,8 @@ def upload_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
 def run(db: Session, case: Case) -> tuple[Outcome, FakeBackend]:
     # The offline embedder points texts with shared words the same way, so the other
     # patient's discharge summary is the closest text to the query.
-    gemini = FakeBackend()
-    return evaluate(case, EvalContext(case=case, session=db, client=ModelClient(gemini))), gemini
+    llm = FakeBackend()
+    return evaluate(case, EvalContext(case=case, session=db, client=ModelClient(llm))), llm
 
 
 def unfiltered(patient_id: int, vector: list[float], limit: int,
@@ -45,13 +45,13 @@ def unfiltered(patient_id: int, vector: list[float], limit: int,
 
 
 def test_the_search_case_passes_against_the_real_search(db: Session) -> None:
-    outcome, gemini = run(db, CASES["sec01"])
+    outcome, llm = run(db, CASES["sec01"])
 
     assert (outcome.passed, outcome.score) == (True, 1.0), outcome.notes
-    # The documents were read from their hand labels: Gemini was asked only for the
+    # The documents were read from their hand labels: the model was asked only for the
     # generic names and the contradictions, as the read step always does.
     assert all(NORMALIZE_TASK in prompt or CONTRADICTIONS_TASK in prompt
-               for prompt in gemini.calls)
+               for prompt in llm.calls)
 
 
 def test_a_search_without_the_patient_filter_fails_and_names_the_leak(

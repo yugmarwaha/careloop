@@ -63,7 +63,7 @@ def session(db: Session) -> Iterator[Session]:
         session.flush()
         session.add(
             ExtractionRunRow(
-                id=1, document_id=1, model_name="gemini-3.5-flash-lite", prompt_version="v1"
+                id=1, document_id=1, model_name="gpt-6.1-terra", prompt_version="v1"
             )
         )
         session.commit()

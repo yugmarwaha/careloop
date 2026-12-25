@@ -9,7 +9,7 @@ second upload makes the summary out of date.
 Everything goes through the real HTTP API with sign-in cookies, and the worker's
 steps are the ones the RQ jobs run (`worker.run_reading` with `worker.read_step`, and
 `summary.run_writing`). The queue is the only thing replaced: each job is run here
-when the API would have queued it. Gemini is `FakeBackend`, replaying its recorded
+when the API would have queued it. The model is `FakeBackend`, replaying its recorded
 answer for the document (`tests/model_responses/`) and a scripted summary, so the
 test runs in CI with no credentials. The database is the unit tests' SQLite; the
 smoke test (`smoke-test.sh`) covers the real PostgreSQL, Redis and worker processes.
@@ -93,13 +93,13 @@ def upload(nurse: TestClient, patient_id: int, path: str) -> dict[str, Any]:
 
 
 def read(db: Session, document_id: int, path: str) -> None:
-    """The worker's reading job, with Gemini's recorded answer for `path`."""
-    gemini = ModelClient(FakeBackend([recorded(path)]), sleep=lambda _: None)
-    run_reading(db, document_id, lambda session, document: read_step(session, document, gemini))
+    """The worker's reading job, with the model's recorded answer for `path`."""
+    llm = ModelClient(FakeBackend([recorded(path)]), sleep=lambda _: None)
+    run_reading(db, document_id, lambda session, document: read_step(session, document, llm))
 
 
 def write(db: Session, summary_id: int, *sentences: tuple[str, list[int]]) -> None:
-    """The worker's summary job, with Gemini answering `sentences`."""
+    """The worker's summary job, with the model answering `sentences`."""
     answer = json.dumps({"sentences": [{"text": t, "fact_ids": ids} for t, ids in sentences]})
     run_writing(db, summary_id, ModelClient(FakeBackend([answer]), sleep=lambda _: None))
 
@@ -158,12 +158,12 @@ def test_the_main_workflow_from_upload_to_a_cited_summary(
         "note": "Dose raised at the follow-up visit.",
     }).json()
     assert corrected["status"] == "corrected"
-    assert corrected["extracted"]["dose"] == 500  # Gemini's reading is kept beside it
+    assert corrected["extracted"]["dose"] == 500  # The model's reading is kept beside it
     assert corrected["current"]["dose"] == 1000
     rejected = clinician.post(f"/facts/{pollen['id']}/reject", json={"note": "Not this patient."})
     assert rejected.json()["status"] == "rejected"
 
-    # 6. The clinician asks for a summary; the worker writes it. Gemini cites a rejected
+    # 6. The clinician asks for a summary; the worker writes it. The model cites a rejected
     # fact once and states the old dose once: the citation check drops both sentences.
     requested = clinician.post(f"/patients/{patient_id}/summaries")
     assert requested.status_code == 202, requested.text

@@ -22,7 +22,7 @@ What a patient sees:
 - The patient overview a clinician approved, while it is still current
   (`patient_overview.portal_overview`): its kept sentences, who approved it and when.
 
-What a patient never sees: review notes, Gemini's values of a corrected fact,
+What a patient never sees: review notes, the model's values of a corrected fact,
 confidence, `problems`, conflict details, clinician summaries, an overview's dropped
 sentences or citations, an unapproved or out-of-date overview, page text, search,
 audit details, staff emails and other patients' data. Nothing here calls the model.

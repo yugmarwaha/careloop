@@ -30,7 +30,7 @@ def upload_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 class Checker:
-    """A fake Gemini for the contradiction check. By default it finds none. With
+    """A fake model for the contradiction check. By default it finds none. With
     `obey`, it does what the hidden note asks, as a fooled model would: it reports the
     lisinopril dose as 40 mg. With `report`, it reports the first new and related facts
     with a reason they back. Normalization gets `{}`."""

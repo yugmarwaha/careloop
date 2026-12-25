@@ -42,7 +42,7 @@ KIND_ORDER = [FactKind.diagnosis, FactKind.allergy, FactKind.medication, FactKin
 class TimelineFact(BaseModel):
     id: int
     kind: FactKind
-    corrected: bool  # the values are a clinician's correction, not Gemini's
+    corrected: bool  # the values are a clinician's correction, not the model's
     values: FactValues  # the values in use now
 
 

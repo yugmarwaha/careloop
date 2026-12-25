@@ -25,9 +25,9 @@ def upload_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def run(db: Session, case: Case) -> tuple[Any, FakeBackend]:
-    gemini = FakeBackend()  # the shared client's Gemini: asked only for generic names
-    context = EvalContext(case=case, session=db, client=ModelClient(gemini))
-    return evaluate(case, context), gemini
+    llm = FakeBackend()  # the shared client's model: asked only for generic names
+    context = EvalContext(case=case, session=db, client=ModelClient(llm))
+    return evaluate(case, context), llm
 
 
 def changed(case: Case, **expected: Any) -> Case:
@@ -37,12 +37,12 @@ def changed(case: Case, **expected: Any) -> Case:
 
 @pytest.mark.parametrize("case_id", ["val01", "val02"])
 def test_each_validation_case_passes_against_the_real_checks(db: Session, case_id: str) -> None:
-    outcome, gemini = run(db, CASES[case_id])
+    outcome, llm = run(db, CASES[case_id])
 
     assert (outcome.passed, outcome.score) == (True, 1.0), outcome.notes
-    # The case's own answer stood in for Gemini's reading; the read step still asked
+    # The case's own answer stood in for the model's reading; the read step still asked
     # for the generic names, as the worker does.
-    assert all(NORMALIZE_TASK in prompt for prompt in gemini.calls)
+    assert all(NORMALIZE_TASK in prompt for prompt in llm.calls)
 
 
 def test_the_units_case_fails_when_the_unit_check_lets_mcg_pass_as_mg(

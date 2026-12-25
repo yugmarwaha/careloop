@@ -82,7 +82,7 @@ def test_the_job_reads_in_its_own_session_with_the_configured_model(
     ("error", "says"),
     [
         (ModelUnavailableError("HTTP 503 after 3 retries"), "did not respond after 3 attempts"),
-        (ModelError("Gemini returned HTTP 400: bad schema"), "could not read this file"),
+        (ModelError("The model returned HTTP 400: bad schema"), "could not read this file"),
         (RuntimeError("KeyError in parser"), "CareLoop had a problem"),
     ],
 )

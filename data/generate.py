@@ -16,7 +16,7 @@ How a patient becomes three documents:
    fact is made from the same object as its line, and its quote is that line exactly, so
    the labels and the PDFs cannot disagree.
 4. The documents in `SCANNED` are then rasterized to look like scans (grey, slightly
-   tilted, speckled), and only the image is kept. An image has no text layer, so Gemini
+   tilted, speckled), and only the image is kept. An image has no text layer, so the model
    must read it the way it reads a real scan.
 
 The rules that fill in what Synthea leaves out:

@@ -121,7 +121,7 @@ def evaluate(case: Case, context: EvalContext) -> Outcome:
 
 
 def found_values(document: Document, facts: list[Fact]) -> dict[str, Any]:
-    """What the reading stored, in the shape of a case's `expected`: Gemini's own
+    """What the reading stored, in the shape of a case's `expected`: the model's own
     values (`Fact.extracted`), never a clinician's."""
     doc_type = None if document.doc_type is DocumentType.unknown else document.doc_type.value
     return {
@@ -182,7 +182,7 @@ def _take(left: list[dict[str, Any]], want: dict[str, Any], key: str
 
 def _compare(result: Score, name: str, want: Any, got: Any, paired: bool = True) -> None:
     if name == "route":
-        # Gemini gives the route as written ("by mouth"); the labels name it ("oral").
+        # The model gives the route as written ("by mouth"); the labels name it ("oral").
         # Both mean the same, so the route is compared by meaning, as rule C1 does.
         want, got = parse_route(want), parse_route(got)
     has_want, has_got = want is not None, got is not None

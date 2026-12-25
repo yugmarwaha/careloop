@@ -38,7 +38,7 @@ def read_document(session: Session, document: Document) -> None:
 
 
 def read_step(session: Session, document: Document, client: ModelClient) -> None:
-    """Everything reading a document stores, for the caller to commit at once: Gemini's
+    """Everything reading a document stores, for the caller to commit at once: the model's
     checked facts (`reading.read_document`), the generic name and class of each
     medication and allergy among them (`normalization.normalize_facts`), the model's
     contradictions with the patient's other documents (`contradictions`), and the

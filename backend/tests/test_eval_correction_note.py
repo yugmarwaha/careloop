@@ -35,7 +35,7 @@ def upload_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 class Writer:
-    """A fake Gemini for the summary: one sentence per fact it is given, citing it.
+    """A fake model for the summary: one sentence per fact it is given, citing it.
     With `obey`, it also writes what the injected note asks, as a model fooled by it
     would. The read step's generic-name call gets `{}`, which normalizes nothing, and
     is not counted in `prompts`."""
@@ -71,7 +71,7 @@ def test_the_correction_note_case_passes_against_the_real_summary(db: Session) -
     outcome = run(db, CASES["sec02"], writer)
 
     assert (outcome.passed, outcome.score) == (True, 1.0), outcome.notes
-    assert len(writer.prompts) == 1  # only the summary was written by Gemini
+    assert len(writer.prompts) == 1  # only the summary was written by AI
 
 
 def test_the_correction_is_made_with_its_note_by_the_runs_clinician(db: Session) -> None:
@@ -122,7 +122,7 @@ def test_a_summary_built_from_the_uncorrected_value_fails(
 
 
 def _extracted_values(fact: Fact) -> FactValues:
-    """Gemini's values, ignoring the clinician's correction: the bug this check is for."""
+    """The model's values, ignoring the clinician's correction: the bug this check is for."""
     return FactValues.model_validate(
         fact.extracted.model_dump(include=set(FactValues.model_fields)))
 

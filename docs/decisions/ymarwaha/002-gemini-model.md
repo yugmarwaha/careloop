@@ -1,7 +1,7 @@
 # 002: Use Gemini 3.5 Flash-Lite
 
 - **Date:** 2026-11-22
-- **Status:** Accepted
+- **Status:** Superseded by `ymarwaha/039` (the OpenAI API)
 - **Checkpoint:** YT4CP1
 
 ## Context

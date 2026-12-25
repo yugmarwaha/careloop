@@ -6,7 +6,7 @@ The CareLoop API and its worker, in Python. The API (FastAPI, `app/main.py`) ans
 
 - **PostgreSQL 16 with pgvector** holds everything: users and sessions, patients, documents and their pages, facts and reviews, chunks with their embeddings, conflicts, summaries and the audit log. Uploaded files are kept in `UPLOAD_DIR`.
 - **A Redis queue named `documents`** (`app/queue.py`) carries the slow work: reading an uploaded document (its facts, chunks and the patient's conflicts), filling in generic drug names, and writing a summary. The API puts a job on the queue and answers at once; the worker runs it and stores the result, and the screens poll until it is there.
-- **Every model call goes through `app/model_client.py`**, from the API (the search embeds the question) or the worker. `MODEL_PROVIDER=mock` swaps in offline fakes, so the app and the tests run with no Google credentials.
+- **Every model call goes through `app/model_client.py`**, from the API (the search embeds the question) or the worker. `MODEL_PROVIDER=mock` swaps in offline fakes, so the app and the tests run with no OpenAI API key.
 - **One Docker image** runs both, and `docker-compose.yml` gives each its command. There the API runs the migrations before it starts, and the worker waits for it.
 - **The routes sit at the root** (`/auth/login`, `/patients`, ...). nginx in Compose, and `npm run dev` in `frontend/`, serve them under `/api`.
 
@@ -35,7 +35,7 @@ docker run -d --name careloop-redis -p 127.0.0.1:6379:6379 redis:7-alpine
 
 This database trusts every connection, so it listens on `127.0.0.1` only and the `DATABASE_URL` in `.env.example` sends no password. Keep it to synthetic data on your own machine.
 
-Copy `.env.example` at the repository root to `.env`. `app/config.py` reads it from there, whatever folder you run from. Its values fit the containers above, and `MODEL_PROVIDER=mock` needs no Google credentials. Then, from `backend/`, with Python 3.12 or newer:
+Copy `.env.example` at the repository root to `.env`. `app/config.py` reads it from there, whatever folder you run from. Its values fit the containers above, and `MODEL_PROVIDER=mock` needs no OpenAI API key. Then, from `backend/`, with Python 3.12 or newer:
 
 ```bash
 python3 -m venv .venv
@@ -55,7 +55,7 @@ In a second terminal, start the worker. Without it, an upload stays Queued. RQ d
 
 Then open `http://localhost:8000/health`, which answers `{"status": "ok"}`. The health check does not need the database. For the screens, run `npm run dev` in `frontend/`.
 
-To call the real model, set `MODEL_PROVIDER=vertex` and the other Vertex AI values in `.env` (see `.env.example`), and sign in once with `gcloud auth application-default login`.
+To call the real model, set `MODEL_PROVIDER=openai` and `OPENAI_API_KEY` in `.env` (see `.env.example`).
 
 ## Check it
 

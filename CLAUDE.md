@@ -1,6 +1,6 @@
 Mentis is our CS639 final project: a full-stack AI application for education, built by a team of four. The course's requirements, rubric and handout are not in this public mirror.
 
-The app is CareLoop (`docs/proposal.md`). The stack: React + TypeScript + Vite, Python + FastAPI + Pydantic, PostgreSQL 16 with pgvector, Redis with an RQ worker, Gemini 3.5 Flash-Lite on Vertex AI. Every model call goes through the backend or the worker.
+The app is CareLoop (`docs/proposal.md`). The stack: React + TypeScript + Vite, Python + FastAPI + Pydantic, PostgreSQL 16 with pgvector, Redis with an RQ worker, an OpenAI model through the OpenAI API (`MODEL_NAME`, default `gpt-6.1-terra`). Every model call goes through the backend or the worker.
 
 Add each build, test, or lint command here in the commit that introduces it.
 
@@ -14,7 +14,7 @@ Backend (run from `backend/`, after `python3 -m venv .venv && .venv/bin/pip inst
 - Lint: `.venv/bin/ruff check .`
 - Type check: `.venv/bin/mypy`
 - Test: `.venv/bin/python -m pytest -q`
-- Re-record Gemini's answers for the test fixtures (needs `GOOGLE_CLOUD_PROJECT` and `gcloud auth application-default login`): `.venv/bin/python -m tests.model_responses.record`, or `--only documents/SYN-00001/lab_report.pdf`
+- Re-record the model's answers for the test fixtures (needs `OPENAI_API_KEY` in the root `.env`): `.venv/bin/python -m tests.model_responses.record`, or `--only documents/SYN-00001/lab_report.pdf`
 
 Frontend (run from `frontend/`, after `npm ci`):
 
@@ -38,7 +38,7 @@ Synthetic data (run from `data/`, after `python3 -m venv .venv && .venv/bin/pip 
 Evaluation (from the repository root; needs `EVAL_DATABASE_URL`, see `.env.example`):
 
 - Start the database it uses, on `127.0.0.1:5433`: `docker compose -f docker-compose.yml -f docker-compose.eval.yml up -d db`
-- Run every case against the real model and write `eval/results.json` (needs `MODEL_PROVIDER=vertex` and Google credentials, see `eval/README.md`): `backend/.venv/bin/python eval/run_eval.py`
+- Run every case against the real model and write `eval/results.json` (needs `MODEL_PROVIDER=openai` and `OPENAI_API_KEY`, see `eval/README.md`): `backend/.venv/bin/python eval/run_eval.py`
 - Try some cases, or the fake model, without writing it: `backend/.venv/bin/python eval/run_eval.py --only ext01,c02`, `--type conflicts` or `--mock`
 - Run the fairness pairs against the real model and write `eval/fairness_results.json`: `backend/.venv/bin/python eval/run_fairness.py`; try it with `--only f02` or `--mock`
 

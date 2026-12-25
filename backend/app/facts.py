@@ -2,17 +2,17 @@
 
 The team agreed on this schema (YT4CP3). The `facts` table and the API are built from it.
 
-Two layers, so Gemini never sees fields that only the app sets:
+Two layers, so the model never sees fields that only the app sets:
 
-- `Extraction` (and `ScannedExtraction` for images) is what Gemini returns for one
-  document. It is sent to Gemini as the response schema through `app.model_client`.
+- `Extraction` (and `ScannedExtraction` for images) is what the model returns for one
+  document. It is sent to the model as the response schema through `app.model_client`.
 - `ExtractionRun`, `DocumentPage` and `Fact` are what the app stores.
 
 How the table follows from `Fact`, so a field change is one edit here: each top-level
 scalar field becomes a column, and each nested model (`extracted`, `correction`) becomes
 a JSONB column. The columns are the ones queries filter on; the JSONB holds the rest.
 
-Gemini reports values as written ("BID", "tablet"). Code turns them into comparable
+The model reports values as written ("BID", "tablet"). Code turns them into comparable
 values (`times_per_day`, `Unit`), because arithmetic and lookups belong in code.
 """
 
@@ -60,7 +60,7 @@ _UNIT_SPELLINGS = {
 
 def parse_unit(text: str | None) -> Unit | None:
     """The `Unit` for a unit as written, or None when it is missing or not comparable
-    (such as "tablet"). The text Gemini wrote is kept either way."""
+    (such as "tablet"). The text the model wrote is kept either way."""
     if text is None:
         return None
     return _UNIT_SPELLINGS.get(text.strip().lower())
@@ -84,21 +84,21 @@ _FREQUENCY_PER_DAY = {
 }
 
 
-# How long a course lasts, which Gemini sometimes keeps on the frequency ("three times
+# How long a course lasts, which the model sometimes keeps on the frequency ("three times
 # daily for 10 days"). It does not change how often a dose is taken.
 _COURSE_LENGTH = re.compile(r" for \w+ (day|week|month)s?$")
 
 
 def parse_frequency(text: str | None) -> float | None:
     """Doses per day for a frequency as written ("BID" -> 2.0, "BID for 10 days" -> 2.0),
-    or None when it is missing, "as needed", or a spelling not listed. The text Gemini
+    or None when it is missing, "as needed", or a spelling not listed. The text the model
     wrote is kept."""
     if text is None:
         return None
     return _FREQUENCY_PER_DAY.get(_COURSE_LENGTH.sub("", " ".join(text.lower().split())))
 
 
-# Route spellings that mean the same route, for rule C1 and the extraction scorer. Gemini
+# Route spellings that mean the same route, for rule C1 and the extraction scorer. The model
 # writes the route as the document does ("by mouth", "mouth", "PO"); keys are lowercase
 # with spaces squeezed and a leading "by" removed.
 _ROUTES = {
@@ -137,13 +137,13 @@ def comparable_dose(dose: float | None, unit: Unit | None) -> tuple[float, Unit]
     return dose, unit
 
 
-# ---- What Gemini returns -------------------------------------------------------------
+# ---- What the model returns -------------------------------------------------------------
 
 
 class FactValues(BaseModel):
     """What a fact says. Fields that don't apply to the kind stay empty.
 
-    One flat shape for all four kinds: one table, and one schema for Gemini.
+    One flat shape for all four kinds: one table, and one schema for the model.
     A clinician's correction is a `FactValues` too.
     """
 
@@ -169,21 +169,21 @@ class FactValues(BaseModel):
 
 
 class Evidence(BaseModel):
-    """Where a fact comes from. Only Gemini gives this; a correction has none."""
+    """Where a fact comes from. Only the model gives this; a correction has none."""
 
     quote: str  # the exact text; the evidence check looks for it in the page text
     page: int = Field(ge=1)
-    # Gemini's own guess, not a measured probability: show it, never decide with it.
+    # The model's own guess, not a measured probability: show it, never decide with it.
     confidence: float = Field(ge=0, le=1)
 
 
 class ExtractedFact(FactValues, Evidence):
-    """One fact as Gemini returns it: what it says, and where it comes from."""
+    """One fact as the model returns it: what it says, and where it comes from."""
 
 
 def derived_columns(values: FactValues) -> dict[str, float | Unit | None]:
     """The `Fact` columns that code fills from a fact's values, so the conflict rules
-    can compare them: doses per day and both units. Reading fills them from Gemini's
+    can compare them: doses per day and both units. Reading fills them from the model's
     values, and a review from the values in use after it. Drug-name normalization
     (`normalized_name`, `drug_class`) is separate, because it calls the model."""
     return {
@@ -194,7 +194,7 @@ def derived_columns(values: FactValues) -> dict[str, float | Unit | None]:
 
 
 class Extraction(BaseModel):
-    """Gemini's answer for a PDF. Every field has a default, so the mock model client's
+    """The model's answer for a PDF. Every field has a default, so the mock model client's
     empty answer (`{}`) is a valid, empty extraction."""
 
     facts: list[ExtractedFact] = []
@@ -206,7 +206,7 @@ class PageText(BaseModel):
 
 
 class ScannedExtraction(Extraction):
-    """Gemini's answer for an image. An image has no text layer, so Gemini also
+    """The model's answer for an image. An image has no text layer, so the model also
     transcribes each page for the evidence check and the search."""
 
     pages: list[PageText] = []
@@ -216,11 +216,11 @@ class ScannedExtraction(Extraction):
 
 
 class TextSource(StrEnum):
-    """Where a page's text came from. A quote checked against Gemini's own
+    """Where a page's text came from. A quote checked against the model's own
     transcription is weaker evidence than one checked against the PDF's text."""
 
     pdf_text = "pdf_text"  # read by code from the PDF's text layer
-    transcription = "transcription"  # written by Gemini, for images
+    transcription = "transcription"  # written by AI, for images
 
 
 class DocumentPage(PageText):
@@ -235,7 +235,7 @@ class ExtractionRun(BaseModel):
 
     id: int
     document_id: int
-    model_name: str  # "gemini-3.5-flash-lite"
+    model_name: str  # "gpt-6.1-terra"
     prompt_version: str  # "extract-v2"
     created_at: datetime
 
@@ -249,14 +249,14 @@ class FactStatus(StrEnum):
 
 
 class FactCorrection(BaseModel):
-    values: FactValues  # the clinician's values; Gemini's stay in `Fact.extracted`
+    values: FactValues  # the clinician's values; the model's stay in `Fact.extracted`
     note: str | None = None
     corrected_by: int  # user id
     corrected_at: datetime
 
 
 class Fact(BaseModel):
-    """A stored fact. Gemini's answer is kept unedited in `extracted`."""
+    """A stored fact. The model's answer is kept unedited in `extracted`."""
 
     id: int | None = None  # None until the database assigns it
     run_id: int
@@ -279,7 +279,7 @@ class Fact(BaseModel):
     problems: list[str] = []
 
     def current(self) -> FactValues:
-        """The values to use downstream: the correction if there is one, else Gemini's."""
+        """The values to use downstream: the correction if there is one, else the model's."""
         return self.correction.values if self.correction else self.extracted
 
     @property

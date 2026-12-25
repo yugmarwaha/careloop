@@ -176,7 +176,7 @@ def names_a_patient(path: str) -> bool:
 @pytest.fixture(autouse=True)
 def no_jobs(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Iterator[None]:
     """Uploads go to a temporary folder, queued jobs are dropped, not sent, and a search
-    embeds its query with the offline fake instead of calling Vertex."""
+    embeds its query with the offline fake instead of calling OpenAI."""
     monkeypatch.setenv("UPLOAD_DIR", str(tmp_path))
     get_settings.cache_clear()
     monkeypatch.setattr(app.documents, "enqueue_reading", lambda _: None)

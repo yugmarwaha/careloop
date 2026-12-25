@@ -6,7 +6,7 @@ Choices in the app that bound how much work one request or one screen does. None
 
 | What | Bound | Where | Record |
 |---|---|---|---|
-| Reading a document with Gemini takes 10 to 60 s, so the upload request only stores the file and queues it. | The upload answers before reading starts. | `app/documents.py`, `app/queue.py` | [`ymarwaha/006`](../decisions/ymarwaha/006-worker.md) |
+| Reading a document takes the model tens of seconds (10 to 60 s, measured with Gemini before the switch to OpenAI), so the upload request only stores the file and queues it. | The upload answers before reading starts. | `app/documents.py`, `app/queue.py` | [`ymarwaha/006`](../decisions/ymarwaha/006-worker.md) |
 | Each model call has a 60 s timeout and at most 3 retries, after 1, 2 and 4 s. | One document holds the worker for at most about 4 minutes of model time. | `app/model_client.py` | [`ymarwaha/001`](../decisions/ymarwaha/001-model-client.md) |
 | A reading job is stopped after 10 minutes. | A stuck job frees the worker; Retry can then requeue the document. | `app/queue.py` (`JOB_TIMEOUT_SECONDS`) | [`ymarwaha/006`](../decisions/ymarwaha/006-worker.md) |
 

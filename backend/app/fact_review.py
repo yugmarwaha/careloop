@@ -9,13 +9,13 @@ the audit log, which keeps every earlier decision.
 review. Each saves the fact, its review row and its audit entry in one commit. Any
 decision can replace an earlier one, so a clinician can fix a mistake:
 
-- **Approve** accepts Gemini's values as extracted. Approving a corrected fact drops
+- **Approve** accepts the model's values as extracted. Approving a corrected fact drops
   the correction; the audit entry keeps it.
-- **Correct** stores the clinician's values beside Gemini's, which stay unedited. The
+- **Correct** stores the clinician's values beside the model's, which stay unedited. The
   kind cannot change, and the values pass `validation.check_values`.
 - **Reject** keeps the fact out of the summary and the timeline.
 - **Reopen** undoes a decision: the fact waits for review again, Pending, or Unverified
-  when Gemini's values failed a check, with no correction and no review row. The audit
+  when the model's values failed a check, with no correction and no review row. The audit
   entry (`fact.reopened`) keeps under `undone` the status, note, reviewer and
   correction it took back (decision `ymarwaha/024`).
 
@@ -38,7 +38,7 @@ the reasons. `needs_acknowledgement` is the one rule for which facts need it (de
 The endpoints: `GET /patients/{patient_id}/facts` and `GET /facts/{fact_id}` for the
 nurses and clinicians assigned to the patient, and `POST /facts/{fact_id}/approve`,
 `/correct`, `/reject` and `/reopen` for those clinicians only. Each answers with the fact as the
-review screen shows it: Gemini's values with the quote, the correction, the values in
+review screen shows it: the model's values with the quote, the correction, the values in
 use now, and the latest review.
 """
 
@@ -115,7 +115,7 @@ def approve(
     note: str | None = None,
     acknowledge_unverified: bool = False,
 ) -> Fact:
-    """Accepts Gemini's values. A fact that `needs_acknowledgement` is refused unless
+    """Accepts the model's values. A fact that `needs_acknowledgement` is refused unless
     `acknowledge_unverified` is True; the acknowledgement then goes in the audit entry."""
     fact = row.to_fact()
     _refuse_repeat(fact, FactStatus.approved)
@@ -135,10 +135,10 @@ def approve(
 
 
 def needs_acknowledgement(fact: Fact) -> bool:
-    """Whether approving `fact` needs the clinician's explicit acknowledgement: Gemini's
+    """Whether approving `fact` needs the clinician's explicit acknowledgement: the model's
     values failed a check (`facts.problems`), or the fact is Unverified. It holds after
-    a correction or a rejection too, since approving goes back to Gemini's values.
-    Gemini's confidence plays no part: it is the model's own guess, never a measure."""
+    a correction or a rejection too, since approving goes back to the model's values.
+    The model's confidence plays no part: it is the model's own guess, never a measure."""
     return fact.status is FactStatus.unverified or bool(fact.problems)
 
 
@@ -190,7 +190,7 @@ def correct(
 
 def reopen(db: Session, reviewer: User, row: FactRow, *, note: str | None = None) -> Fact:
     """Undoes the fact's decision, whichever it was: the fact waits for review again,
-    with Gemini's values. It goes back to Unverified when those values failed a check
+    with the model's values. It goes back to Unverified when those values failed a check
     (`problems`, the same rule the reading used), else to Pending, so an undo never
     hides a failed check. Refused (409) for a fact that is already waiting."""
     fact = row.to_fact()
@@ -244,7 +244,7 @@ def accepted_facts(db: Session, patient_id: int) -> list[AcceptedFact]:
 
 
 def current_values(fact: Fact) -> FactValues:
-    """What a fact says now, as plain `FactValues`. `Fact.current()` returns Gemini's
+    """What a fact says now, as plain `FactValues`. `Fact.current()` returns the model's
     `ExtractedFact` when there is no correction, which never equals a `FactValues`, so
     compare values through this."""
     return FactValues.model_validate(
@@ -368,9 +368,9 @@ class FactOut(BaseModel):
     status: FactStatus
     problems: list[str]  # why it is Unverified, in plain words; [] when it passed
     needs_acknowledgement: bool  # approving needs acknowledge_unverified (see approve)
-    extracted: ExtractedFact  # Gemini's values, quote, page and confidence, unedited
+    extracted: ExtractedFact  # The model's values, quote, page and confidence, unedited
     correction: FactCorrection | None
-    current: FactValues  # the values in use: the correction if any, else Gemini's
+    current: FactValues  # the values in use: the correction if any, else the model's
     times_per_day: float | None
     dose_unit: Unit | None
     value_unit: Unit | None

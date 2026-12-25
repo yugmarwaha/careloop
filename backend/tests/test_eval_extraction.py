@@ -116,7 +116,7 @@ def test_confidence_is_not_scored() -> None:
     assert "confidence" not in SCORED_FIELDS
 
 
-def test_every_recorded_gemini_answer_passes_against_its_hand_labels() -> None:
+def test_every_recorded_model_answer_passes_against_its_hand_labels() -> None:
     # Real answers for all 24 documents, not only the five in the cases. docs/evaluation.md
     # reports these totals, so a new recording that moves them changes that section too.
     correct = found = expected = 0
@@ -129,7 +129,7 @@ def test_every_recorded_gemini_answer_passes_against_its_hand_labels() -> None:
     assert (correct, found, expected) == (1155, 1156, 1158)
 
 
-# The evaluator, end to end, with a fake Gemini answering from the hand labels.
+# The evaluator, end to end, with a fake model answering from the hand labels.
 
 
 def perfect_answer(case: Case) -> dict[str, Any]:

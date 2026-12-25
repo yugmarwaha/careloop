@@ -1,6 +1,6 @@
 """`eval/run_eval.py` end to end, on SQLite with fake evaluators and the fake model: what
 it refuses before running, what it runs, and where results go. Nothing connects to
-PostgreSQL or Gemini."""
+PostgreSQL or the model."""
 
 import json
 import re
@@ -23,7 +23,7 @@ from evaluation.context import EvalContext
 from evaluation.runner import Outcome
 
 EVAL_URL = "postgresql+psycopg://careloop@localhost:5433/careloop_eval"  # no password in source
-REAL_CLIENT = ModelClient(FakeBackend())  # stands in for Gemini
+REAL_CLIENT = ModelClient(FakeBackend())  # stands in for the model
 
 
 def passes(case: Case, context: EvalContext) -> Outcome:
@@ -65,8 +65,8 @@ def setup(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Setup:
     )
     monkeypatch.setenv("EVAL_DATABASE_URL", EVAL_URL)
     monkeypatch.setenv("POSTGRES_PASSWORD", "")  # whatever a developer's .env holds
-    monkeypatch.setenv("MODEL_PROVIDER", "vertex")
-    monkeypatch.setenv("MODEL_NAME", "gemini-3.5-flash-lite")
+    monkeypatch.setenv("MODEL_PROVIDER", "openai")
+    monkeypatch.setenv("MODEL_NAME", "gpt-6.1-terra")
     monkeypatch.setenv("UPLOAD_DIR", str(tmp_path / "uploads"))  # restored after the test
     get_settings.cache_clear()
     monkeypatch.setattr(cli, "RESULTS_PATH", s.results)
@@ -97,7 +97,7 @@ def test_a_full_run_writes_eval_results_json(setup: Setup, capsys: pytest.Captur
     assert setup.main() == 0
 
     written = setup.written()
-    assert written["model"] == "gemini-3.5-flash-lite"
+    assert written["model"] == "gpt-6.1-terra"
     # To the second, with the local offset; pydantic writes a UTC time (as in CI) as Z.
     assert re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(Z|[+-]\d\d:\d\d)",
                         written["run_at"])
@@ -108,7 +108,7 @@ def test_a_full_run_writes_eval_results_json(setup: Setup, capsys: pytest.Captur
     assert setup.clients == [REAL_CLIENT]
     assert patients(setup) == 3  # each case made its own patient
     out = capsys.readouterr().out
-    assert "Running 3 case(s) against gemini-3.5-flash-lite." in out
+    assert "Running 3 case(s) against gpt-6.1-terra." in out
     assert "pass ext01 (extraction) 1.00" in out and "3 of 3 passed." in out
 
 

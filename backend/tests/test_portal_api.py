@@ -66,7 +66,7 @@ def test_no_portal_answer_holds_staff_only_text_or_hidden_records(
     response = patient.get(path)
 
     assert response.status_code == 200
-    # Review and correction notes, Gemini's corrected values, conflict reasons and
+    # Review and correction notes, the model's corrected values, conflict reasons and
     # notes, problems, the failure reason, page text, the summary, the hiding reason
     # and staff emails all hold CANARY.
     assert CANARY not in response.text

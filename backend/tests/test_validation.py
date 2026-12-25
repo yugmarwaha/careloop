@@ -423,7 +423,7 @@ def test_fact_line_is_one_json_line_with_whole_numbers_and_no_empty_values() -> 
         '"dose_unit_text": "mg", "document": "a.pdf"}')
 
 
-# Numbers written as words, as Gemini wrote "seventy-five milligrams" for 75 mg in the
+# Numbers written as words, as the model wrote "seventy-five milligrams" for 75 mg in the
 # first real run of the summary cases (RT7CP3).
 WORDED = {
     1: FactValues(kind=FactKind.medication, name="clopidogrel", dose=75, dose_unit_text="mg",

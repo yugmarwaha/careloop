@@ -127,7 +127,7 @@ def test_read_runs_the_workers_reading_and_returns_the_stored_facts(db: Session)
                                                     DocumentType.prescription)
     assert (fact.document_id, fact.extracted.name, fact.extracted.dose) == (
         document.id, "levothyroxine", 75)
-    assert fact.status is FactStatus.pending  # the model cannot approve its own fact
+    assert fact.status is FactStatus.pending  # The model cannot approve its own fact
 
 
 def test_the_labelled_answer_is_what_a_perfect_model_says(db: Session) -> None:
@@ -154,18 +154,18 @@ def test_a_document_without_labels_has_no_labelled_answer() -> None:
         labelled_answer("data/README.md")
 
 
-def test_read_with_an_answer_asks_gemini_only_for_the_generic_names(db: Session) -> None:
+def test_read_with_an_answer_asks_model_only_for_the_generic_names(db: Session) -> None:
     normalized = {"answers": [
         {"name": name, "generic_name": name, "drug_class": "other"}
         for name in ("amlodipine", "levothyroxine")]}
-    gemini = FakeBackend([json.dumps(normalized)])
-    ctx = EvalContext(case=case(), session=db, client=ModelClient(gemini))
+    llm = FakeBackend([json.dumps(normalized)])
+    ctx = EvalContext(case=case(), session=db, client=ModelClient(llm))
     document = ctx.add_document(ctx.patient("SYN-00006"), PRESCRIPTION)
 
     facts = ctx.read(document, answer=labelled_answer(PRESCRIPTION))
 
     # The reading came from `answer`; normalization still reached the context's client.
-    assert gemini.calls and all(NORMALIZE_TASK in prompt for prompt in gemini.calls)
+    assert llm.calls and all(NORMALIZE_TASK in prompt for prompt in llm.calls)
     assert [f.extracted.name for f in facts] == [
         f["name"] for f in labels_of(PRESCRIPTION)["facts"]]
     assert [f.normalized_name for f in facts] == ["amlodipine", "levothyroxine"]

@@ -35,7 +35,7 @@ You need Docker with the Compose plugin. From the repository root:
 docker compose up --build
 ```
 
-Open <http://localhost:8080>. No `.env` file is needed: the compose file has safe defaults and uses a fake model (`MODEL_PROVIDER=mock`), so no Google credentials are needed either. To create the sign-in users, put `SEED_PASSWORD` in your shell (not in a file you commit) and run the command below. `-e SEED_PASSWORD` passes it into the running API container, so it works whether you set it before or after `up`:
+Open <http://localhost:8080>. No `.env` file is needed: the compose file has safe defaults and uses a fake model (`MODEL_PROVIDER=mock`), so no OpenAI API key is needed either. To create the sign-in users, put `SEED_PASSWORD` in your shell (not in a file you commit) and run the command below. `-e SEED_PASSWORD` passes it into the running API container, so it works whether you set it before or after `up`:
 
 ```bash
 docker compose exec -e SEED_PASSWORD api python -m app.seed
@@ -53,7 +53,7 @@ To stop the stack and delete its data, run `docker compose down -v`.
 
 To check the whole stack at once, run `sh smoke-test.sh`. It starts the stack, checks the page and that it is never cached, the API and the worker, and stops it.
 
-To call the real model, copy `.env.example` to `.env`, set `MODEL_PROVIDER=vertex` and `GOOGLE_CLOUD_PROJECT`, and run `gcloud auth application-default login`. To work on one part with its own tools (linters, tests, dev servers), read that folder's README: [`backend/`](backend/README.md), [`frontend/`](frontend/README.md), [`data/`](data/README.md) or [`eval/`](eval/README.md). `CLAUDE.md` lists every build, test and lint command.
+To call the real model, copy `.env.example` to `.env`, set `MODEL_PROVIDER=openai` and put your key in `OPENAI_API_KEY` (decision [`ymarwaha/039`](docs/decisions/ymarwaha/039-openai-provider.md)). To work on one part with its own tools (linters, tests, dev servers), read that folder's README: [`backend/`](backend/README.md), [`frontend/`](frontend/README.md), [`data/`](data/README.md) or [`eval/`](eval/README.md). `CLAUDE.md` lists every build, test and lint command.
 
 ## Architecture
 
@@ -65,15 +65,15 @@ flowchart LR
     API -->|"enqueue a document"| Redis[("Redis<br/>RQ queue")]
     Redis --> Worker["worker<br/>RQ"]
     Worker --> DB
-    Worker -->|"read, extract, normalize,<br/>embed"| Vertex["Vertex AI<br/>Gemini 3.5 Flash-Lite<br/>and gemini-embedding-001"]
-    API -->|"summary, search"| Vertex
+    Worker -->|"read, extract, normalize,<br/>embed"| Model["OpenAI API<br/>gpt-6.1-terra<br/>and text-embedding-3-small"]
+    API -->|"summary, search"| Model
 ```
 
 - `web` serves the React and TypeScript app and forwards `/api` to the API. The browser never talks to the model.
 - `api` checks sign-in and patient access on every request, stores files and rows, and puts each new document on the queue so it can answer at once.
-- `worker` takes a document from the queue, asks Gemini for its facts, checks the answer, stores the facts and the embeddings, and runs the conflict rules.
+- `worker` takes a document from the queue, asks the model for its facts, checks the answer, stores the facts and the embeddings, and runs the conflict rules.
 - `db` holds the tables and the embeddings in one PostgreSQL database, so every search filters by patient in SQL.
-- Every model call goes through the backend or the worker, in `backend/app/model_client.py`. On the VM, the call signs in with the VM's service account, so no key file exists.
+- Every model call goes through the backend or the worker, in `backend/app/model_client.py`. The call signs in with `OPENAI_API_KEY`, which lives only in `.env` (on the VM, `/srv/app/.env`) and is never committed.
 
 The stack is React 19, TypeScript, Vite, Python 3.12, FastAPI, Pydantic, SQLAlchemy, Alembic, RQ, Redis, PostgreSQL 16 with pgvector, and Docker Compose. `docs/spec.md` lists the versions, the data model and the API.
 
@@ -113,7 +113,7 @@ Start here. Before you work in a folder, read its `README.md`.
 ## Credits
 
 - [Synthea](https://github.com/synthetichealth/synthea) (The MITRE Corporation, Apache License 2.0) generates the synthetic patients.
-- Gemini 3.5 Flash-Lite and `gemini-embedding-001` on Google Vertex AI read the documents and write the summaries.
+- OpenAI's `gpt-6.1-terra` and `text-embedding-3-small`, through the OpenAI API, read the documents and write the summaries.
 - The open-source libraries listed in `backend/requirements.txt` and `frontend/package.json`, among them FastAPI, Pydantic, SQLAlchemy, Alembic, RQ, pgvector, React, React Router, Vite and Vitest.
 - The documents embed the Bitstream Vera font that ships with reportlab, which draws them.
 - We built the application from the course template, not from a starter application. The Google Cloud deployment follows the P3 deployment pattern (`docs/deployment.md`).

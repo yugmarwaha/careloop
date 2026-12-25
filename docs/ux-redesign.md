@@ -67,7 +67,7 @@ The markers show the highest patient-safety risk (risk) and the highest friction
 
 1. **One colour means two things.** Green marks a document the AI finished (`DocumentsPage.tsx`) and a fact a person approved (`FactReviewPage.tsx`). Reading is not confirming.
 2. **Red is everywhere.** Unverified facts, Failed documents, every open-conflict count, and four of the five conflict rules all use the same red. A missing unit looks like a penicillin allergy conflict.
-3. **AI and human content look the same.** A fact's value looks the same whether Gemini proposed it or a clinician confirmed it. Summary sentences carry no AI mark.
+3. **AI and human content look the same.** A fact's value looks the same whether the model proposed it or a clinician confirmed it. Summary sentences carry no AI mark.
 4. **The selected row uses the warning colour** (`.fact-table__row.is-selected` in `FactReviewPage.css`).
 5. **Confidence shows false precision.** "AI confidence 0.97" sits on every fact, though the model's own estimate is uncalibrated.
 6. **The hierarchy is weak.** `--text-h2` is 16 px, the same as body text, and every region is the same white card.

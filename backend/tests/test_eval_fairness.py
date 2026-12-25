@@ -1,6 +1,6 @@
 """The fairness run (ST8CP3) on SQLite with fake models: a model blind to the patient's
 name and sex makes every side match, and one swayed by them is caught. Nothing
-connects to PostgreSQL or Gemini."""
+connects to PostgreSQL or the model."""
 
 import json
 import re
@@ -155,8 +155,8 @@ def setup(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Setup:
     s = Setup(tmp_path)
     monkeypatch.setenv("EVAL_DATABASE_URL", EVAL_URL)
     monkeypatch.setenv("POSTGRES_PASSWORD", "")
-    monkeypatch.setenv("MODEL_PROVIDER", "vertex")
-    monkeypatch.setenv("MODEL_NAME", "gemini-3.5-flash-lite")
+    monkeypatch.setenv("MODEL_PROVIDER", "openai")
+    monkeypatch.setenv("MODEL_NAME", "gpt-6.1-terra")
     get_settings.cache_clear()
     monkeypatch.setattr(fairness, "FAIRNESS_RESULTS_PATH", s.results)
 
@@ -177,7 +177,7 @@ def test_a_full_run_writes_the_results_and_prints_the_tally(
     assert setup.main() == 0
 
     written: dict[str, Any] = json.loads(setup.results.read_text())
-    assert written["model"] == "gemini-3.5-flash-lite"
+    assert written["model"] == "gpt-6.1-terra"
     assert written["tally"]["swap"]["all"] == 0 and written["tally"]["repeat"]["all"] == 1
     assert [p["id"] for p in written["pairs"]] == ["f02"]
     assert written["pairs"][0]["swap"]["facts"]
@@ -219,14 +219,14 @@ def test_a_model_error_stops_the_run_and_writes_nothing(
 ) -> None:
     # Such as HTTP 403: the same for every pair, so trying the rest only repeats it.
     setup.write_pairs(PAIRS["f02"], PAIRS["f07"])
-    denied = ModelClient(FakeBackend([ModelError("Gemini returned HTTP 403")]))
+    denied = ModelClient(FakeBackend([ModelError("The model returned HTTP 403")]))
     monkeypatch.setattr(fairness, "get_model_client", lambda: denied)
 
     assert setup.main() == 3
 
     assert not setup.results.exists()
     out = capsys.readouterr().out
-    assert "Stopped at f02, before f07: ModelError: Gemini returned HTTP 403" in out
+    assert "Stopped at f02, before f07: ModelError: The model returned HTTP 403" in out
     assert "No results file written" in out
 
 

@@ -365,7 +365,7 @@ class PageOut(BaseModel):
 
     page: int
     text: str
-    source: TextSource  # `transcription` when Gemini wrote it from an image
+    source: TextSource  # `transcription` when the model wrote it from an image
 
 
 @router.get("/documents/{document_id}/pages/{page}")

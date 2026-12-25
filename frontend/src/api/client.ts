@@ -230,7 +230,7 @@ export function documentFileUrl(documentId: number): string {
 
 export type FactKind = 'medication' | 'allergy' | 'diagnosis' | 'lab_result'
 
-/** What a fact says: Gemini's values, or a clinician's correction. Fields that do not
+/** What a fact says: the model's values, or a clinician's correction. Fields that do not
  * apply to the kind are null. Units and frequencies are as the document wrote them. */
 export interface FactValues {
   kind: FactKind
@@ -251,7 +251,7 @@ export interface FactValues {
 export interface TimelineFact {
   id: number
   kind: FactKind
-  /** The values are a clinician's correction, not Gemini's. */
+  /** The values are a clinician's correction, not the model's. */
   corrected: boolean
   values: FactValues
 }
@@ -275,11 +275,11 @@ export interface TimelineEntry {
  * says why. Only `approved` and `corrected` facts reach the summary and the timeline. */
 export type FactStatus = 'pending' | 'unverified' | 'approved' | 'corrected' | 'rejected'
 
-/** Gemini's values with where it found them. Never edited: a correction sits beside it. */
+/** The model's values with where it found them. Never edited: a correction sits beside it. */
 export interface ExtractedFact extends FactValues {
   quote: string
   page: number
-  /** Gemini's own guess, not a measured probability: shown, never used to decide. */
+  /** The model's own guess, not a measured probability: shown, never used to decide. */
   confidence: number
 }
 
@@ -318,7 +318,7 @@ export interface ReviewFact {
   needs_acknowledgement: boolean
   extracted: ExtractedFact
   correction: { values: FactValues; note: string | null } | null
-  /** The values in use: the correction if there is one, else Gemini's. */
+  /** The values in use: the correction if there is one, else the model's. */
   current: FactValues
   /** A medication's or allergy's generic name and drug class, once normalization has
    * found them; null for other kinds and before then. */
@@ -328,7 +328,7 @@ export interface ReviewFact {
   review: FactReview | null
 }
 
-/** One page's text as the evidence check read it. `transcription` means Gemini wrote
+/** One page's text as the evidence check read it. `transcription` means the model wrote
  * it from an image, so it is weaker evidence than a PDF's own text. */
 export interface PageText {
   page: number

@@ -1,8 +1,8 @@
-"""The patient summary: built by Gemini from approved and corrected facts only, with
+"""The patient summary: built by the model from approved and corrected facts only, with
 the facts each sentence states, and checked before anyone sees it.
 
 A summary is one attempt at generating: Generating, then Ready or Failed. Every
-sentence Gemini wrote is kept in `summary_sentences`, with the ids of the facts it
+sentence the model wrote is kept in `summary_sentences`, with the ids of the facts it
 cites and whether the citation check kept it, so a dropped sentence can be inspected
 (the evaluation reads them) but is never shown.
 
@@ -13,7 +13,7 @@ no other module has to remember to mark it. `summary_status` folds that, and the
 attempt, into the one word the patient list shows.
 
 Writing runs in the RQ worker (`write_summary_job`), not in the request, because a
-model call can take a minute and is retried. Gemini gets the approved and corrected
+model call can take a minute and is retried. The model gets the approved and corrected
 facts as data in an `untrusted` block, never the clinicians' notes, and answers with
 sentences and the ids of the facts each one states. `validation.check_sentence`, the
 citation check, then keeps or drops each sentence. A summary with no kept sentence
@@ -136,14 +136,14 @@ class Summary(Base):
 
 
 class SummarySentence(Base):
-    """One sentence Gemini wrote, in order, kept or dropped by the citation check."""
+    """One sentence the model wrote, in order, kept or dropped by the citation check."""
 
     __tablename__ = "summary_sentences"
     __table_args__ = (UniqueConstraint("summary_id", "position"),)
 
     id: Mapped[int] = mapped_column(primary_key=True)
     summary_id: Mapped[int] = mapped_column(ForeignKey(Summary.id))
-    position: Mapped[int] = mapped_column(Integer)  # 0, 1, 2, ... in Gemini's order
+    position: Mapped[int] = mapped_column(Integer)  # 0, 1, 2, ... in the model's order
     text: Mapped[str] = mapped_column(Text)
     # The ids of the facts the sentence states. JSON, not a join table: the list is
     # read and written whole, and the facts it names are approved or corrected ones,
@@ -251,14 +251,14 @@ class DraftSentence(BaseModel):
 
 
 class SummaryDraft(BaseModel):
-    """Gemini's answer. Every field has a default, so the mock client's `{}` is valid:
+    """The model's answer. Every field has a default, so the mock client's `{}` is valid:
     a summary with no sentences, which then fails as uncheckable."""
 
     sentences: list[DraftSentence] = []
 
 
 def _facts_block(facts: Sequence[AcceptedFact]) -> str:
-    """The facts as Gemini sees them: one `validation.fact_line` per fact, with its
+    """The facts as the model sees them: one `validation.fact_line` per fact, with its
     document's name and date. Never the notes, which are free text that a person wrote
     and the summary does not need."""
     return "\n".join(
@@ -304,7 +304,7 @@ def write_summary(db: Session, summary: Summary, client: ModelClient) -> None:
         draft = client.generate(TASK, SummaryDraft, untrusted=block)
 
     by_id = {f.fact.id: current_values(f.fact) for f in facts if f.fact.id is not None}
-    # The other names a fact goes by: as Gemini read it, before any correction, and
+    # The other names a fact goes by: as the model read it, before any correction, and
     # its generic name. A sentence may name a fact by any of them.
     aliases = {f.fact.id: (f.fact.extracted.name, f.fact.normalized_name)
                for f in facts if f.fact.id is not None}

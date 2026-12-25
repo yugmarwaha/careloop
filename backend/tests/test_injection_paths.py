@@ -186,7 +186,7 @@ def test_no_answer_schema_lets_the_model_set_a_review_or_check_result() -> None:
                 "answer with a field that only code or a clinician may set")
 
 
-def test_only_the_model_client_imports_the_google_sdk() -> None:
+def test_only_the_model_client_imports_the_openai_sdk() -> None:
     """Every call goes through `ModelClient.generate`, which builds the prompt with
     `build_prompt`. A module calling the SDK itself would skip the markers."""
     importers = set()
@@ -195,6 +195,6 @@ def test_only_the_model_client_imports_the_google_sdk() -> None:
             names = ([a.name for a in node.names] if isinstance(node, ast.Import)
                      else [f"{node.module}.{a.name}" for a in node.names]
                      if isinstance(node, ast.ImportFrom) and node.module else [])
-            if any(n == "google.genai" or n.startswith("google.genai.") for n in names):
+            if any(n == "openai" or n.startswith("openai.") for n in names):
                 importers.add(path.relative_to(BACKEND).as_posix())
     assert importers == {"app/model_client.py"}
