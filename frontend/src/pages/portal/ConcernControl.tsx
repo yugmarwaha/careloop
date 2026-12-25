@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Concern } from '../../api/client'
+import { Flag, MessageSquareText } from 'lucide-react'
 import { Button } from '../../components'
 import { formatDate } from '../../format'
 import { ConcernForm, type ConcernFormProps } from './ConcernForm'
@@ -41,7 +42,8 @@ export function ConcernControl({ about, label, open, openedOn = null, suggestion
 
   if (open || sentOn !== null) {
     return (
-      <p className="portal-item__told small" ref={told} tabIndex={-1}>
+      <p className="portal-told" ref={told} tabIndex={-1}>
+        <MessageSquareText aria-hidden="true" focusable="false" size={15} />
         {when ? `You told the clinic about this on ${formatDate(when)}` : 'You told the clinic about this'}
       </p>
     )
@@ -66,7 +68,7 @@ export function ConcernControl({ about, label, open, openedOn = null, suggestion
   }
   return (
     <div className="portal-item__actions">
-      <Button ref={button} size="small" variant="quiet" aria-label={label} onClick={() => setWriting(true)}>
+      <Button ref={button} size="small" variant="quiet" icon={Flag} aria-label={label} onClick={() => setWriting(true)}>
         Something looks wrong
       </Button>
     </div>

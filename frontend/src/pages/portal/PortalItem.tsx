@@ -1,5 +1,5 @@
 import { useId } from 'react'
-import { TriangleAlert } from 'lucide-react'
+import { FileText, TriangleAlert } from 'lucide-react'
 import { portalFileUrl, type Concern, type PortalItem as Item } from '../../api/client'
 import { formatDate, patientDocType } from '../../format'
 import { ConcernControl } from './ConcernControl'
@@ -27,36 +27,45 @@ export function PortalItem({ item, concernDate = null, onConcernSent, level = 3 
 
   return (
     <article className="portal-item" aria-labelledby={nameId}>
-      <Heading id={nameId} className="portal-item__name">
-        {item.name}
-      </Heading>
-      {details.length > 0 && <p className="portal-item__details">{details.join(' · ')}</p>}
-      {item.amount_hidden && (
-        <p className="portal-item__hidden">See the original document for the amount</p>
-      )}
-      <VerificationLabel item={item} />
+      <div className="portal-item__head">
+        <div className="portal-item__what">
+          <Heading id={nameId} className="portal-item__name">
+            {item.name}
+          </Heading>
+          {details.length > 0 && <p className="portal-item__details">{details.join(' · ')}</p>}
+          {item.amount_hidden && (
+            <p className="portal-item__hidden">See the original document for the amount</p>
+          )}
+        </div>
+        <VerificationLabel item={item} />
+      </div>
       {item.in_open_conflict && (
         <p className="portal-item__conflict">
           <TriangleAlert aria-hidden="true" focusable="false" size={16} />
           Your records do not agree about this. Your clinic is checking it.
         </p>
       )}
-      <p className="portal-item__source small">
-        From:{' '}
-        <a href={portalFileUrl(item.document_id, item.page)} target="_blank" rel="noreferrer">
-          {patientDocType(item.doc_type)}, {formatDate(item.document_date)}, page {item.page}
-        </a>
-      </p>
       {item.quote !== null && (
         <p className="portal-item__quote">Your document says: '{item.quote}'</p>
       )}
-      <ConcernControl
-        about={{ fact_id: item.fact_id }}
-        label={`Something looks wrong with ${item.name}`}
-        open={item.open_concern}
-        openedOn={concernDate}
-        onSent={onConcernSent}
-      />
+      <div className="portal-item__foot">
+        <p className="portal-item__source">
+          <FileText aria-hidden="true" focusable="false" size={15} />
+          <span>
+            From:{' '}
+            <a href={portalFileUrl(item.document_id, item.page)} target="_blank" rel="noreferrer">
+              {patientDocType(item.doc_type)}, {formatDate(item.document_date)}, page {item.page}
+            </a>
+          </span>
+        </p>
+        <ConcernControl
+          about={{ fact_id: item.fact_id }}
+          label={`Something looks wrong with ${item.name}`}
+          open={item.open_concern}
+          openedOn={concernDate}
+          onSent={onConcernSent}
+        />
+      </div>
     </article>
   )
 }

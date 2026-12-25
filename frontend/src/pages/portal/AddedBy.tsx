@@ -5,8 +5,8 @@ import { useText } from '../../preferences/context'
 export function AddedBy({ document }: { document: PortalDocument }) {
   const text = useText()
   return (
-    <p className="portal-document__meta muted">
+    <span className="portal-added-by">
       Added by {document.added_by_name}, {text.roles[document.added_by_role]}
-    </p>
+    </span>
   )
 }

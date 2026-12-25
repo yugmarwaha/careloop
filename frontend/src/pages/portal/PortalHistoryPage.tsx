@@ -1,6 +1,6 @@
 import { useId, useMemo, useState, type ReactNode } from 'react'
 import { api, portalFileUrl, type Concern, type HistoryEntry } from '../../api/client'
-import { Card, PageHeading } from '../../components'
+import { PageHeading, StateMessage } from '../../components'
 import { AddedBy } from './AddedBy'
 import { ClosingNote } from './ClosingNote'
 import { DocumentStateLabel } from './DocumentStateLabel'
@@ -41,13 +41,13 @@ function History({ entries, concerns }: HistoryData) {
         {status}
       </p>
       {entries.length === 0 ? (
-        <Card>
-          <p>Your clinic has not added any documents yet.</p>
-        </Card>
+        <div className="card">
+          <StateMessage variant="empty" art="timeline" title="Your clinic has not added any documents yet." />
+        </div>
       ) : (
-        <ol className="portal-list portal-history">
+        <ol className="portal-timeline">
           {entries.map((entry) => (
-            <li key={entry.document.id}>
+            <li key={entry.document.id} className="portal-timeline__entry">
               <Entry entry={entry}>
                 {entry.items.map((item) => (
                   <PortalItem
@@ -73,21 +73,30 @@ function Entry({ entry, children }: { entry: HistoryEntry; children: ReactNode[]
   const { document } = entry
   return (
     <section className="card portal-entry" aria-labelledby={titleId}>
-      <h2 id={titleId} className="portal-document__title">
-        <a href={portalFileUrl(document.id)} target="_blank" rel="noreferrer">
-          {documentTitle(document)}
-        </a>
-      </h2>
-      <AddedBy document={document} />
+      <header className="portal-entry__head">
+        <h2 id={titleId} className="portal-entry__title">
+          <a href={portalFileUrl(document.id)} target="_blank" rel="noreferrer">
+            {documentTitle(document)}
+          </a>
+        </h2>
+        <p className="portal-entry__meta">
+          <AddedBy document={document} />
+        </p>
+      </header>
       {document.state === 'being_read' && (
-        <p>Your clinic is still reading this document. What it says will show here.</p>
+        <p className="portal-entry__state">
+          <DocumentStateLabel state="being_read" />
+          <span>Your clinic is still reading this document. What it says will show here.</span>
+        </p>
       )}
       {document.state === 'checking' && (
-        <p>
+        <p className="portal-entry__state">
           <DocumentStateLabel state="checking" />
         </p>
       )}
-      {document.state === 'ready' && children.length === 0 && <p>No items were read from it.</p>}
+      {document.state === 'ready' && children.length === 0 && (
+        <p className="portal-entry__state portal-empty">No items were read from it.</p>
+      )}
       {children.length > 0 && <div className="portal-entry__items">{children}</div>}
     </section>
   )

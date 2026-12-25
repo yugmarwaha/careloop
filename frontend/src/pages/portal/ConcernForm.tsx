@@ -55,7 +55,7 @@ export function ConcernForm({ about, suggestion = '', onSent, onCancel }: Concer
           <textarea
             {...control}
             ref={box}
-            rows={3}
+            rows={4}
             maxLength={CONCERN_MAX}
             value={message}
             onChange={(event) => {

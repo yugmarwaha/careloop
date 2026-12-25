@@ -59,8 +59,11 @@ describe('the portal Home page', () => {
 
     const records = await screen.findByRole('region', { name: 'Your records' })
     expect(records).toHaveTextContent('12 items verified by your clinician, 3 not yet verified.')
-    expect(within(records).getByRole('link', { name: 'Your clinic answered 1 message.' }))
+    expect(within(records).getByRole('link', { name: 'Messages Your clinic answered 1 message.' }))
       .toHaveAttribute('href', '/portal/messages')
+    expect(within(records).getByRole('link', { name: /^My health / })).toHaveAttribute('href', '/portal/health')
+    expect(within(records).getByRole('link', { name: 'Documents 7 documents, 2 new' }))
+      .toHaveAttribute('href', '/portal/documents')
 
     const news = within(screen.getByRole('region', { name: "What's new" })).getAllByRole('listitem')
     expect(news).toHaveLength(5)
