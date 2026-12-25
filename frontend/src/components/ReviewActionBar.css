@@ -1,0 +1,169 @@
+/* ReviewActionBar: the last thing in the selected fact's open row, above a rule. Values
+   come from styles/tokens.css. Flat: it moves with the selection, so it needs no
+   shadow or stickiness to stay in reach. */
+.review-bar {
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--color-border);
+  font-size: var(--text-16);
+  line-height: var(--leading-tight);
+}
+
+.review-bar__main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.review-bar__actions,
+.review-bar__nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.review-bar__nav {
+  margin-inline-start: auto;
+}
+
+.review-bar__position {
+  margin: 0 var(--space-1) 0 0;
+  color: var(--color-ink-muted);
+  white-space: nowrap;
+}
+
+.review-bar__toggle,
+.review-bar__dismiss {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--control-height);
+  padding: 0 var(--space-2);
+  font: inherit;
+  color: var(--color-accent);
+  background: none;
+  border: 0;
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+}
+
+/* The dismiss cross: a 32 px round icon button, its name in a Tip. */
+.review-bar__dismiss {
+  justify-content: center;
+  width: var(--control-height);
+  padding: 0;
+  color: var(--color-ink-muted);
+}
+
+/* Previous and Next: round icon buttons, their names (with the key) in a Tip. */
+.review-bar__step {
+  width: var(--control-height);
+  padding: 0;
+}
+
+.review-bar__toggle:hover,
+.review-bar__dismiss:hover {
+  background: var(--color-surface-subtle);
+}
+
+.review-bar__toggle {
+  justify-content: center;
+  width: var(--control-height);
+  padding: 0;
+  color: var(--color-ink-muted);
+}
+
+.review-bar__toggle[aria-expanded='true'] {
+  color: var(--color-accent);
+  background: var(--color-row-selected);
+}
+
+.review-bar__toggle-icon,
+.review-bar__dismiss-icon,
+.review-bar__refused-icon {
+  display: block;
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+
+/* A refusal is amber words with an icon: red means patient risk only. */
+.review-bar__refused {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 0;
+  font-weight: var(--weight-semibold);
+  color: var(--color-caution-text);
+}
+
+.review-bar__shortcuts {
+  margin-top: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-surface-subtle);
+  border-radius: var(--radius-md);
+}
+
+.review-bar__shortcuts-note {
+  margin: 0 0 var(--space-2);
+  color: var(--color-ink-muted);
+}
+
+.review-bar__shortcuts dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+  gap: var(--space-1) var(--space-3);
+  margin: 0 0 var(--space-2);
+}
+
+.review-bar__shortcuts dl > div {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.review-bar__shortcuts dd {
+  margin: 0;
+}
+
+.review-bar__shortcuts kbd {
+  display: inline-block;
+  min-width: 1.5rem;
+  padding: 0 var(--space-1);
+  font-family: var(--font-mono);
+  text-align: center;
+  background: var(--color-surface-subtle);
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius-sm);
+}
+
+.review-bar__switch {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* The last decision, with Undo. It stays until the next decision or Dismiss, with no
+   timer, so nobody has to be quick to take it back (WCAG 2.2.1). */
+.review-bar__toast {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
+  color: var(--color-ink);
+  background: var(--color-surface);
+  border-radius: var(--radius-pill);
+  box-shadow: var(--shadow-card-raised);
+}
+
+.review-bar__toast > p:first-child {
+  flex: 1 1 12rem;
+  margin: 0;
+}
+
+.review-bar__toast .review-bar__refused {
+  flex-basis: 100%;
+}

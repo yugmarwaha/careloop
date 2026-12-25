@@ -1,0 +1,700 @@
+/* Styles for the shared components. Every value comes from styles/tokens.css; nothing
+   here names a raw colour, font size or weight. */
+
+/* Button: 32 px, 14 px medium text, a pill like the sign-in button (decision
+   ymarwaha/031). One primary per area. */
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--control-height);
+  padding: 0 var(--space-4);
+  font: inherit;
+  font-size: var(--text-14);
+  font-weight: var(--weight-medium);
+  line-height: var(--leading-tight);
+  white-space: nowrap;
+  color: var(--color-ink);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+}
+
+.button:hover {
+  background: var(--color-row-hover);
+}
+
+/* The sign-in button's colours, now the app's primary (decision ymarwaha/037): near-black
+   at rest, a step lighter under the pointer, almost black pressed (near-white with dark
+   text in dark mode). A soft shadow lifts it off its card; pressing drops it. */
+.button--primary {
+  color: var(--color-on-primary);
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  box-shadow: var(--shadow-button);
+}
+
+.button--primary:hover {
+  background: var(--color-primary-hover);
+  border-color: var(--color-primary-hover);
+}
+
+.button--primary:active {
+  background: var(--color-primary-pressed);
+  border-color: var(--color-primary-pressed);
+  box-shadow: none;
+}
+
+.button--quiet {
+  border-color: transparent;
+  background: transparent;
+}
+
+.button--quiet:hover {
+  background: var(--color-surface-subtle);
+}
+
+.button--small {
+  min-height: calc(var(--control-height) - var(--space-1));
+  padding: 0 var(--space-3);
+}
+
+.button__icon {
+  flex: none;
+}
+
+/* Disabled is a neutral pair, not opacity: opacity lowers the contrast of whatever
+   colours sit under it, and nothing tests that. This pair is in tokens.test.ts. */
+.button:disabled {
+  color: var(--color-disabled-text);
+  background: var(--color-disabled-bg);
+  border-color: var(--color-disabled-bg);
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .button {
+    transition:
+      background-color var(--motion-fast) ease-out,
+      border-color var(--motion-fast) ease-out,
+      box-shadow var(--motion-fast) ease-out;
+  }
+}
+
+/* Field: a 14 px label over a 36 px control. */
+.field {
+  margin-bottom: var(--space-4);
+}
+
+.field__label {
+  display: block;
+  margin-bottom: var(--space-1);
+  font-size: var(--text-14);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-tight);
+}
+
+.field__hint {
+  margin: 0 0 var(--space-1);
+  font-size: var(--text-14);
+  color: var(--color-ink-muted);
+}
+
+.field input,
+.field select,
+.field textarea {
+  width: 100%;
+  min-height: calc(var(--control-height) + var(--space-1));
+  padding: var(--space-1) var(--space-2);
+  font: inherit;
+  color: var(--color-ink);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius-sm);
+}
+
+.field [aria-invalid='true'] {
+  border-color: var(--color-caution-border);
+  box-shadow: inset 0 0 0 1px var(--color-caution-border);
+}
+
+.field__error {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-14);
+  font-weight: var(--weight-semibold);
+  color: var(--color-caution-text);
+}
+
+.field__error-icon {
+  flex: none;
+}
+
+/* Notice: a slim strip, icon then words, a 4 px edge in the tone. Red is reserved for
+   patient risk, so errors are amber with a circle icon and warnings amber with a
+   triangle. */
+.notice {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+  padding: var(--space-2) var(--space-3);
+  max-width: none;
+  font-size: var(--text-16);
+  line-height: var(--leading-prose);
+  border: 1px solid;
+  border-left-width: 4px;
+  border-radius: var(--radius-sm);
+}
+
+.notice__icon {
+  flex: none;
+  margin-top: 0.125rem;
+}
+
+.notice__body {
+  min-width: 0;
+  max-width: var(--measure);
+}
+
+.notice__body > :first-child {
+  margin-top: 0;
+}
+
+.notice__body > :last-child {
+  margin-bottom: 0;
+}
+
+.notice--info {
+  color: var(--color-ink);
+  background: var(--color-surface);
+  border-color: var(--color-neutral-border);
+}
+
+.notice--info .notice__icon {
+  color: var(--color-neutral-text);
+}
+
+.notice--warn,
+.notice--error {
+  color: var(--color-caution-text);
+  background: var(--color-caution-bg);
+  border-color: var(--color-caution-border);
+}
+
+/* Card: the sign-in card's family on the page (decision ymarwaha/031). White, 20 px
+   corners, no border, a soft shadow (--shadow-card) that lifts it off the page, and
+   24 px of room inside. Other panels drawn as one surface (the Conflicts and Timeline
+   tables) use the same three tokens.
+   .card--raised  the panel the task is in, lifted a little more
+   .card--quiet   no fill, edge or shadow, only a rule above: supporting material
+   .card__header  a heading row: title on the left, counts or actions on the right */
+.card {
+  margin-bottom: var(--space-5);
+  padding: var(--space-6);
+  background: var(--color-surface);
+  border: 0;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+}
+
+.card > h2 {
+  font-size: var(--text-16);
+}
+
+.card--raised {
+  box-shadow: var(--shadow-card-raised);
+}
+
+.card--quiet {
+  background: transparent;
+  border: 0 solid var(--color-border);
+  border-top-width: 1px;
+  border-radius: 0;
+  box-shadow: none;
+  padding-inline: 0;
+}
+
+@media (max-width: 39.9375rem) {
+  .card {
+    padding: var(--space-4);
+  }
+}
+
+.card__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  margin-bottom: var(--space-3);
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.card__header > h2,
+.card__header > h3 {
+  margin: 0;
+  font-size: var(--text-16);
+}
+
+.card--flush {
+  padding: 0;
+}
+
+/* A table that fills a flush card follows its rounded corners: the header band's
+   outer cells round the top, the last row's the bottom. Rounding the cells, not
+   clipping the card, keeps the header free to stick (no overflow on the card). */
+.card--flush > .data-table:first-child thead tr:first-child > :first-child {
+  border-top-left-radius: var(--radius-lg);
+}
+
+.card--flush > .data-table:first-child thead tr:first-child > :last-child {
+  border-top-right-radius: var(--radius-lg);
+}
+
+.card--flush > .data-table:last-child tbody tr:last-child > :first-child {
+  border-bottom-left-radius: var(--radius-lg);
+}
+
+.card--flush > .data-table:last-child tbody tr:last-child > :last-child {
+  border-bottom-right-radius: var(--radius-lg);
+}
+
+/* A wide table scrolls sideways inside its card on a narrow screen only. A scroll box
+   is what a sticky header sticks to, so where the table fits the card must not be one,
+   or the header would never stick.
+   Where the card does scroll, its header sticks to the card, not the page, and the
+   card never scrolls down, so the header stays at the card's top (top: 0). The page's
+   offset (--sticky-top) would push it down that far inside the card, over the first
+   rows (decision sbhargava24/034). */
+@media (max-width: 63.9375rem) {
+  .card--flush {
+    overflow-x: auto;
+  }
+
+  .card--flush .data-table thead th {
+    top: 0;
+  }
+}
+
+.card--flush > h2 {
+  padding: var(--space-4) var(--space-5) 0;
+}
+
+/* Page heading: the 24 px title, with a 14 px breadcrumb above it. */
+.page-heading {
+  margin-bottom: var(--space-4);
+}
+
+.page-heading__breadcrumb {
+  margin-bottom: var(--space-1);
+  font-size: var(--text-14);
+  line-height: var(--leading-tight);
+}
+
+.page-heading h1 {
+  margin: 0;
+  font-size: var(--text-24);
+}
+
+.page-heading__subtitle {
+  margin: var(--space-1) 0 0;
+  max-width: var(--measure);
+}
+
+/* Tab navigation (decision ymarwaha/034): 48 px tabs of 16 px words, each with its
+   icon and any count pill. The current one is ink, semibold, with a 3 px accent
+   underline and its icon in the accent; the others are muted ink (AA) that darkens
+   under the pointer on a rounded tint. */
+.tab-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin-bottom: var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.tab-nav__tab {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: calc(var(--tab-height) + var(--space-1));
+  padding: 0 var(--space-4);
+  margin-bottom: -1px;
+  font-size: var(--text-16);
+  font-weight: var(--weight-medium);
+  color: var(--color-ink-muted);
+  text-decoration: none;
+  border-bottom: 3px solid transparent;
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
+}
+
+.tab-nav__icon {
+  flex: none;
+}
+
+.tab-nav__tab:hover {
+  color: var(--color-ink);
+  background: var(--color-row-hover);
+}
+
+.tab-nav__tab[aria-current='page'] {
+  color: var(--color-ink);
+  font-weight: var(--weight-semibold);
+  border-bottom-color: var(--color-accent);
+}
+
+.tab-nav__tab[aria-current='page'] .tab-nav__icon {
+  color: var(--color-accent);
+}
+
+.tab-nav__tab:focus-visible {
+  outline-offset: var(--focus-offset-inset);
+}
+
+/* On a phone the five tabs scroll sideways in one row instead of wrapping into three. */
+@media (max-width: 47.9375rem) {
+  .tab-nav {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: thin;
+  }
+
+  .tab-nav__tab {
+    flex: none;
+    padding: 0 var(--space-3);
+  }
+}
+
+/* Data table: every work queue and list. 40 px rows, a 36 px sticky header band,
+   14 px cells at 1.3, hairline rules, no zebra. Text left, numbers right (.data-table__num).
+   .data-table--interactive  rows that open something: hover tint, and the row shows
+                             focus (tint and a 3 px accent edge) while its link has it.
+   --sticky-top              the height of the bars above the table: the top bar by
+                             default, the top bar and patient banner in the workspace
+                             (PatientWorkspace sets it). */
+.data-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: var(--text-14);
+  line-height: var(--leading-tight);
+}
+
+.data-table thead th {
+  position: sticky;
+  top: var(--sticky-top, var(--topbar-height));
+  z-index: 2; /* above the controls lifted over the row link's cover (z-index 1) */
+  height: var(--header-row-height);
+  padding: 0 var(--space-3);
+  vertical-align: middle;
+  white-space: nowrap;
+  font-size: var(--text-14);
+  font-weight: var(--weight-semibold);
+  color: var(--color-ink-muted);
+  background: var(--color-surface-subtle);
+  border-bottom: 1px solid var(--color-border-control);
+}
+
+.data-table tbody th,
+.data-table tbody td {
+  height: var(--row-height);
+  padding: var(--space-2) var(--space-3);
+  vertical-align: middle;
+  font-weight: var(--weight-regular);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.data-table tbody tr:last-child > * {
+  border-bottom: 0;
+}
+
+/* A row's heading cell reads as data, not as a header band. */
+.data-table tbody th {
+  color: var(--color-ink);
+  background: transparent;
+}
+
+.data-table .data-table__num {
+  text-align: right;
+}
+
+/* A right-aligned figure never splits across two lines. */
+.data-table .data-table__num {
+  white-space: nowrap;
+}
+
+.data-table--interactive tbody tr:hover > * {
+  background: var(--color-row-hover);
+}
+
+.data-table--interactive tbody tr:focus-within > * {
+  background: var(--color-row-selected);
+}
+
+.data-table--interactive tbody tr:focus-within > :first-child {
+  box-shadow: inset 3px 0 0 var(--color-accent);
+}
+
+.data-table--interactive tbody a:focus-visible {
+  outline-offset: var(--focus-offset);
+}
+
+/* The link that opens a row: the row's one tab stop. Its ::after covers the row, so a
+   click anywhere on the row follows it; cells with their own controls sit above it. */
+.data-table__row-link {
+  font-weight: var(--weight-semibold);
+  color: var(--color-ink);
+  text-decoration: none;
+}
+
+.data-table__row-link:hover {
+  text-decoration: underline;
+}
+
+/* The whole row is the link's target, so it takes the pointer, and under the pointer
+   the name underlines as the link it is (decision ymarwaha/032). */
+.data-table--interactive tbody tr {
+  position: relative;
+  cursor: pointer;
+}
+
+.data-table--interactive tbody tr:hover .data-table__row-link {
+  text-decoration: underline;
+}
+
+.data-table--interactive .data-table__row-link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.data-table--interactive tbody :is(button, a:not(.data-table__row-link), input, select) {
+  position: relative;
+  z-index: 1;
+}
+
+/* A sortable column header (SortHeader): a button with the sort direction icon. */
+.sort-header {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 0;
+  font: inherit;
+  font-weight: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.sort-header:hover {
+  color: var(--color-ink);
+}
+
+.sort-header__icon {
+  flex: none;
+}
+
+/* Confirm dialog: the one place, with the citation popover, that floats and casts a
+   shadow. The backdrop dims the page so the question is the only thing in reach. */
+.dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  padding: var(--space-6);
+  background: var(--color-backdrop);
+}
+
+.dialog {
+  width: min(32rem, 100%);
+  padding: var(--space-6);
+  background: var(--color-surface);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-overlay);
+}
+
+.dialog h2 {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-20);
+}
+
+.dialog__body {
+  margin: 0 0 var(--space-5);
+  max-width: var(--measure);
+}
+
+.dialog__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+/* BrandMark (decision ymarwaha/030): the ring-and-heartbeat mark. Its colours are custom
+   properties so one SVG serves both surfaces: unset, they fall back to the dark chrome's
+   colours (teal to near-white ring, white beat); a light surface sets them on the mark
+   or an ancestor (the sign-in card). The user of the mark sets its size. */
+.brand-mark {
+  flex: none;
+}
+
+.brand-mark__from {
+  stop-color: var(--brand-mark-from, var(--color-brand-loop));
+}
+
+.brand-mark__to {
+  stop-color: var(--brand-mark-to, var(--color-brand-loop-light));
+}
+
+.brand-mark__ring {
+  fill: none;
+  stroke-width: 2.75;
+  stroke-linecap: round;
+}
+
+.brand-mark__dot {
+  fill: var(--brand-mark-dot, var(--color-brand-loop-light));
+}
+
+.brand-mark__beat {
+  fill: none;
+  stroke: var(--brand-mark-beat, var(--color-on-chrome));
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Tip: the one tooltip (Tip.tsx, decisions ymarwaha/031 and ymarwaha/034). The icon's
+   words in ink on white, in a small bubble with the floating shadow. Hidden until its
+   parent (.has-tip, or a rule of the parent's own such as the collapsed rail's) is
+   hovered or holds keyboard focus. It never takes the pointer. */
+.has-tip {
+  position: relative;
+}
+
+.tip {
+  position: absolute;
+  top: calc(100% + var(--space-2));
+  right: 0;
+  z-index: 6;
+  padding: var(--space-1) var(--space-2);
+  font-size: var(--text-14);
+  font-weight: var(--weight-medium);
+  letter-spacing: normal;
+  line-height: var(--leading-tight);
+  white-space: nowrap;
+  color: var(--color-ink);
+  background: var(--color-surface);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-float);
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+}
+
+.tip--start {
+  right: auto;
+  left: 0;
+}
+
+/* Beside the element instead: to its right, centred on it (the rail's icons). */
+.tip--side {
+  top: 50%;
+  right: auto;
+  left: calc(100% + var(--space-3));
+  transform: translateY(-50%);
+}
+
+/* A tip that names its element stays in the accessibility tree while hidden: clipped
+   to nothing, as .visually-hidden clips, instead of visibility: hidden. */
+.tip--names {
+  visibility: visible;
+  clip-path: inset(50%);
+}
+
+.has-tip:hover > .tip,
+.has-tip:focus-visible > .tip,
+.has-tip:has(:focus-visible) > .tip {
+  opacity: 1;
+  visibility: visible;
+  clip-path: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* The tip waits a moment, so passing the pointer over a row of icons does not flash
+     every bubble. */
+  .tip {
+    transition:
+      opacity var(--motion-fast) ease-out,
+      visibility 0s linear var(--motion-fast);
+  }
+
+  .has-tip:hover > .tip,
+  .has-tip:focus-visible > .tip,
+  .has-tip:has(:focus-visible) > .tip {
+    transition:
+      opacity var(--motion-fast) ease-out 400ms,
+      visibility 0s linear 400ms;
+  }
+}
+
+/* Paper has no pointer. */
+@media print {
+  .tip {
+    display: none;
+  }
+}
+
+/* CountPill: a solid, rounded count, such as a tab's "4" (decision ymarwaha/034). The
+   tone's tint as a fill with its text colour, no edge and no icon: a count is a number
+   to read at a glance, and the tab's words say what it counts. */
+.count-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.5rem;
+  height: 1.5rem;
+  padding: 0 var(--space-2);
+  font-size: var(--text-14);
+  font-weight: var(--weight-semibold);
+  line-height: 1;
+  font-variant-numeric: var(--font-numeric);
+  color: var(--color-neutral-text);
+  background: var(--color-neutral-bg);
+  border-radius: var(--radius-pill);
+}
+
+.count-pill--ai {
+  color: var(--color-ai-text);
+  background: var(--color-ai-bg);
+}
+
+.count-pill--human {
+  color: var(--color-human-text);
+  background: var(--color-human-bg);
+}
+
+.count-pill--caution {
+  color: var(--color-caution-text);
+  background: var(--color-caution-bg);
+}
+
+.count-pill--risk {
+  color: var(--color-risk-text);
+  background: var(--color-risk-bg);
+}
+
+/* Windows high contrast drops the fill: keep an edge so the pill still reads as one. */
+@media (forced-colors: active) {
+  .count-pill {
+    border: 1px solid CanvasText;
+  }
+}

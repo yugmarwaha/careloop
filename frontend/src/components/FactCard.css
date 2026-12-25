@@ -1,0 +1,240 @@
+/* FactCard: one fact as a slim row of the Facts tab's list (decision ymarwaha/034): a
+   status icon, then the value with the rest of the width. Each fact stays an <article>
+   (FactCard.tsx). The icon's shape and colour repeat its status, and its words, who
+   decided and the source are in its tip, so the row needs no other columns. Values
+   come from styles/tokens.css. */
+.fact-card {
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.fact-card__row {
+  position: relative; /* the select button's cover fills the row */
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: var(--space-3);
+  padding: 0 var(--space-4);
+  min-height: calc(var(--row-height) + var(--space-2));
+  font-size: var(--text-16);
+  line-height: var(--leading-tight);
+}
+
+.fact-card__row > * {
+  margin: 0;
+}
+
+/* Hover and focus tint the row, because the row opens something. */
+.fact-card:not(.is-selected) .fact-card__row:hover {
+  background: var(--color-row-hover);
+}
+
+.fact-card__row:focus-within {
+  background: var(--color-row-selected);
+  box-shadow: inset 3px 0 0 var(--color-accent);
+}
+
+/* The fact under review, its row and what opens under it: the selected-row tint and an
+   accent edge, never a status colour, so "selected" and "look out" stay two meanings. */
+.fact-card.is-selected {
+  background: var(--color-row-selected);
+  box-shadow: inset 3px 0 0 var(--color-accent);
+  border-bottom-color: var(--color-border-control);
+}
+
+.fact-card__kind {
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-14);
+  color: var(--color-ink-muted);
+}
+
+.fact-card__value {
+  margin: 0;
+  font-size: var(--text-16);
+  font-weight: var(--weight-medium);
+  line-height: var(--leading-tight);
+}
+
+.is-selected .fact-card__value {
+  margin-bottom: 0;
+  font-size: var(--text-20);
+  font-weight: var(--weight-semibold);
+}
+
+/* The value is the row's one tab stop. Its ::after covers the row, so a click anywhere
+   on it selects the fact, and draws the focus ring inset around the whole row. */
+.fact-card__select {
+  display: block;
+  width: 100%;
+  padding: var(--space-2) 0;
+  font: inherit;
+  color: var(--color-ink);
+  text-align: start;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.fact-card__select::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.fact-card__select:hover {
+  text-decoration: underline;
+}
+
+.fact-card__select:focus-visible {
+  outline: none;
+}
+
+.fact-card__select:focus-visible::after {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset-inset);
+}
+
+.fact-card__amount {
+  font-variant-numeric: var(--font-numeric);
+}
+
+.fact-card__unit {
+  font-weight: var(--weight-regular);
+  color: var(--color-ink-muted);
+}
+
+/* The status icon: the tone's colour, on a 28 px round tint. It sits above the select
+   button's cover, so its tip shows on hover; the tip also shows while the row's button
+   has keyboard focus, so the words are there for the keyboard too. */
+.fact-card__status {
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: var(--radius-pill);
+}
+
+.fact-card__status--ai { color: var(--color-ai-text); background: var(--color-ai-bg); }
+.fact-card__status--caution { color: var(--color-caution-text); background: var(--color-caution-bg); }
+.fact-card__status--human { color: var(--color-human-text); background: var(--color-human-bg); }
+.fact-card__status--neutral { color: var(--color-neutral-text); background: var(--color-neutral-bg); }
+
+/* AI output keeps its dashed edge, as on every AI mark. */
+.fact-card__status--ai {
+  box-shadow: none;
+  outline: 1px dashed var(--color-ai-border);
+  outline-offset: -1px;
+}
+
+.fact-card__status-icon {
+  flex: none;
+}
+
+.fact-card__row:has(.fact-card__select:focus-visible) .fact-card__status > .tip {
+  opacity: 1;
+  visibility: visible;
+  clip-path: none;
+}
+
+.fact-card__status-words {
+  font-weight: var(--weight-semibold);
+}
+
+/* What opens under the selected row. */
+.fact-card__detail {
+  display: grid;
+  gap: var(--space-2);
+  padding: 0 var(--space-4) var(--space-3);
+  font-size: var(--text-16);
+  line-height: var(--leading-prose);
+}
+
+.fact-card__detail > * {
+  margin: 0;
+}
+
+.fact-card__was {
+  color: var(--color-ink-muted);
+}
+
+.fact-card__was s {
+  font-variant-numeric: var(--font-numeric);
+}
+
+.fact-card__problems,
+.fact-card__confidence {
+  color: var(--color-caution-text);
+}
+
+/* Each reason starts with the warning icon; a long reason wraps beside it, not under. */
+.fact-card__problems li,
+.fact-card__confidence {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.fact-card__problem-icon,
+.fact-card__provenance-icon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+
+/* The quote, in the interface face like the source page beside it, upright so a dose
+   reads clearly. Its yellow edge ties it to the filled quote on that page. It runs the
+   full width of the open row (decision ymarwaha/034, "Facts tab layout, second pass"). */
+.fact-card__evidence {
+  max-width: none;
+}
+
+.fact-card__quote {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--text-16);
+  line-height: var(--leading-prose);
+  color: var(--color-paper-ink);
+  background: var(--color-paper);
+  border: 0;
+  border-left: 3px solid var(--color-mark-selected);
+  border-radius: var(--radius-md);
+  box-shadow: inset 0 0 0 1px var(--color-border);
+  overflow-wrap: anywhere;
+}
+
+.fact-card__quote::before {
+  content: '“';
+}
+
+.fact-card__quote::after {
+  content: '”';
+}
+
+/* One muted line under the quote: the file, the page and who stands behind the value,
+   led by the status's icon in its colour. */
+.fact-card__where {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
+  font-size: var(--text-14);
+  color: var(--color-ink-muted);
+  overflow-wrap: anywhere;
+}
+
+.fact-card__where--ai .fact-card__provenance-icon { color: var(--color-ai-text); }
+.fact-card__where--caution .fact-card__provenance-icon { color: var(--color-caution-text); }
+.fact-card__where--human .fact-card__provenance-icon { color: var(--color-human-text); }
+.fact-card__where--neutral .fact-card__provenance-icon { color: var(--color-neutral-text); }
+
+.fact-card__note {
+  max-width: var(--measure);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .fact-card,
+  .fact-card__row {
+    transition: background-color var(--motion-fast);
+  }
+}

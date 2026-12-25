@@ -1,0 +1,122 @@
+/* AllergyBand: the allergy line in the patient header card, beside the identity chips or
+   on a row of its own, so it never wraps off screen (decision ymarwaha/034). Each state leads with a pill in
+   words and an icon; the explanation follows in readable ink. Known allergies are the
+   one loud element of the workspace: a risk-tinted band with a solid red pill and a
+   chip per allergen. "Not recorded" and "unavailable" take the amber caution pill, on
+   no band, so they read as a status and not a generic notice. Tokens only. */
+.allergy-band {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  font-size: var(--text-16);
+  line-height: var(--leading-tight);
+}
+
+.allergy-band--known {
+  padding: var(--space-2) var(--space-3);
+  color: var(--color-risk-text);
+  background: var(--color-risk-bg);
+  border: 1px solid var(--color-risk-border);
+  border-left: 4px solid var(--color-risk-strong);
+  border-radius: var(--radius-md);
+}
+
+/* The pill that names the state: 28 px, semibold, the state's colours. */
+.allergy-band__pill {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 1.75rem;
+  padding: 0 var(--space-3) 0 var(--space-2);
+  font-size: var(--text-14);
+  font-weight: var(--weight-semibold);
+  border: 1px solid;
+  border-radius: var(--radius-pill);
+}
+
+.allergy-band--neutral .allergy-band__pill {
+  color: var(--color-neutral-text);
+  background: var(--color-neutral-bg);
+  border-color: var(--color-neutral-border);
+}
+
+.allergy-band--caution .allergy-band__pill {
+  color: var(--color-caution-text);
+  background: var(--color-caution-bg);
+  border-color: var(--color-caution-border);
+}
+
+/* Known allergies: a solid red pill with white words, the strongest mark on the page. */
+.allergy-band--known .allergy-band__pill {
+  color: var(--color-on-accent);
+  background: var(--color-risk-strong);
+  border-color: var(--color-risk-strong);
+}
+
+.allergy-band__icon {
+  flex: none;
+}
+
+.allergy-band__items {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  color: var(--color-ink);
+}
+
+/* One allergen: a white chip edged in the risk border, name semibold, reaction after. */
+.allergy-band__item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 1.75rem;
+  padding: 0 var(--space-3);
+  background: var(--color-surface);
+  border: 1px solid var(--color-risk-border);
+  border-radius: var(--radius-pill);
+}
+
+.allergy-band__name {
+  font-weight: var(--weight-semibold);
+}
+
+.allergy-band__reaction {
+  font-size: var(--text-14);
+  color: var(--color-ink-muted);
+}
+
+.allergy-band__meta {
+  font-size: var(--text-14);
+  color: var(--color-ink);
+}
+
+.allergy-band--known .allergy-band__meta {
+  color: var(--color-risk-text);
+}
+
+.allergy-band__ai {
+  flex: none;
+  color: var(--color-ai-text);
+}
+
+.allergy-band__action {
+  margin-left: auto;
+  padding: 0;
+  font: inherit;
+  font-size: var(--text-14);
+  font-weight: var(--weight-medium);
+  color: var(--color-accent);
+  text-decoration: underline;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+/* Windows high contrast: the pill keeps an edge in the system's colours. */
+@media (forced-colors: active) {
+  .allergy-band__pill {
+    border-color: CanvasText;
+  }
+}

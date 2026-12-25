@@ -1,0 +1,87 @@
+/* StatusLabel: the base pill and one rule per tone (decision ymarwaha/034). A 28 px
+   rounded pill: 14 px medium text, the tone's tint as a solid fill and its text colour,
+   and an edge only where it means something: the dashed edge of AI output. The other
+   tones' edges match their fill, so the pill reads as one calm shape. The left padding
+   is smaller than the right because the icon's own box has space in it. */
+.status-label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 1.75rem;
+  padding: 0.125rem var(--space-3) 0.125rem var(--space-2);
+  font-size: var(--text-14);
+  line-height: var(--leading-tight);
+  font-weight: var(--weight-medium);
+  white-space: nowrap;
+  font-variant-numeric: var(--font-numeric); /* "Done · 9 facts" */
+  border: 1px solid;
+  border-radius: var(--radius-pill);
+  color: var(--color-neutral-text);
+  background: var(--color-neutral-bg);
+  border-color: var(--color-neutral-bg);
+}
+
+/* The icon is drawn in the text colour (lucide's stroke is currentColor) and never
+   shrinks beside long words, so its shape stays readable. */
+.status-label__icon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+
+/* The dashed edge is the AI marker: the model's output, not yet confirmed. */
+.status-label--ai {
+  color: var(--color-ai-text);
+  background: var(--color-ai-bg);
+  border-color: var(--color-ai-border);
+  border-style: dashed;
+}
+
+.status-label--human {
+  color: var(--color-human-text);
+  background: var(--color-human-bg);
+  border-color: var(--color-human-bg);
+}
+
+.status-label--caution {
+  color: var(--color-caution-text);
+  background: var(--color-caution-bg);
+  border-color: var(--color-caution-bg);
+}
+
+/* Patient risk keeps its red edge: the one status that must stand out in a list. */
+.status-label--risk {
+  font-weight: var(--weight-semibold);
+  color: var(--color-risk-text);
+  background: var(--color-risk-bg);
+  border-color: var(--color-risk-border);
+}
+
+/* System activity is not a safety meaning, so it takes the neutral colours; the
+   loader icon says it is in progress. */
+.status-label--info,
+.status-label--neutral {
+  color: var(--color-neutral-text);
+  background: var(--color-neutral-bg);
+  border-color: var(--color-neutral-bg);
+}
+
+/* Windows high contrast drops fills: every pill keeps a visible edge. */
+@media (forced-colors: active) {
+  .status-label {
+    border-color: CanvasText;
+  }
+}
+
+/* Motion is opt-in: a rule written here never moves for someone who asked for less. */
+@media (prefers-reduced-motion: no-preference) {
+  .status-label--info .status-label__icon {
+    animation: status-label-spin 2s linear infinite;
+  }
+}
+
+@keyframes status-label-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

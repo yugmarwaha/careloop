@@ -1,0 +1,39 @@
+/* AuditTrailStrip. Values come from styles/tokens.css. */
+.audit-trail {
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-14);
+  color: var(--color-ink-muted);
+}
+
+.audit-trail__state {
+  margin: var(--space-2) 0 0;
+}
+
+.audit-trail__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.audit-trail__event {
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-1) 0 var(--space-1) var(--space-3);
+  border-left: 2px solid var(--color-border);
+}
+
+.audit-trail__note {
+  color: var(--color-ink);
+}
+
+.audit-trail__toggle {
+  min-height: 2rem;
+  margin-top: var(--space-1);
+  padding: var(--space-1) 0;
+  font: inherit;
+  color: var(--color-accent);
+  text-decoration: underline;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
