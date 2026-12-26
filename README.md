@@ -23,9 +23,7 @@ The AI never changes a record on its own. It returns JSON that code checks and s
 
 ## Deployed app
 
-- URL: <http://136.119.111.84>
-
-The VM serves plain HTTP on port 80. It runs on one Google Compute Engine VM and redeploys from `main` through CI (`docs/deployment.md`). The sign-in accounts are the seeded synthetic users: a nurse, a clinician and an admin at `clinic.example` (`backend/app/seed.py`), and a portal account for each seeded patient at `patient.example`, such as `syn-00001@patient.example` (`data/seed_app.py`). The password is `SEED_PASSWORD` in the VM's `.env`, which the team shares privately. The deployed app holds the eight synthetic patients and their 24 documents, already read (`docs/deployment.md`, "Seed data").
+The deployment requires a DNS hostname for HTTPS. It runs on one Google Compute Engine VM and redeploys from `main` through CI (`docs/deployment.md`). The sign-in accounts are the seeded synthetic users: a nurse, a clinician and an admin at `clinic.example` (`backend/app/seed.py`), and a portal account for each seeded patient at `patient.example`, such as `syn-00001@patient.example` (`data/seed_app.py`). The password is `SEED_PASSWORD` in the VM's `.env`, which the team shares privately. The deployed app holds the eight synthetic patients and their 24 documents, already read (`docs/deployment.md`, "Seed data").
 
 ## Run it locally
 
@@ -59,7 +57,7 @@ To call the real model, copy `.env.example` to `.env`, set `MODEL_PROVIDER=opena
 
 ```mermaid
 flowchart LR
-    User["Browser<br/>nurse, clinician, admin"] -->|"HTTP, port 80 or 8080"| Web["web<br/>nginx serves the React app"]
+    User["Browser<br/>nurse, clinician, admin"] -->|"HTTPS via Caddy on VM, HTTP on localhost"| Web["web<br/>nginx serves the React app"]
     Web -->|"/api"| API["api<br/>FastAPI"]
     API --> DB[("PostgreSQL 16<br/>with pgvector")]
     API -->|"enqueue a document"| Redis[("Redis<br/>RQ queue")]
@@ -103,7 +101,7 @@ Start here. Before you work in a folder, read its `README.md`.
 | `smoke-test.sh` | Starts the stack, checks the page (and that it is sent with `no-cache` and a missing bundle is a 404), the API and the worker together, and stops it. CI runs it on `main` and on branches with an open merge request. |
 | `docker-compose.yml` | The whole stack: web, api, worker, PostgreSQL with pgvector, and Redis. `docker compose up --build` starts it. The VM runs the same file with the images CI built. |
 | `docker-compose.eval.yml` | Dev only: publishes the database on `127.0.0.1:5433` so the evaluation, run on the host, can reach its `careloop_eval` database. |
-| `deploy-on-vm.sh` | Runs on the VM, called by the `deploy` CI job: pulls the new images, restarts the stack in `/srv/app` over plain HTTP on port 80, and runs the seed. See `docs/deployment.md`. |
+| `deploy-on-vm.sh` | Runs on the VM, called by the `deploy` CI job: pulls the new images, restarts the stack in `/srv/app` behind the HTTPS gateway, and runs the seed. See `docs/deployment.md`. |
 | `.gitlab-ci.yml` | The CI pipeline: lint and test jobs, the smoke test, SAST, and secret detection; on `main` only, `build-images` and `deploy`, which signs in to Google Cloud through Workload Identity Federation with no stored secret. |
 | `.gitignore` | Keeps `.env` files, credentials, and build output out of Git. |
 | `.env.example` | Every environment variable the app reads, with safe sample values. Copy it to `.env`. |

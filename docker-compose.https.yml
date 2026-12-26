@@ -1,0 +1,22 @@
+# Production overlay. Only the TLS gateway can publish ports.
+services:
+  web:
+    ports: !reset []
+  api:
+    environment:
+      SESSION_COOKIE_SECURE: "true"
+  gateway:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      web: { condition: service_healthy }
+    environment:
+      SITE_HOST: ${SITE_HOST:?Set SITE_HOST to the public DNS hostname}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificates:/data
+volumes:
+  certificates:

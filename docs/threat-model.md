@@ -66,7 +66,7 @@ Status: **Done** means the reduction is on `main`, with the test or check named;
 | A7 | Someone learns which emails have accounts. | Every failed sign-in gets the same message. An unknown email costs one hash check like a known one, so the answer time does not tell them apart. | Done. `tests/test_auth_api.py` checks the single message; the timing is not tested. |
 | A8 | Someone guesses a password by trying many. | Argon2id makes each guess slow. **Accepted for now:** there is no limit on sign-in attempts. The accounts are a few synthetic users; a per-email and per-address limit is the fix if real users ever sign in. | Accepted. |
 | A9 | A person who left keeps access. | Deactivating a user ends their sessions at once, and removing an assignment ends access on the next request, because nothing is cached. Users are deactivated, never deleted, so their past actions keep their author. | Done. `tests/test_auth.py`. |
-| A10 | The session cookie is read on the network. | The cookie is Secure by default. **Accepted for now:** the VM serves plain HTTP, so the deploy must set `SESSION_COOKIE_SECURE=false`, and the cookie travels unencrypted. The data is synthetic; HTTPS on the VM is the fix. | Accepted until HTTPS. |
+| A10 | The session cookie is read on the network. | The VM overlay forces Secure cookies, removes direct nginx access and uses Caddy for HTTPS and HSTS. Local HTTP is for development only. | Verify on rollout per `docs/deployment.md`. |
 | A11 | A stolen session is used for long. | A session ends after 12 hours (`SESSION_HOURS`) or at log out, when its row is deleted. | Done. `tests/test_auth.py`. |
 
 ### Retrieval (Samarth)

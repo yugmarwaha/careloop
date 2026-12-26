@@ -23,11 +23,17 @@ CareLoop runs on one Compute Engine VM in Google Cloud. This page lists what exi
 `.gitlab-ci.yml` holds two jobs that run only on `main`, after every lint, test, smoke-test and secret-detection job has passed:
 
 1. `build-images` builds the `backend` and `web` images with `docker compose build` and pushes them to the registry, tagged with the commit.
-2. `deploy` gets an ID token from GitLab. Google accepts it only if it comes from this repository's protected `main` branch (the provider's attribute condition), and exchanges it for a short-lived token as `careloop-deployer`. The job copies `docker-compose.yml` and `deploy-on-vm.sh` to the VM through IAP and runs the script, which pulls the new images, restarts the stack in `/srv/app`, and runs the seed if the VM's `.env` sets `SEED_PASSWORD`. The job passes only when `http://136.119.111.84/api/health` answers.
+2. `deploy` gets an ID token from GitLab. Google accepts it only if it comes from this repository's protected `main` branch (the provider's attribute condition), and exchanges it for a short-lived token as `careloop-deployer`. The job copies both Compose files, `Caddyfile` and `deploy-on-vm.sh` to the VM through IAP and runs the script, which pulls the new images, restarts the stack in `/srv/app`, and runs the seed if the VM's `.env` sets `SEED_PASSWORD`. The job passes only when `https://$SITE_HOST/api/health` answers.
 
 No secret is stored in GitLab. The VM pulls images with the job's own `CI_REGISTRY_PASSWORD`, sent on standard input, which stops working when the job ends.
 
-The VM serves plain HTTP, so `deploy-on-vm.sh` sets `WEB_PORT=80` and `SESSION_COOKIE_SECURE=false`: a Secure cookie is never sent back over plain HTTP, and sign-in would fail. The cookie therefore travels unencrypted; `docs/threat-model.md` accepts this as A10 because the data is synthetic, and HTTPS is the fix.
+## HTTPS rollout
+
+Point a public DNS name at the VM, allow inbound TCP 80 and 443 and set the protected GitLab variable `SITE_HOST` to that hostname alone. Use Docker Compose 2.24.4 or newer. The deployment needs a hostname before it can proceed. Check DNS and certificate issuance before sharing the new URL.
+
+The HTTPS overlay removes nginx's published port and forces Secure session cookies. [Caddy](https://caddyserver.com/docs/automatic-https) redirects HTTP, obtains and renews certificates, and stores keys in the private `certificates` volume. Preserve this volume. For manual Compose operations in `/srv/app`, export `SITE_HOST`, `CI_REGISTRY_IMAGE`, `IMAGE_TAG` and `COMPOSE_FILE=docker-compose.yml:docker-compose.https.yml` as in the deploy script. Running the base file alone exposes HTTP.
+
+Verify a 308 with `curl -I "http://$SITE_HOST/"` and a 200 with HSTS and no-store using `curl -i "https://$SITE_HOST/api/health"`. After switching from HTTP, invalidate old sessions and rotate shared demo passwords.
 
 ## How the VM calls the model
 
@@ -67,7 +73,7 @@ The deployed database holds the three seed users and the eight synthetic patient
 
 ```bash
 read -s "SEED_PASSWORD?Seed password: " && export SEED_PASSWORD && echo
-BASE_URL=http://136.119.111.84/api .venv/bin/python seed_app.py
+BASE_URL=https://$SITE_HOST/api .venv/bin/python seed_app.py
 ```
 
 This is zsh, the macOS default; in bash use `read -rsp 'Seed password: ' SEED_PASSWORD`. `read -s` waits for the VM's `SEED_PASSWORD` without any echo, so run the second line on its own once it is typed. A sign-in refusal means the password typed is not that one. Running the seed again is safe: it uploads only files the patient does not already have, compared by their bytes.

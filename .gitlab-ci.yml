@@ -180,6 +180,8 @@ smoke-test:
     MODEL_PROVIDER: mock
     BASE_URL: "http://docker:8081"  # the stack's ports open on the Docker service
   script:
+    - SITE_HOST=localhost docker compose -f docker-compose.yml -f docker-compose.https.yml config --quiet
+    - docker run --rm -i -e SITE_HOST=localhost caddy:2-alpine caddy validate --config - --adapter caddyfile < Caddyfile
     - sh smoke-test.sh
 
 # --- build and deploy (main only) ------------------------------------------
@@ -225,14 +227,15 @@ deploy:
     DEPLOY_SA: careloop-deployer@qna-ymarwaha.iam.gserviceaccount.com
     VM: careloop-server
     ZONE: us-central1-a
-    PUBLIC_URL: http://136.119.111.84
+    # SITE_HOST is a protected project variable.
   before_script:
     - echo "$GITLAB_OIDC_TOKEN" > .oidc_token
     - gcloud iam workload-identity-pools create-cred-config "$WIF_PROVIDER" --service-account="$DEPLOY_SA" --credential-source-file=.oidc_token --output-file=.gcp_creds.json
     - gcloud auth login --cred-file=.gcp_creds.json
   script:
-    - gcloud compute scp docker-compose.yml deploy-on-vm.sh "$VM:" --zone "$ZONE" --tunnel-through-iap --quiet
+    - case "$SITE_HOST" in *[!a-zA-Z0-9.-]*|"") exit 1 ;; esac
+    - gcloud compute scp Caddyfile docker-compose.https.yml docker-compose.yml deploy-on-vm.sh "$VM:" --zone "$ZONE" --tunnel-through-iap --quiet
     # The registry password goes on standard input, never on a command line.
-    - echo "$CI_REGISTRY_PASSWORD" | gcloud compute ssh "$VM" --zone "$ZONE" --tunnel-through-iap --quiet --command "sudo sh deploy-on-vm.sh $CI_REGISTRY $CI_REGISTRY_USER $CI_REGISTRY_IMAGE $CI_COMMIT_SHORT_SHA"
+    - echo "$CI_REGISTRY_PASSWORD" | gcloud compute ssh "$VM" --zone "$ZONE" --tunnel-through-iap --quiet --command "sudo sh deploy-on-vm.sh $CI_REGISTRY $CI_REGISTRY_USER $CI_REGISTRY_IMAGE $CI_COMMIT_SHORT_SHA $SITE_HOST"
     # The deploy passes only if the public site answers through nginx.
-    - curl --fail --silent --show-error --retry 12 --retry-delay 5 --retry-all-errors "$PUBLIC_URL/api/health"
+    - curl --fail --silent --show-error --retry 12 --retry-delay 5 --retry-all-errors "https://$SITE_HOST/api/health"
