@@ -157,11 +157,11 @@ Ten pairs, one run, one model, and only name and sex. We did not test age, langu
 ### Evaluation
 
 **How do you know the AI works?**
-Twenty cases in `eval/cases.jsonl` run the app's own code against the real model, each scored as named checks: 5 extraction, 5 conflicts, 5 summary, 2 validation and 3 security. The fairness run adds 30 more patients, 90 document readings in all.
+Twenty-four cases in `eval/cases.jsonl` run the app's own code against the real model, each scored as named checks: 5 extraction, 5 conflicts, 5 summary, 4 patient overview, 2 validation and 3 security. The fairness run adds 30 more patients, 90 document readings in all.
 Show: `eval/README.md`; `docs/evaluation.md`.
 
 **What are the scores?**
-These scores come from runs with Gemini, before the switch to OpenAI; they have not been re-run yet.
+With OpenAI (`gpt-6.1-terra`, Dec 25, 2026), one full run passed all 24 cases. The rest of this answer is from the earlier Gemini runs.
 The validation and security cases passed all 21 checks in each of three runs. The summary cases passed 5 of 5 in each of three runs, and the citation check kept every sentence the model wrote. The extraction and conflict scores come from the team's full run (`DT7CP5`); add them here when it lands.
 Show: `docs/evaluation.md`, each teammate's "Scores".
 

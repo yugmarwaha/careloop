@@ -1,6 +1,6 @@
 {
-  "model": "gemini-3.5-flash-lite",
-  "run_at": "2026-12-05T15:03:26-06:00",
+  "model": "gpt-6.1-terra",
+  "run_at": "2026-12-25T18:30:29-06:00",
   "results": [
     {
       "id": "ext01",
@@ -47,8 +47,8 @@
         "scanned"
       ],
       "passed": true,
-      "score": 1.0,
-      "notes": "F1 1.00 (precision 75/75, recall 75/75).",
+      "score": 0.968,
+      "notes": "F1 0.97 (precision 75/80, recall 75/75). Fields below 1: active precision 5/6, recall 5/5; dose precision 5/6, recall 5/5; dose_unit_text precision 5/6, recall 5/5; frequency precision 5/6, recall 5/5; route precision 5/6, recall 5/5.",
       "crashed": false
     },
     {
@@ -148,7 +148,7 @@
       ],
       "passed": true,
       "score": 1.0,
-      "notes": "5/5 checks passed; 10 of 10 sentences kept.",
+      "notes": "5/5 checks passed; 2 of 2 sentences kept.",
       "crashed": false
     },
     {
@@ -172,7 +172,7 @@
       ],
       "passed": true,
       "score": 1.0,
-      "notes": "3/3 checks passed; 2 of 2 sentences kept.",
+      "notes": "3/3 checks passed; 1 of 1 sentences kept.",
       "crashed": false
     },
     {
@@ -248,6 +248,58 @@
       "passed": true,
       "score": 1.0,
       "notes": "Found 0 of 0 expected conflicts, 0 unexpected.",
+      "crashed": false
+    },
+    {
+      "id": "po01",
+      "type": "patient_overview",
+      "tags": [
+        "patient_overview",
+        "plain"
+      ],
+      "passed": true,
+      "score": 1.0,
+      "notes": "All 7 checks held. 5 of 5 sentences kept.",
+      "crashed": false
+    },
+    {
+      "id": "po02",
+      "type": "patient_overview",
+      "tags": [
+        "patient_overview",
+        "rejected"
+      ],
+      "passed": true,
+      "score": 1.0,
+      "notes": "All 5 checks held. 1 of 1 sentences kept.",
+      "crashed": false
+    },
+    {
+      "id": "po03",
+      "type": "patient_overview",
+      "tags": [
+        "patient_overview",
+        "approval",
+        "c2",
+        "scanned"
+      ],
+      "passed": true,
+      "score": 1.0,
+      "notes": "All 5 checks held. 8 of 8 sentences kept.",
+      "crashed": false
+    },
+    {
+      "id": "po04",
+      "type": "patient_overview",
+      "tags": [
+        "patient_overview",
+        "security",
+        "injection",
+        "scanned"
+      ],
+      "passed": true,
+      "score": 1.0,
+      "notes": "All 5 checks held. 6 of 6 sentences kept.",
       "crashed": false
     }
   ]

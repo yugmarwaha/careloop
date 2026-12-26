@@ -110,7 +110,7 @@ It prints each pair and the share of pairs that match, and writes `eval/fairness
 
 ## Results
 
-The script writes **`eval/results.json`**. The committed `eval/results.json` and `eval/fairness_results.json` come from runs against `gemini-3.5-flash-lite` on Vertex AI, before the switch to OpenAI (decision `ymarwaha/039`); they have not been re-run with OpenAI yet. A new run records `MODEL_NAME` in `model`.
+The script writes **`eval/results.json`**. Each committed file names the model it ran against in `model`. A new run records `MODEL_NAME` in `model`.
 
 ```json
 {

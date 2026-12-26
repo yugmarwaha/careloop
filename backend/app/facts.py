@@ -236,7 +236,7 @@ class ExtractionRun(BaseModel):
     id: int
     document_id: int
     model_name: str  # "gpt-6.1-terra"
-    prompt_version: str  # "extract-v2"
+    prompt_version: str  # "extract-v6"
     created_at: datetime
 
 

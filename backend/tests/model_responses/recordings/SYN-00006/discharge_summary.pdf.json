@@ -1,15 +1,15 @@
 {
   "document": "documents/SYN-00006/discharge_summary.pdf",
   "document_sha256": "79f38c4056f1672d510bb8b5b29a120353c14a8b0fa73e1eceaa21f704f0d78e",
-  "model": "gemini-3.5-flash-lite",
-  "prompt_version": "extract-v2",
-  "recorded_on": "2026-11-29",
+  "model": "gpt-6.1-terra",
+  "prompt_version": "extract-v6",
+  "recorded_on": "2026-12-25",
   "answer": {
     "facts": [
       {
         "quote": "Idiopathic atrophic hypothyroidism",
         "page": 1,
-        "confidence": 1,
+        "confidence": 1.0,
         "kind": "diagnosis",
         "name": "Idiopathic atrophic hypothyroidism",
         "dose": null,
@@ -26,7 +26,7 @@
       {
         "quote": "Hyperlipidemia",
         "page": 1,
-        "confidence": 1,
+        "confidence": 1.0,
         "kind": "diagnosis",
         "name": "Hyperlipidemia",
         "dose": null,
@@ -43,7 +43,7 @@
       {
         "quote": "Obstructive sleep apnea syndrome",
         "page": 1,
-        "confidence": 1,
+        "confidence": 1.0,
         "kind": "diagnosis",
         "name": "Obstructive sleep apnea syndrome",
         "dose": null,
@@ -60,7 +60,7 @@
       {
         "quote": "Sleep disorder",
         "page": 1,
-        "confidence": 1,
+        "confidence": 1.0,
         "kind": "diagnosis",
         "name": "Sleep disorder",
         "dose": null,
@@ -77,7 +77,7 @@
       {
         "quote": "Localized, primary osteoarthritis of the hand",
         "page": 1,
-        "confidence": 1,
+        "confidence": 1.0,
         "kind": "diagnosis",
         "name": "Localized, primary osteoarthritis of the hand",
         "dose": null,
@@ -94,7 +94,7 @@
       {
         "quote": "amlodipine 2.5 mg tablet, take by mouth once daily",
         "page": 1,
-        "confidence": 1,
+        "confidence": 1.0,
         "kind": "medication",
         "name": "amlodipine",
         "dose": 2.5,
@@ -111,7 +111,7 @@
       {
         "quote": "levothyroxine 0.075 mg tablet, take by mouth once daily",
         "page": 1,
-        "confidence": 1,
+        "confidence": 1.0,
         "kind": "medication",
         "name": "levothyroxine",
         "dose": 0.075,
@@ -128,7 +128,7 @@
       {
         "quote": "simvastatin 10 mg tablet, take by mouth once daily",
         "page": 1,
-        "confidence": 1,
+        "confidence": 1.0,
         "kind": "medication",
         "name": "simvastatin",
         "dose": 10,

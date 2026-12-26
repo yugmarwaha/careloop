@@ -27,6 +27,7 @@ Change `TASK` or the schema and bump `PROMPT_VERSION` with it.
 
 import io
 import logging
+import re
 from datetime import date
 from typing import Literal
 
@@ -42,6 +43,7 @@ from app.facts import (
     ExtractedFact,
     Extraction,
     Fact,
+    FactKind,
     FactStatus,
     PageText,
     ScannedExtraction,
@@ -61,7 +63,7 @@ from app.validation import check_evidence, check_fact
 
 log = logging.getLogger(__name__)
 
-PROMPT_VERSION = "extract-v2"
+PROMPT_VERSION = "extract-v6"
 
 TASK = (
     "Read the attached clinical document and list every medication, allergy, diagnosis "
@@ -71,9 +73,15 @@ TASK = (
     "and your confidence from 0 to 1. A medication the document says was stopped has "
     "`active` false, and one it lists as current has `active` true. A numeric result "
     "goes in `value` only; `value_text` is for a result with no number, such as "
-    "\"positive\". Leave a field empty when the document does not state it; never "
-    "guess a dose, unit, date or value. Also give the document's type (prescription, "
-    "lab report or discharge summary) and its date, if it states one."
+    "\"positive\". A lab result is a test the document reports a result for; a "
+    "reason given in passing, such as \"stopped: high potassium\", is not one. Leave "
+    "a field empty when the document does not state it; never "
+    "guess a dose, unit, date or value. A statement that there are no allergies, such "
+    "as \"No known allergies\" or \"NKDA\", is not an allergy: never list it as one. "
+    "Also give the document's type (prescription, "
+    "lab report or discharge summary) and its date, if it states one. On a lab report "
+    "the collection date (\"Collected:\") is both the document's date and the "
+    "`fact_date` of every result on it."
 )
 SCAN_TASK = (
     TASK + " The document is a scanned image with no text layer, so also transcribe "
@@ -144,6 +152,8 @@ def read_document(session: Session, document: Document, client: ModelClient) -> 
     texts_by_page = {p.page: p.text for p in pages}
     today = date.today()
     for extracted in answer.facts:
+        if is_no_allergy_statement(extracted):
+            continue
         session.add(FactRow.from_fact(_checked(extracted, run.id, document, texts_by_page, today)))
 
     _fill_document_details(document, answer, today)
@@ -153,6 +163,21 @@ def read_document(session: Session, document: Document, client: ModelClient) -> 
         "Read document %s: %d facts, %d pages, %d chunks",
         document.id, len(answer.facts), len(pages), chunk_count,
     )
+
+
+# What a document writes to say the patient has no allergies. The prompt says these are
+# not allergies; this catches a model that lists one anyway, since an "allergy" named
+# "No known allergies" would show in the allergy strip as if it were one. Only a
+# clinician's record may say there are none, so the reading stores nothing for it.
+_NO_ALLERGY = re.compile(
+    r"^\s*(no\s+known\s+(drug\s+)?allergies|nkda|nka|none\s+known|no\s+allergies(\s+known)?|none)\s*\.?\s*$",
+    re.IGNORECASE,
+)
+
+
+def is_no_allergy_statement(fact: ExtractedFact) -> bool:
+    """Whether `fact` is an allergy whose name only says there are none."""
+    return fact.kind == FactKind.allergy and bool(_NO_ALLERGY.match(fact.name))
 
 
 def _checked(

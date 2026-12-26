@@ -1,34 +1,44 @@
 {
   "document": "documents/SYN-00007/prescription.pdf",
   "document_sha256": "0fea3f6c8177616288e8472514290401935ccc4600cf56ecceb10d79c7d75697",
-  "model": "gemini-3.5-flash-lite",
-  "prompt_version": "extract-v2",
-  "recorded_on": "2026-11-29",
+  "model": "gpt-6.1-terra",
+  "prompt_version": "extract-v6",
+  "recorded_on": "2026-12-25",
   "answer": {
     "facts": [
       {
         "quote": "clopidogrel 75 mg tablet, take by mouth once daily",
         "page": 1,
-        "confidence": 1,
+        "confidence": 1.0,
         "kind": "medication",
         "name": "clopidogrel",
         "dose": 75,
         "dose_unit_text": "mg",
         "frequency": "once daily",
         "route": "by mouth",
-        "active": true
+        "active": true,
+        "reaction": null,
+        "value": null,
+        "value_text": null,
+        "value_unit_text": null,
+        "fact_date": null
       },
       {
         "quote": "lisinopril 10 mg tablet, take by mouth once daily",
         "page": 1,
-        "confidence": 1,
+        "confidence": 1.0,
         "kind": "medication",
         "name": "lisinopril",
         "dose": 10,
         "dose_unit_text": "mg",
         "frequency": "once daily",
         "route": "by mouth",
-        "active": true
+        "active": true,
+        "reaction": null,
+        "value": null,
+        "value_text": null,
+        "value_unit_text": null,
+        "fact_date": null
       }
     ],
     "document_type": "prescription",

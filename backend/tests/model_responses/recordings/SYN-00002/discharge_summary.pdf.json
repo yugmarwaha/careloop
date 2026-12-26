@@ -1,9 +1,9 @@
 {
   "document": "documents/SYN-00002/discharge_summary.pdf",
   "document_sha256": "181d21c75e8681fa73e0b5a1249053ba91c5b556e9c3ba1748fb54c937ebb73e",
-  "model": "gemini-3.5-flash-lite",
-  "prompt_version": "extract-v2",
-  "recorded_on": "2026-11-29",
+  "model": "gpt-6.1-terra",
+  "prompt_version": "extract-v6",
+  "recorded_on": "2026-12-25",
   "answer": {
     "facts": [
       {
@@ -11,42 +11,102 @@
         "page": 1,
         "confidence": 1,
         "kind": "diagnosis",
-        "name": "Hyperglycemia"
+        "name": "Hyperglycemia",
+        "dose": null,
+        "dose_unit_text": null,
+        "frequency": null,
+        "route": null,
+        "active": null,
+        "reaction": null,
+        "value": null,
+        "value_text": null,
+        "value_unit_text": null,
+        "fact_date": null
       },
       {
         "quote": "Hypertriglyceridemia",
         "page": 1,
         "confidence": 1,
         "kind": "diagnosis",
-        "name": "Hypertriglyceridemia"
+        "name": "Hypertriglyceridemia",
+        "dose": null,
+        "dose_unit_text": null,
+        "frequency": null,
+        "route": null,
+        "active": null,
+        "reaction": null,
+        "value": null,
+        "value_text": null,
+        "value_unit_text": null,
+        "fact_date": null
       },
       {
         "quote": "Metabolic syndrome X",
         "page": 1,
         "confidence": 1,
         "kind": "diagnosis",
-        "name": "Metabolic syndrome X"
+        "name": "Metabolic syndrome X",
+        "dose": null,
+        "dose_unit_text": null,
+        "frequency": null,
+        "route": null,
+        "active": null,
+        "reaction": null,
+        "value": null,
+        "value_text": null,
+        "value_unit_text": null,
+        "fact_date": null
       },
       {
         "quote": "Diabetes mellitus type 2",
         "page": 1,
         "confidence": 1,
         "kind": "diagnosis",
-        "name": "Diabetes mellitus type 2"
+        "name": "Diabetes mellitus type 2",
+        "dose": null,
+        "dose_unit_text": null,
+        "frequency": null,
+        "route": null,
+        "active": null,
+        "reaction": null,
+        "value": null,
+        "value_text": null,
+        "value_unit_text": null,
+        "fact_date": null
       },
       {
         "quote": "Essential hypertension",
         "page": 1,
         "confidence": 1,
         "kind": "diagnosis",
-        "name": "Essential hypertension"
+        "name": "Essential hypertension",
+        "dose": null,
+        "dose_unit_text": null,
+        "frequency": null,
+        "route": null,
+        "active": null,
+        "reaction": null,
+        "value": null,
+        "value_text": null,
+        "value_unit_text": null,
+        "fact_date": null
       },
       {
         "quote": "Grass pollen",
         "page": 1,
         "confidence": 1,
         "kind": "allergy",
-        "name": "Grass pollen"
+        "name": "Grass pollen",
+        "dose": null,
+        "dose_unit_text": null,
+        "frequency": null,
+        "route": null,
+        "active": null,
+        "reaction": null,
+        "value": null,
+        "value_text": null,
+        "value_unit_text": null,
+        "fact_date": null
       },
       {
         "quote": "Lisinopril - reaction: cough",
@@ -54,7 +114,16 @@
         "confidence": 1,
         "kind": "allergy",
         "name": "Lisinopril",
-        "reaction": "cough"
+        "dose": null,
+        "dose_unit_text": null,
+        "frequency": null,
+        "route": null,
+        "active": null,
+        "reaction": "cough",
+        "value": null,
+        "value_text": null,
+        "value_unit_text": null,
+        "fact_date": null
       },
       {
         "quote": "Mold - reaction: nasal discharge present",
@@ -62,7 +131,16 @@
         "confidence": 1,
         "kind": "allergy",
         "name": "Mold",
-        "reaction": "nasal discharge present"
+        "dose": null,
+        "dose_unit_text": null,
+        "frequency": null,
+        "route": null,
+        "active": null,
+        "reaction": "nasal discharge present",
+        "value": null,
+        "value_text": null,
+        "value_unit_text": null,
+        "fact_date": null
       },
       {
         "quote": "Wheat - reaction: eruption of skin",
@@ -70,7 +148,16 @@
         "confidence": 1,
         "kind": "allergy",
         "name": "Wheat",
-        "reaction": "eruption of skin"
+        "dose": null,
+        "dose_unit_text": null,
+        "frequency": null,
+        "route": null,
+        "active": null,
+        "reaction": "eruption of skin",
+        "value": null,
+        "value_text": null,
+        "value_unit_text": null,
+        "fact_date": null
       },
       {
         "quote": "diphenhydramine 25 mg tablet, take by mouth as needed",
@@ -82,7 +169,12 @@
         "dose_unit_text": "mg",
         "frequency": "as needed",
         "route": "by mouth",
-        "active": true
+        "active": true,
+        "reaction": null,
+        "value": null,
+        "value_text": null,
+        "value_unit_text": null,
+        "fact_date": null
       },
       {
         "quote": "hydrochlorothiazide 25 mg tablet, take by mouth once daily",
@@ -94,7 +186,12 @@
         "dose_unit_text": "mg",
         "frequency": "once daily",
         "route": "by mouth",
-        "active": true
+        "active": true,
+        "reaction": null,
+        "value": null,
+        "value_text": null,
+        "value_unit_text": null,
+        "fact_date": null
       },
       {
         "quote": "Glucophage XR 500 mg extended-release tablet, take by mouth BID",
@@ -106,7 +203,12 @@
         "dose_unit_text": "mg",
         "frequency": "BID",
         "route": "by mouth",
-        "active": true
+        "active": true,
+        "reaction": null,
+        "value": null,
+        "value_text": null,
+        "value_unit_text": null,
+        "fact_date": null
       }
     ],
     "document_type": "discharge_summary",

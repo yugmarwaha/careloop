@@ -14,7 +14,7 @@ import app.worker
 from app.chunks import DocumentChunkRow, split_page
 from app.config import REPO_ROOT, get_settings
 from app.conflicts import Conflict
-from app.facts import FactKind, FactStatus, TextSource, Unit
+from app.facts import ExtractedFact, FactKind, FactStatus, TextSource, Unit
 from app.model_client import (
     EmbeddingPurpose,
     FakeBackend,
@@ -28,6 +28,7 @@ from app.reading import (
     SCAN_TASK,
     TASK,
     DocumentUnreadable,
+    is_no_allergy_statement,
     pdf_pages,
     read_document,
 )
@@ -544,3 +545,19 @@ def test_a_failure_after_the_facts_leaves_no_facts_and_no_conflicts(
     assert document.status is DocumentStatus.failed
     assert facts_of(worker_db, document) == []
     assert worker_db.scalars(select(Conflict)).all() == []
+
+
+@pytest.mark.parametrize("name", ["No known allergies", "NKDA", "No known drug allergies.", "none"])
+def test_a_no_allergy_statement_is_never_stored_as_an_allergy(name: str) -> None:
+    # It would show in the allergy strip as if it were an allergy (decision ymarwaha/041).
+    fact = ExtractedFact(quote=f"Allergies: {name}", page=1, confidence=1.0, kind="allergy", name=name)
+
+    assert is_no_allergy_statement(fact)
+
+
+@pytest.mark.parametrize(("kind", "name"), [("allergy", "penicillin"), ("allergy", "nuts"),
+                                            ("diagnosis", "None known")])
+def test_a_real_allergy_or_another_kind_is_kept(kind: str, name: str) -> None:
+    fact = ExtractedFact(quote=name, page=1, confidence=1.0, kind=kind, name=name)
+
+    assert not is_no_allergy_statement(fact)

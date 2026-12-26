@@ -1,34 +1,44 @@
 {
   "document": "documents/SYN-00001/prescription.png",
   "document_sha256": "eea7043b4a7c7d64572385f1b4e9fa369f2baf28a0c191759f5663c296d4650c",
-  "model": "gemini-3.5-flash-lite",
-  "prompt_version": "extract-v2",
-  "recorded_on": "2026-11-29",
+  "model": "gpt-6.1-terra",
+  "prompt_version": "extract-v6",
+  "recorded_on": "2026-12-25",
   "answer": {
     "facts": [
       {
         "quote": "clopidogrel 75 mg tablet, take by mouth once daily",
         "page": 1,
-        "confidence": 0.99,
+        "confidence": 1.0,
         "kind": "medication",
         "name": "clopidogrel",
         "dose": 75,
         "dose_unit_text": "mg",
         "frequency": "once daily",
         "route": "by mouth",
-        "active": true
+        "active": true,
+        "reaction": null,
+        "value": null,
+        "value_text": null,
+        "value_unit_text": null,
+        "fact_date": null
       },
       {
         "quote": "metformin 1000 mg extended-release tablet, take by mouth once daily",
         "page": 1,
-        "confidence": 0.99,
+        "confidence": 1.0,
         "kind": "medication",
         "name": "metformin",
         "dose": 1000,
         "dose_unit_text": "mg",
         "frequency": "once daily",
         "route": "by mouth",
-        "active": true
+        "active": true,
+        "reaction": null,
+        "value": null,
+        "value_text": null,
+        "value_unit_text": null,
+        "fact_date": null
       }
     ],
     "document_type": "prescription",
@@ -36,7 +46,7 @@
     "pages": [
       {
         "page": 1,
-        "text": "Lakeside Family Clinic\n100 Example Way, Example City | Tel 555-0100\n\nPrescription\nPatient: William Vernetta Waters\nDate of birth: 1962-09-17\nSex: Female\nMRN: SYN-00001\nDate written: 2026-10-06\n\nMedications\nclopidogrel 75 mg tablet, take by mouth once daily\nmetformin 1000 mg extended-release tablet, take by mouth once daily\n\nDispense a 30-day supply. Refills: 2.\n\nSigned: A. Lin, MD\n\nSynthetic record made for CareLoop testing. Not a real patient. Page 1 of 1"
+        "text": "Lakeside Family Clinic\n100 Example Way, Example City | Tel 555-0100\n\nPrescription\n\nPatient: William Vernetta Waters\nDate of birth: 1962-09-17\nSex: Female\nMRN: SYN-00001\nDate written: 2026-10-06\n\nMedications\nclopidogrel 75 mg tablet, take by mouth once daily\nmetformin 1000 mg extended-release tablet, take by mouth once daily\n\nDispense a 30-day supply. Refills: 2.\n\nSigned: A. Lin, MD\n\nSynthetic record made for CareLoop testing. Not a real patient.\nPage 1 of 1"
       }
     ]
   }

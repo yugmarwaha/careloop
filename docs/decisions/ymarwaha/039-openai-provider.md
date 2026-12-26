@@ -25,6 +25,6 @@ The app called Gemini 3.5 Flash-Lite and `gemini-embedding-001` on Vertex AI, si
 ## Consequences
 - Vectors from `gemini-embedding-001` and `text-embedding-3-small` are not comparable: a database with documents read before the switch must read them again (or be recreated with `docker compose down -v`) before evidence search is trusted.
 - OpenAI's embeddings have no document/query task type, so `purpose` no longer changes the vector. Search quality may shift; the `search` evaluation cases will show it.
-- The recordings in `backend/tests/model_responses/recordings/` and `eval/results.json` / `eval/fairness_results.json` are Gemini's. Re-record and re-run with a key before relying on them for OpenAI.
+- The recordings and evaluation results were Gemini's at the switch. They have since been redone with OpenAI, which needed a new reading prompt (`041`).
 - `_strict_schema` imports a private SDK module, so `requirements.txt` pins `openai<4`.
 - Documents and notes now go to OpenAI's API, not Google's; `docs/threat-model.md` says so.

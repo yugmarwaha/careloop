@@ -121,7 +121,6 @@ def test_every_frequency_in_the_labels_and_model_recordings_is_understood_or_as_
                for answer in (model_responses.labelled(path),
                               json.loads(model_responses.recorded(path)))
                for f in answer["facts"] if f.get("frequency")}
-    assert "three times daily for 10 days" in written  # The model's, not the labels'
     unknown = {w for w in written if parse_frequency(w) is None and w != "as needed"}
     assert unknown == set()
 
@@ -143,12 +142,14 @@ def test_a_route_as_written_gives_one_comparable_word(written: str | None, route
 
 
 def test_every_route_in_the_labels_and_model_recordings_means_oral() -> None:
-    # The synthetic documents only have oral drugs; the model wrote "by mouth" and "mouth".
+    # The synthetic documents only have oral drugs. However the model spells the route
+    # ("by mouth", "mouth", "PO"), every spelling must parse to oral, or rule C1 would
+    # see two routes for one drug.
     written = {f["route"] for path in model_responses.documents()
                for answer in (model_responses.labelled(path),
                               json.loads(model_responses.recorded(path)))
                for f in answer["facts"] if f.get("route")}
-    assert {"oral", "by mouth", "mouth"} <= written
+    assert {"oral", "by mouth"} <= written
     assert {parse_route(w) for w in written} == {"oral"}
 
 

@@ -126,7 +126,8 @@ def test_every_recorded_model_answer_passes_against_its_hand_labels() -> None:
         assert result.f1 >= PASS_F1, f"{path}: {result.notes()}"
         correct, found, expected = (correct + result.correct, found + result.found,
                                     expected + result.expected)
-    assert (correct, found, expected) == (1155, 1156, 1158)
+    # gpt-6.1-terra, extract-v6. Gemini 3.5 Flash-Lite with extract-v2 scored (1155, 1156, 1158).
+    assert (correct, found, expected) == (1158, 1158, 1158)
 
 
 # The evaluator, end to end, with a fake model answering from the hand labels.

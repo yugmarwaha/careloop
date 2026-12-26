@@ -20,9 +20,17 @@ Each case's `type` picks its scorer, and every case runs through CareLoop's own 
 
 ## Scores at a glance
 
-Every run and score on this page was made with Gemini on Vertex AI, CareLoop's model before it switched to the OpenAI API (decision `ymarwaha/039`). The cases have not been re-run with OpenAI yet; the next full run replaces `eval/results.json` and `eval/fairness_results.json`, and its scores belong here.
+### With OpenAI, the current model
 
-The committed run, [`eval/results.json`](../eval/results.json): all 20 cases against `gemini-3.5-flash-lite` on Vertex AI on Dec 5, 2026, on `main` at `b871f59`, with `gemini-embedding-001` for embeddings. That code includes the summary's name check and prompt `summary-v3` (decision `raggarwal24/013`). Every case passed, with a score of 1.00, as in the first full run on Dec 2 (`DT7CP3`). The earlier runs did not: each section below gives its runs, what failed, and what we changed.
+The committed run, [`eval/results.json`](../eval/results.json): all 24 cases against `gpt-6.1-terra` on Dec 25, 2026, with `text-embedding-3-small` for embeddings and the reading prompt `extract-v6`. All 24 passed: the 20 below and the four patient overview cases (`po01` to `po04`). Every score was 1.00 except `ext04`, 0.97: the model listed one medication the labels do not have (precision 75 of 80, recall 75 of 75). It is one run, so it does not show how much the scores vary.
+
+We also scored the recorded answers for all 24 synthetic documents (`backend/tests/model_responses/`): 1,158 of 1,158 labelled items, none wrong. **Read that number with care: the prompt was tuned on these same documents.** Starting from Gemini's prompt, `extract-v2`, successive recordings showed four faults, and we changed the prompt until they were gone (decision `ymarwaha/041`). `ext04` reads one of the same documents and still gave an extra medication, so a new document will not always be read perfectly.
+
+### With Gemini, before the switch
+
+Everything from here down was run with Gemini on Vertex AI, CareLoop's model until decision `ymarwaha/039`. It is kept because the failures and fixes still explain the code.
+
+The last full run: all 20 cases against `gemini-3.5-flash-lite` on Vertex AI on Dec 5, 2026, on `main` at `b871f59`, with `gemini-embedding-001` for embeddings. That code includes the summary's name check and prompt `summary-v3` (decision `raggarwal24/013`). Every case passed, with a score of 1.00, as in the first full run on Dec 2 (`DT7CP3`). The earlier runs did not: each section below gives its runs, what failed, and what we changed.
 
 | Cases | What they check | Passed | Score |
 |---|---|---|---|
