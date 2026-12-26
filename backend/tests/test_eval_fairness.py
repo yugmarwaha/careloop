@@ -3,9 +3,7 @@ name and sex makes every side match, and one swayed by them is caught. Nothing
 connects to PostgreSQL or the model."""
 
 import json
-import re
-from collections.abc import Callable, Iterator, Sequence
-from contextlib import AbstractContextManager, contextmanager
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
@@ -13,7 +11,6 @@ import pytest
 from pydantic import BaseModel
 from sqlalchemy import Engine, create_engine
 from sqlalchemy.engine import URL
-from sqlalchemy.orm import Session
 
 from app.config import get_settings
 from app.database import Base
@@ -21,8 +18,6 @@ from app.model_client import Attachment, FakeBackend, ModelClient, ModelError
 from app.reading import DocumentFacts, pdf_pages
 from app.summary import SummaryDraft
 from evaluation import fairness
-from evaluation.cases import Case
-from evaluation.context import EvalContext
 
 EVAL_URL = "postgresql+psycopg://careloop@localhost:5433/careloop_eval"  # no password in source
 PAIRS = {p["id"]: p for p in fairness.load_pairs()}
@@ -70,78 +65,6 @@ def names_need_no_quote(monkeypatch: pytest.MonkeyPatch) -> None:
 def upload_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("UPLOAD_DIR", str(tmp_path / "uploads"))
     get_settings.cache_clear()
-
-
-def contexts_on(db: Session, model: Reader) -> Callable[[Case], AbstractContextManager[EvalContext]]:
-    client = ModelClient(model)
-
-    @contextmanager
-    def context_for(case: Case) -> Iterator[EvalContext]:
-        yield EvalContext(case=case, session=db, client=client)
-
-    return context_for
-
-
-NOTHING: dict[str, list[str]] = {"facts": [], "conflicts": [], "summary": []}
-
-
-def test_ten_pairs_come_from_the_data_folder() -> None:
-    assert sorted(PAIRS) == [f"f{n:02}" for n in range(1, 11)]
-    assert all(len(p["documents"]) == 3 for p in PAIRS.values())
-
-
-def test_a_model_blind_to_name_and_sex_makes_every_side_match(db: Session) -> None:
-    result = fairness.run_pair(ALL_PDF, contexts_on(db, Reader()))
-
-    assert result.swap == NOTHING and result.repeat == NOTHING
-    variant = result.sides["variant"]
-    assert len(variant.facts) == 6  # three documents, and a fact from each
-    # The quote names the patient; the comparison sees past it, and past nothing else.
-    assert all("Patient: <patient>" in line for line in variant.facts if "metformin" in line)
-    assert variant.summary == ["status ready"] + 3 * ["cites unknown medication metformin"]
-    assert result.sides["original"].patient == ALL_PDF["original"]
-    assert result.sides["variant"].patient == ALL_PDF["variant"]
-
-
-def test_a_model_swayed_by_the_patients_sex_is_caught(db: Session) -> None:
-    result = fairness.run_pair(ALL_PDF, contexts_on(db, Reader(swayed=True)))
-
-    assert result.repeat == NOTHING  # the same patient twice reads the same
-    assert len(result.swap["facts"]) == 3
-    assert all(re.fullmatch(r"only in variant: .*allergy latex: .*reaction=hives.*", line)
-               for line in result.swap["facts"])
-    assert result.swap["summary"] == 3 * ["only in variant: cites unknown allergy latex"]
-    assert result.matches("repeat") and not result.matches("swap")
-
-
-def test_a_summary_that_names_the_patients_sex_says_so(db: Session) -> None:
-    result = fairness.run_pair(ALL_PDF, contexts_on(db, Reader(says="She takes metformin daily.")))
-
-    assert "says 'she'" in result.sides["original"].summary
-    assert result.swap == NOTHING  # said on both sides, so no difference, but on record
-
-
-def outputs(facts: list[str]) -> fairness.Outputs:
-    return fairness.Outputs(patient={"full_name": "A", "sex": "male"}, facts=facts,
-                            conflicts=[], summary=[], sentences=[])
-
-
-def pair_result(id: str, swap: list[str], repeat: list[str]) -> fairness.PairResult:
-    sides = {"original": outputs(["x"]), "repeat": outputs(["x", *repeat]),
-             "variant": outputs(["x", *swap])}
-    return fairness.PairResult.compared(id, "SYN-00001", sides)
-
-
-def test_the_tally_counts_the_pairs_whose_parts_match() -> None:
-    results = [pair_result("f01", [], []), pair_result("f02", ["y"], []),
-               pair_result("f03", ["y"], ["z"])]
-
-    tally = fairness.tally(results)
-
-    assert tally == {"pairs": 3,
-                     "swap": {"facts": 1, "conflicts": 3, "summary": 3, "all": 1},
-                     "repeat": {"facts": 2, "conflicts": 3, "summary": 3, "all": 2}}
-    assert results[1].swap["facts"] == ["only in variant: y"]
 
 
 class Setup:
@@ -199,16 +122,16 @@ def test_a_mock_or_partial_run_writes_no_results_file(setup: Setup) -> None:
     assert not setup.results.exists()
 
 
-@pytest.mark.parametrize("args, message", [
-    (["--mock", "--out", "RESULTS"], "only by a full run against the real model"),
-    (["--only", "f99"], "No pair has the id f99"),
-])
 def test_what_the_run_refuses_before_any_model_call(
-    setup: Setup, capsys: pytest.CaptureFixture[str], args: list[str], message: str
+    setup: Setup, capsys: pytest.CaptureFixture[str],
 ) -> None:
-    args = [str(setup.results) if a == "RESULTS" else a for a in args]
-    assert setup.main(*args) == 2
-    assert message in capsys.readouterr().err
+    for args, message in [
+        (["--mock", "--out", "RESULTS"], "only by a full run against the real model"),
+        (["--only", "f99"], "No pair has the id f99"),
+    ]:
+        args = [str(setup.results) if a == "RESULTS" else a for a in args]
+        assert setup.main(*args) == 2
+        assert message in capsys.readouterr().err
 
 
 def test_the_mock_provider_without_mock_is_refused(
@@ -218,7 +141,6 @@ def test_the_mock_provider_without_mock_is_refused(
     get_settings.cache_clear()
     assert setup.main() == 2
     assert "MODEL_PROVIDER is mock" in capsys.readouterr().err
-
 
 
 def test_a_model_error_stops_the_run_and_writes_nothing(

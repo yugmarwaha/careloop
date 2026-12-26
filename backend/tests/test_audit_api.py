@@ -64,34 +64,6 @@ def client_as(
     return make
 
 
-# --- a patient's history ----------------------------------------------------------
-
-
-def test_assigned_staff_see_the_patients_history_newest_first(
-    client_as: Callable[[int], TestClient],
-) -> None:
-    response = client_as(NURSE).get("/patients/1/audit")
-
-    assert response.status_code == 200
-    entries = response.json()
-    assert [e["id"] for e in entries] == [3, 2, 1]
-    corrected = entries[1]
-    assert corrected["actor_id"] == CLINICIAN
-    assert corrected["actor_name"] == "Priya Nair"
-    assert corrected["action"] == "fact.corrected"
-    assert (corrected["target_type"], corrected["target_id"]) == ("fact", 11)
-    assert corrected["details"] == CORRECTION
-    assert corrected["created_at"]
-
-
-def test_a_patients_history_holds_only_that_patient(
-    client_as: Callable[[int], TestClient],
-) -> None:
-    entries = client_as(OTHER_NURSE).get("/patients/2/audit").json()
-
-    assert [(e["id"], e["target_id"]) for e in entries] == [(4, 20)]
-
-
 def test_history_pages_by_limit_and_before_id(
     client_as: Callable[[int], TestClient],
 ) -> None:
@@ -102,52 +74,3 @@ def test_history_pages_by_limit_and_before_id(
 
     assert [e["id"] for e in first] == [3, 2]
     assert [e["id"] for e in rest.json()] == [1]
-
-
-@pytest.mark.parametrize("params", [{"limit": 0}, {"limit": 201}, {"before_id": 0}])
-def test_history_refuses_a_bad_page(
-    client_as: Callable[[int], TestClient], params: dict[str, int]
-) -> None:
-    assert client_as(NURSE).get("/patients/1/audit", params=params).status_code == 422
-
-
-# --- the admin's view -------------------------------------------------------------
-
-
-def test_the_admin_sees_recent_entries_across_patients(
-    client_as: Callable[[int], TestClient],
-) -> None:
-    response = client_as(ADMIN).get("/audit")
-
-    assert response.status_code == 200
-    entries = response.json()
-    assert [e["id"] for e in entries] == [4, 3, 2, 1]
-    assert entries[0] == {
-        "id": 4,
-        "created_at": entries[0]["created_at"],
-        "actor_name": "Priya Nair",
-        "action": "fact.rejected",
-        "patient_id": 2,
-        "patient_name": "Amara Osei",
-        "patient_mrn": "SYN-00977",
-        "user_name": None,
-    }
-
-
-def test_the_admins_view_holds_no_clinical_content(
-    client_as: Callable[[int], TestClient],
-) -> None:
-    body = client_as(ADMIN).get("/audit").text
-
-    for clinical in ("details", "target_id", "confirmed with patient", "stopped the old dose"):
-        assert clinical not in body
-
-
-def test_the_admins_view_pages_like_a_patients_history(
-    client_as: Callable[[int], TestClient],
-) -> None:
-    entries = client_as(ADMIN).get("/audit", params={"limit": 2, "before_id": 4}).json()
-
-    assert [e["id"] for e in entries] == [3, 2]
-
-

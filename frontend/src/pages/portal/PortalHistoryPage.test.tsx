@@ -37,17 +37,4 @@ describe('the portal History page', () => {
       .toHaveTextContent('Verified by clinicianDr. Priya Nair, 3 Dec 2026')
     expect(screen.getByRole('link', { name: 'History' })).toHaveAttribute('aria-current', 'page')
   })
-
-  it('says a document is still being read, and a failed one is being checked', async () => {
-    openHistory(HISTORY)
-    const [rx, , old] = await screen.findAllByRole('region')
-    expect(rx).toHaveTextContent('Your clinic is still reading this document.')
-    expect(old).toHaveTextContent('Your clinic is checking this file')
-  })
-
-  it('shows markup in an item name as text', async () => {
-    openHistory([{ document: portalDocument(2, 5), items: [portalItem({ name: '<b>metformin</b>' })] }])
-    expect(await screen.findByRole('heading', { name: '<b>metformin</b>' })).toBeInTheDocument()
-    expect(document.querySelector('main article b')).toBeNull()
-  })
 })

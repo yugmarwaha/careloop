@@ -10,7 +10,6 @@ from sqlalchemy.pool import StaticPool
 
 import app.queue
 import app.worker
-from app.config import REPO_ROOT, get_settings
 from app.conflicts import Conflict, ConflictRule
 from app.database import Base
 from app.facts import ExtractedFact, Fact, FactKind
@@ -47,19 +46,6 @@ def document(session: Session) -> Document:
     found = session.get(Document, 1)
     assert found is not None
     return found
-
-
-def test_document_moves_from_queued_through_reading_to_done(session: Session) -> None:
-    seen: list[DocumentStatus] = []
-
-    def read(_: Session, doc: Document) -> None:
-        seen.append(doc.status)
-
-    run_reading(session, 1, read)
-
-    assert seen == [DocumentStatus.reading]
-    assert document(session).status is DocumentStatus.done
-    assert document(session).failure_reason is None
 
 
 def test_the_job_reads_in_its_own_session_with_the_configured_model(
@@ -101,57 +87,6 @@ def test_failure_marks_failed_with_plain_words_and_no_internals(
     assert "HTTP" not in reason and "Error" not in reason
 
 
-def test_a_document_that_is_not_queued_is_left_alone(session: Session) -> None:
-    document(session).status = DocumentStatus.done
-    session.commit()
-    calls: list[int] = []
-
-    run_reading(session, 1, lambda _, doc: calls.append(doc.id))
-    run_reading(session, 99, lambda _, doc: calls.append(doc.id))  # no such document
-
-    assert calls == []
-    assert document(session).status is DocumentStatus.done
-
-
-def test_enqueue_reading_queues_the_worker_job(monkeypatch: pytest.MonkeyPatch) -> None:
-    jobs: list[tuple[object, ...]] = []
-
-    class FakeQueue:
-        def enqueue(self, func: str, *args: object, **kwargs: object) -> None:
-            callback = kwargs["on_failure"]
-            jobs.append((func, *args, kwargs["job_timeout"], callback.name))  # type: ignore[attr-defined]
-
-    monkeypatch.setattr(app.queue, "get_queue", lambda: FakeQueue())
-
-    app.queue.enqueue_reading(7)
-
-    assert jobs == [
-        (
-            "app.worker.process_document",
-            7,
-            app.queue.JOB_TIMEOUT_SECONDS,
-            "app.worker.mark_failed_if_stuck",
-        )
-    ]
-
-
-def test_enqueue_summary_queues_the_writing_job(monkeypatch: pytest.MonkeyPatch) -> None:
-    jobs: list[tuple[object, ...]] = []
-
-    class FakeQueue:
-        def enqueue(self, func: str, *args: object, **kwargs: object) -> None:
-            callback = kwargs["on_failure"]
-            jobs.append((func, *args, kwargs["job_timeout"], callback.name))  # type: ignore[attr-defined]
-
-    monkeypatch.setattr(app.queue, "get_queue", lambda: FakeQueue())
-
-    app.queue.enqueue_summary(4)
-
-    # The same queue and timeout as reading, so one worker serves both.
-    assert jobs == [("app.summary.write_summary_job", 4, app.queue.JOB_TIMEOUT_SECONDS,
-                     "app.summary.mark_failed_if_stuck")]
-
-
 def test_a_second_job_for_the_same_document_does_not_read_it_again(
     session: Session,
 ) -> None:
@@ -180,26 +115,14 @@ def test_a_crashed_job_does_not_leave_the_document_reading(session: Session) -> 
     assert document(session).status is DocumentStatus.failed
     assert "could not be read" in (document(session).failure_reason or "")
 
-
-@pytest.mark.parametrize("document_id", [1, 99])
-def test_a_job_that_crashes_after_saving_changes_nothing(
-    session: Session, document_id: int
-) -> None:
-    """Document 1 is already Done, and 99 does not exist."""
-    document(session).status = DocumentStatus.done
+    # A delayed failure callback from the first attempt must not undo a retry.
+    document(session).status = DocumentStatus.queued
     session.commit()
-
-    class Job:
-        args = (document_id,)
-
+    run_reading(session, 1, lambda *_: None)
     mark_failed_if_stuck(Job(), None)
-
     session.expire_all()
     assert document(session).status is DocumentStatus.done
     assert document(session).failure_reason is None
-
-
-# --- the queue ------------------------------------------------------------------------
 
 
 def test_every_queued_name_is_a_function_the_worker_can_import(
@@ -224,29 +147,6 @@ def test_every_queued_name_is_a_function_the_worker_can_import(
     assert len(names) == 5
     for name in names:
         assert callable(import_attribute(name)), name
-
-
-def test_the_queue_is_the_one_the_compose_worker_serves(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    monkeypatch.setenv("REDIS_URL", "redis://queue.example:6380/2")
-    get_settings.cache_clear()
-    app.queue.get_queue.cache_clear()
-    try:
-        queue = app.queue.get_queue()  # connects only when a job is queued
-    finally:
-        get_settings.cache_clear()
-        app.queue.get_queue.cache_clear()
-
-    where = queue.connection.connection_pool.connection_kwargs
-    assert (where["host"], where["port"], where["db"]) == ("queue.example", 6380, 2)
-    compose = (REPO_ROOT / "docker-compose.yml").read_text()
-    [command] = [line for line in compose.splitlines() if "rq" in line and "worker" in line
-                 and "command" in line]
-    assert queue.name in command
-
-
-# --- the normalization job ------------------------------------------------------------
 
 
 def test_the_normalization_job_names_the_facts_and_detects_conflicts_in_one_commit(

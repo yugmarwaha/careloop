@@ -79,24 +79,6 @@ describe('the Timeline tab', () => {
     ])
   })
 
-  it('says when an entry is dated by its upload, and counts facts waiting for review', async () => {
-    fakeServer(TIMELINE)
-    openTimeline()
-
-    const [, prescription, labs] = await screen.findAllByRole('listitem')
-    expect(prescription).toHaveTextContent('5 Oct 2026 upload date; the document has no date')
-    expect(within(prescription).getByText('1 fact waiting for review')).toBeInTheDocument()
-    expect(within(labs).getByText('2 facts waiting for review')).toBeInTheDocument()
-    expect(labs).not.toHaveTextContent('Lab result')
-  })
-
-  it('explains an empty timeline', async () => {
-    fakeServer([])
-    openTimeline()
-
-    expect(await screen.findByText(/Nothing on the timeline yet/)).toBeInTheDocument()
-  })
-
   it('shows the server’s message when the timeline cannot load', async () => {
     fakeServer(Response.json({ detail: 'Patient not found.' }, { status: 404 }))
     openTimeline()

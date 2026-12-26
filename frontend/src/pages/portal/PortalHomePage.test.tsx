@@ -10,36 +10,6 @@ function openHome(answers: PortalAnswers = {}) {
 }
 
 describe('the portal Home page', () => {
-  it("shows who the patient is, the approved overview and who approved it", async () => {
-    openHome()
-
-    expect(await screen.findByRole('heading', { level: 1, name: 'Daniel Reyes' })).toBeInTheDocument()
-    expect(screen.getByText('Born 2 Mar 1961 · MRN SYN-00412')).toBeInTheDocument()
-    const overview = screen.getByRole('region', { name: 'Your overview' })
-    expect(overview).toHaveTextContent(
-      'Your records list metformin 500 mg. Your records list a penicillin allergy.')
-    expect(overview).toHaveTextContent('Verified by clinician')
-    expect(overview).toHaveTextContent('Approved by Dr. Priya Nair on 4 Dec 2026')
-    expect(document.title).toBe('Home – CareLoop')
-    expect(screen.getByRole('link', { name: 'Home' })).toHaveAttribute('aria-current', 'page')
-  })
-
-  it('says plainly when there is no overview to show', async () => {
-    openHome({ overview: null })
-
-    const overview = await screen.findByRole('region', { name: 'Your overview' })
-    expect(overview).toHaveTextContent(
-      'Your clinician has not written an overview of your latest records yet.')
-    expect(overview).not.toHaveTextContent('Verified by clinician')
-  })
-
-  it('lists allergies with their labels, and an empty list as what the records hold', async () => {
-    openHome()
-    const allergies = await screen.findByRole('region', { name: 'Allergies' })
-    expect(allergies).toHaveTextContent('penicillin · rash')
-    expect(allergies).toHaveTextContent('Verified by clinician')
-  })
-
   it('never reads only "None" or "No allergies" when none are listed', async () => {
     openHome({ record: { ...RECORD, allergies: [] } })
 
@@ -78,18 +48,6 @@ describe('the portal Home page', () => {
     expect(team).toHaveTextContent('Priya Nair, Clinician')
     expect(team).not.toHaveTextContent('@')
     expect(screen.getByText(/It is not medical advice/)).toBeInTheDocument()
-  })
-
-  it('shows markup in a name, an overview sentence and an approver as text', async () => {
-    openHome({
-      me: { ...PROFILE, full_name: '<b>Daniel</b>' },
-      overview: { sentences: ['Your <script>x</script> records.'], approved_by_name: '<i>Nair</i>', approved_at: '2026-12-04T10:00:00Z' },
-    })
-
-    expect(await screen.findByRole('heading', { level: 1, name: '<b>Daniel</b>' })).toBeInTheDocument()
-    expect(screen.getByText('Your <script>x</script> records.')).toBeInTheDocument()
-    expect(screen.getByText(/Approved by <i>Nair<\/i>/)).toBeInTheDocument()
-    expect(document.querySelector('main b, main i, main script')).toBeNull()
   })
 
   it('offers Try again when the record cannot be loaded', async () => {

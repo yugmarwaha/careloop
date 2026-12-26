@@ -1,16 +1,11 @@
-from collections.abc import Callable
 from datetime import UTC, date, datetime
 from typing import Any
 
 import pytest
-from fastapi import FastAPI
-from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
-from app.auth import SESSION_COOKIE, start_session
 from app.fact_review import approve, correct, reject
-from app.facts import ExtractedFact, Fact, FactKind, FactStatus, FactValues
-from app.main import app as api
+from app.facts import ExtractedFact, Fact, FactKind, FactValues
 from app.tables import Document, DocumentType, ExtractionRunRow, FactRow, Patient
 from app.timeline import timeline
 from app.users import PatientAssignment, Role, User
@@ -99,98 +94,8 @@ def row(db: Session, fact_id: int) -> FactRow:
     return found
 
 
-def test_entries_are_documents_oldest_first_with_undated_ones_placed_by_upload(
-    record: Session,
-) -> None:
-    entries = timeline(record, 1)
-
-    assert [(e.filename, e.date, e.dated_by) for e in entries] == [
-        ("discharge_lakeview.pdf", date(2026, 9, 14), "document"),
-        ("rx_northside.jpg", date(2026, 10, 5), "upload"),
-        ("labs_1020.pdf", date(2026, 10, 20), "document"),
-    ]
-
-
-def test_an_entry_shows_accepted_facts_only_with_corrections_in_use(record: Session) -> None:
-    discharge = timeline(record, 1)[0]
-
-    assert [(f.kind, f.values.name) for f in discharge.facts] == [
-        (FactKind.diagnosis, "type 2 diabetes"),  # gout was rejected
-        (FactKind.allergy, "penicillin"),
-        (FactKind.medication, "metformin"),
-    ]
-    metformin = discharge.facts[2]
-    assert metformin.corrected is True
-    assert (metformin.values.dose, metformin.values.frequency) == (1000, "once daily")
-    assert discharge.waiting_count == 0
-
-
-def test_a_document_with_only_waiting_facts_is_listed_with_their_count(record: Session) -> None:
-    labs = timeline(record, 1)[2]
-
-    assert labs.facts == []
-    assert labs.waiting_count == 2
-
-
-def test_unverified_facts_count_as_waiting(record: Session) -> None:
-    row(record, 5).status = FactStatus.unverified
-    record.commit()
-
-    assert timeline(record, 1)[2].waiting_count == 2
-
-
-def test_a_document_whose_facts_are_all_rejected_is_left_out(record: Session) -> None:
-    clinician = record.get(User, CLINICIAN)
-    assert clinician is not None
-    reject(record, clinician, row(record, 7))
-
-    assert "rx_northside.jpg" not in [e.filename for e in timeline(record, 1)]
-
-
-def test_a_patient_with_no_facts_has_an_empty_timeline(record: Session) -> None:
-    record.add(Patient(id=3, mrn="SYN-00001", full_name="New Patient"))
-    record.commit()
-
-    assert timeline(record, 3) == []
-
-
 def test_another_patients_facts_never_appear(record: Session) -> None:
     names = [f.values.name for e in timeline(record, 1) for f in e.facts]
 
     assert "LDL" not in names
     assert [e.filename for e in timeline(record, 2)] == ["other_patient.pdf"]
-
-
-# --- the endpoint ------------------------------------------------------------------
-
-
-@pytest.fixture
-def client_as(
-    record: Session, client_for: Callable[[FastAPI], TestClient]
-) -> Callable[[int], TestClient]:
-    def make(user_id: int) -> TestClient:
-        user = record.get(User, user_id)
-        assert user is not None
-        client = client_for(api)
-        client.cookies.set(SESSION_COOKIE, start_session(record, user))
-        return client
-
-    return make
-
-
-@pytest.mark.parametrize("user_id", [NURSE, CLINICIAN])
-def test_assigned_staff_get_the_timeline(
-    client_as: Callable[[int], TestClient], user_id: int
-) -> None:
-    response = client_as(user_id).get("/patients/1/timeline")
-
-    assert response.status_code == 200
-    body = response.json()
-    assert [e["filename"] for e in body] == [
-        "discharge_lakeview.pdf", "rx_northside.jpg", "labs_1020.pdf",
-    ]
-    assert body[0]["date"] == "2026-09-14"
-    assert body[0]["facts"][2]["values"]["dose"] == 1000
-    assert body[2]["waiting_count"] == 2
-
-

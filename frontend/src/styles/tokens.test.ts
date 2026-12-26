@@ -126,10 +126,12 @@ const pairs: [foreground: string, background: string, minimum: number][] = [
 ]
 
 describe.each(Object.entries(themes))('%s colour tokens', (_theme, colors) => {
-  it.each(pairs)('%s on %s meets %d:1', (fg, bg, minimum) => {
-    expect(colors[fg], `--${fg} is missing from tokens.css`).toBeDefined()
-    expect(colors[bg], `--${bg} is missing from tokens.css`).toBeDefined()
-    expect(contrast(colors[fg], colors[bg])).toBeGreaterThanOrEqual(minimum)
+  it('meets the minimum contrast for every foreground and background pair', () => {
+    for (const [fg, bg, minimum] of pairs) {
+      expect(colors[fg], `--${fg} is missing from tokens.css`).toBeDefined()
+      expect(colors[bg], `--${bg} is missing from tokens.css`).toBeDefined()
+      expect.soft(contrast(colors[fg], colors[bg]), `--${fg} on --${bg}`).toBeGreaterThanOrEqual(minimum)
+    }
   })
 })
 

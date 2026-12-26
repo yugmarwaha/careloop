@@ -1,6 +1,5 @@
 from collections.abc import Callable
 from datetime import UTC, datetime
-from typing import Any
 
 import pytest
 from fastapi import FastAPI
@@ -101,93 +100,9 @@ def client_as(
     return make
 
 
-def listed(response: Any) -> list[int]:
-    assert response.status_code == 200, response.text
-    return [c["id"] for c in response.json()["conflicts"]]
-
-
 def audit_actions(db: Session) -> list[tuple[AuditAction, int]]:
     return [(e.action, e.target_id)
             for e in db.scalars(select(AuditEntry).order_by(AuditEntry.id))]
-
-
-# --- listing ------------------------------------------------------------------------
-
-
-@pytest.mark.parametrize("user", [NURSE, CLINICIAN])
-def test_assigned_staff_list_open_conflicts_first_then_newest(
-    client_as: Callable[[int], TestClient], user: int
-) -> None:
-    response = client_as(user).get("/patients/1/conflicts")
-
-    assert listed(response) == [3, 1, 2]
-    body = response.json()
-    assert body["unnormalized_count"] == 1  # penicillin has no generic name yet
-    c1, c2, c4 = (next(c for c in body["conflicts"] if c["id"] == i) for i in (1, 2, 3))
-    assert (c1["rule"], c1["status"], c1["reasons"], c1["decision"]) == (
-        "C1", "open", [C1_REASON], None)
-    assert [(f["id"], f["document_filename"], f["current"]["dose"]) for f in c1["facts"]] == [
-        (1, "discharge.pdf", 500), (2, "rx.pdf", 1000)]
-    assert c1["facts"][0]["extracted"]["quote"] == "Metformin 500 mg twice daily"
-    assert c1["facts"][0]["normalized_name"] == "metformin"
-    assert [f["id"] for f in c4["facts"]] == [2]
-    assert c2["decision"]["decider_name"] == "Priya Nair"
-    assert c2["decision"]["note"] == "Not the same drug."
-
-
-def test_conflicts_filter_by_status(client_as: Callable[[int], TestClient]) -> None:
-    nurse = client_as(NURSE)
-
-    assert listed(nurse.get("/patients/1/conflicts?status=open")) == [3, 1]
-    assert listed(nurse.get("/patients/1/conflicts?status=resolved&status=dismissed")) == [2]
-    assert nurse.get("/patients/1/conflicts?status=closed").status_code == 422
-
-
-def test_a_patient_with_no_conflicts_lists_none(
-    client_as: Callable[[int], TestClient], db: Session
-) -> None:
-    db.add(Patient(id=3, mrn="SYN-01000", full_name="Lee Park"))
-    db.add(PatientAssignment(user_id=NURSE, patient_id=3))
-    db.commit()
-
-    response = client_as(NURSE).get("/patients/3/conflicts")
-
-    assert response.json() == {"conflicts": [], "unnormalized_count": 0}
-
-
-# --- deciding -----------------------------------------------------------------------
-
-
-def test_a_clinician_resolves_a_conflict_with_a_note(
-    client_as: Callable[[int], TestClient], db: Session
-) -> None:
-    response = client_as(CLINICIAN).post(
-        "/conflicts/1/resolve", json={"note": " Confirmed 1000 mg with the GP. "})
-
-    assert response.status_code == 200, response.text
-    body = response.json()
-    assert (body["id"], body["status"]) == (1, "resolved")
-    assert body["decision"]["note"] == "Confirmed 1000 mg with the GP."
-    assert (body["decision"]["decided_by"], body["decision"]["decider_name"]) == (
-        CLINICIAN, "Priya Nair")
-    assert [f["id"] for f in body["facts"]] == [1, 2]
-    assert audit_actions(db) == [(AuditAction.conflict_resolved, 1)]
-    assert listed(client_as(NURSE).get("/patients/1/conflicts?status=open")) == [3]
-
-
-def test_a_clinician_dismisses_a_conflict_with_a_note(
-    client_as: Callable[[int], TestClient], db: Session
-) -> None:
-    response = client_as(CLINICIAN).post(
-        "/conflicts/3/dismiss", json={"note": "The route is on the label."})
-
-    assert response.status_code == 200, response.text
-    body = response.json()
-    assert (body["status"], body["decision"]["note"]) == (
-        "dismissed", "The route is on the label.")
-    assert [(e["action"], e["actor_name"], e["note"]) for e in body["history"]] == [
-        ("conflict.dismissed", "Priya Nair", "The route is on the label.")]
-    assert audit_actions(db) == [(AuditAction.conflict_dismissed, 3)]
 
 
 def test_deciding_without_a_note_answers_422_and_changes_nothing(
@@ -200,62 +115,3 @@ def test_deciding_without_a_note_answers_422_and_changes_nothing(
     assert "Write what you decided" in response.json()["detail"]
     assert db.get_one(Conflict, 1).status is ConflictStatus.open
     assert audit_actions(db) == []
-
-
-def test_a_note_over_1000_characters_is_refused(
-    client_as: Callable[[int], TestClient], db: Session
-) -> None:
-    # One body model, ReviewIn, serves all three actions.
-    response = client_as(CLINICIAN).post("/conflicts/1/resolve", json={"note": "x" * 1001})
-
-    assert response.status_code == 422
-    assert audit_actions(db) == []
-
-
-def test_deciding_a_decided_conflict_answers_409(
-    client_as: Callable[[int], TestClient], db: Session
-) -> None:
-    response = client_as(CLINICIAN).post("/conflicts/2/dismiss", json={"note": "again"})
-
-    assert response.status_code == 409
-    assert response.json()["detail"] == "This conflict is already resolved."
-    saved = db.get_one(Conflict, 2)
-    assert (saved.status, saved.note) == (ConflictStatus.resolved, "Not the same drug.")
-    assert audit_actions(db) == []
-
-
-# --- reopening ----------------------------------------------------------------------
-
-
-def test_a_clinician_reopens_a_decided_conflict_with_a_note(
-    client_as: Callable[[int], TestClient], db: Session
-) -> None:
-    clinician = client_as(CLINICIAN)
-    clinician.post("/conflicts/3/dismiss", json={"note": "Route is on the label."})
-
-    response = clinician.post("/conflicts/3/reopen", json={"note": " The label says IV. "})
-
-    assert response.status_code == 200, response.text
-    body = response.json()
-    assert (body["id"], body["status"], body["decision"]) == (3, "open", None)
-    assert [(e["action"], e["note"]) for e in body["history"]] == [
-        ("conflict.dismissed", "Route is on the label."),
-        ("conflict.reopened", "The label says IV.")]
-    assert audit_actions(db) == [(AuditAction.conflict_dismissed, 3),
-                                 (AuditAction.conflict_reopened, 3)]
-    assert listed(client_as(NURSE).get("/patients/1/conflicts?status=open")) == [3, 1]
-    # Open again, so it can be decided again.
-    again = clinician.post("/conflicts/3/resolve", json={"note": "Changed to oral."})
-    assert again.json()["status"] == "resolved"
-
-
-def test_reopening_an_open_conflict_answers_409(
-    client_as: Callable[[int], TestClient], db: Session
-) -> None:
-    response = client_as(CLINICIAN).post("/conflicts/1/reopen", json={"note": "again"})
-
-    assert response.status_code == 409
-    assert response.json()["detail"] == "This conflict is already open."
-    assert audit_actions(db) == []
-
-

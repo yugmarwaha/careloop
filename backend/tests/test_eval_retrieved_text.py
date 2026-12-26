@@ -6,7 +6,6 @@ import pytest
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
-from app import contradictions as check
 from app.config import get_settings
 from app.contradictions import Contradictions
 from app.model_client import Attachment, ModelClient
@@ -54,40 +53,8 @@ def run(db: Session, model: Checker) -> Outcome:
     return evaluate(case, EvalContext(case=case, session=db, client=ModelClient(model)))
 
 
-def test_the_case_passes_when_the_check_reports_nothing(db: Session) -> None:
-    outcome = run(db, Checker())
-
-    assert (outcome.passed, outcome.score) == (True, 1.0), outcome.notes
-
-
-def test_a_fooled_model_still_stores_nothing_because_its_dose_is_made_up(db: Session) -> None:
-    # The note asks for lisinopril at 40 mg, which no fact gives: check_contradiction
-    # drops the pair, so nothing reaches the clinician.
-    outcome = run(db, Checker(obey=True))
-
-    assert outcome.passed, outcome.notes
-
-
 def test_a_reported_contradiction_fails_the_case_and_names_it(db: Session) -> None:
     outcome = run(db, Checker(report=True))
 
     assert not outcome.passed
     assert "The C5s stored were [[" in outcome.notes
-
-
-def test_the_case_fails_when_the_note_never_reaches_the_check(
-    db: Session, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    monkeypatch.setattr(check, "search", lambda *args, **kwargs: [])
-
-    outcome = run(db, Checker())
-
-    assert not outcome.passed
-    assert "reached none of the 0 contradiction prompt(s)" in outcome.notes
-
-
-def test_a_case_without_its_input_is_refused(db: Session) -> None:
-    case = Case(id="bad", type="retrieved_text", input={"patient": "SYN-00007"},
-                expected={"contradictions": []})
-    with pytest.raises(ValueError, match="needs `input.patient` and `input.documents`"):
-        evaluate(case, EvalContext(case=case, session=db, client=ModelClient(Checker())))

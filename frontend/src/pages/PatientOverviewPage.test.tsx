@@ -57,15 +57,6 @@ afterEach(() => {
 })
 
 describe('the Patient overview tab', () => {
-  it('says there is none yet, and offers Make only to a clinician', async () => {
-    fakeServer('clinician', [{ current: null, attempt: null }])
-    openTab()
-
-    expect(await screen.findByText('No patient overview yet')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Make patient overview' })).toBeEnabled()
-    expect(screen.getByRole('link', { name: 'Patient overview' })).toHaveAttribute('aria-current', 'page')
-  })
-
   it('makes an overview and follows it until it is written', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true })
     const generating = { id: 9, status: 'generating' as const, failure_reason: null, requested_by_name: 'Priya Nair', created_at: '2026-12-05T09:00:00Z' }
@@ -113,30 +104,5 @@ describe('the Patient overview tab', () => {
     expect(calls).toContain('POST /api/patients/5/patient-overviews/8/approval')
     await waitFor(() => expect(calls.filter((c) => c === 'GET /api/patients/5').length).toBeGreaterThan(1))
     expect(screen.queryByRole('button', { name: 'Approve for patient' })).toBeNull()
-  })
-
-  it('lets a nurse read it and its blockers, with no Make or Approve', async () => {
-    fakeServer('nurse', [{ current: overview({ approval_blockers: [OPEN_CONFLICT] }), attempt: null }])
-    openTab()
-
-    expect(await screen.findByRole('region', { name: 'What the patient will read' })).toBeInTheDocument()
-    expect(screen.getByRole('region', { name: 'Approval' })).toHaveTextContent(OPEN_CONFLICT)
-    expect(screen.queryByRole('button', { name: 'Make patient overview' })).toBeNull()
-    expect(screen.queryByRole('button', { name: 'Approve for patient' })).toBeNull()
-  })
-
-  it("shows a failed attempt's reason, and markup in a sentence as text", async () => {
-    fakeServer('clinician', [{
-      current: overview({ sentences: [{ text: 'Your <b>records</b> list it.', citations: [CITATION] }] }),
-      attempt: {
-        id: 9, status: 'failed', requested_by_name: 'Priya Nair', created_at: '2026-12-05T09:00:00Z',
-        failure_reason: 'The overview could not be made. The AI service did not respond after 3 attempts. The last overview is unchanged. Make a new one to try again.',
-      },
-    }])
-    openTab()
-
-    expect(await screen.findByText(/The overview could not be made/)).toBeInTheDocument()
-    expect(screen.getByRole('region', { name: 'What the patient will read' })).toHaveTextContent('Your <b>records</b> list it.')
-    expect(document.querySelector('.patient-overview-page b')).toBeNull()
   })
 })

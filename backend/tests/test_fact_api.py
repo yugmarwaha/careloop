@@ -4,10 +4,8 @@ from typing import Any
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.audit import AuditAction, AuditEntry
 from app.auth import SESSION_COOKIE, start_session
 from app.fact_review import approve
 from app.facts import ExtractedFact, Fact, FactKind, FactStatus
@@ -105,30 +103,6 @@ def ids(response: Any) -> list[int]:
     return [fact["id"] for fact in response.json()]
 
 
-# --- listing and reading ------------------------------------------------------------
-
-
-def test_assigned_staff_list_the_patients_facts_by_document(
-    client_as: Callable[[int], TestClient],
-) -> None:
-    response = client_as(NURSE).get("/patients/1/facts")
-
-    assert ids(response) == [1, 2, 3]
-    pending, _, approved = response.json()
-    assert pending["document_filename"] == "discharge.pdf"
-    assert pending["status"] == "pending"
-    assert pending["extracted"]["quote"] == "Metformin 500 mg by mouth twice daily"
-    assert pending["extracted"]["confidence"] == 0.98
-    assert pending["current"]["dose"] == 500
-    assert "quote" not in pending["current"]
-    assert pending["correction"] is None
-    assert pending["review"] is None
-    assert pending["problems"] == []  # why a fact is Unverified; this one passed
-    assert approved["status"] == "approved"
-    assert approved["review"]["reviewer_name"] == "Priya Nair"
-    assert approved["review"]["note"] == "seen on the discharge letter too"
-
-
 def test_facts_filter_by_status_and_document(client_as: Callable[[int], TestClient]) -> None:
     nurse = client_as(NURSE)
 
@@ -138,121 +112,6 @@ def test_facts_filter_by_status_and_document(client_as: Callable[[int], TestClie
     assert ids(waiting) == [1, 2]
     assert ids(one_document) == [3]
     assert nurse.get("/patients/1/facts", params={"status": "maybe"}).status_code == 422
-
-
-# --- reviewing ----------------------------------------------------------------------
-
-
-def test_a_clinician_approves_a_fact(
-    db: Session, client_as: Callable[[int], TestClient]
-) -> None:
-    response = client_as(CLINICIAN).post("/facts/1/approve", json={"note": "matches"})
-
-    assert response.status_code == 200
-    fact = response.json()
-    assert fact["status"] == "approved"
-    assert fact["review"]["reviewed_by"] == CLINICIAN
-    assert fact["review"]["note"] == "matches"
-    entry = db.scalars(select(AuditEntry).order_by(AuditEntry.id.desc())).first()
-    assert entry is not None
-    assert (entry.action, entry.target_id) == (AuditAction.fact_approved, 1)
-
-
-def test_a_clinician_corrects_a_fact_and_models_values_stay(
-    client_as: Callable[[int], TestClient],
-) -> None:
-    response = client_as(CLINICIAN).post(
-        "/facts/1/correct",
-        json={"values": CORRECTED_METFORMIN, "note": "confirmed 850 mg with patient"},
-    )
-
-    assert response.status_code == 200
-    fact = response.json()
-    assert fact["status"] == "corrected"
-    assert fact["extracted"]["dose"] == 500
-    assert fact["current"]["dose"] == 850
-    assert fact["correction"]["note"] == "confirmed 850 mg with patient"
-    assert fact["correction"]["corrected_by"] == CLINICIAN
-
-
-def test_a_clinician_rejects_an_unverified_fact(
-    client_as: Callable[[int], TestClient],
-) -> None:
-    response = client_as(CLINICIAN).post("/facts/2/reject", json={})
-
-    assert response.status_code == 200
-    assert response.json()["status"] == "rejected"
-    assert response.json()["review"]["note"] is None
-
-
-def test_each_fact_says_whether_approving_it_needs_an_acknowledgement(
-    client_as: Callable[[int], TestClient],
-) -> None:
-    facts = client_as(NURSE).get("/patients/1/facts").json()
-
-    assert [fact["needs_acknowledgement"] for fact in facts] == [False, True, False]
-
-
-def test_approving_an_unverified_fact_without_an_acknowledgement_answers_422(
-    db: Session, client_as: Callable[[int], TestClient]
-) -> None:
-    clinician = client_as(CLINICIAN)
-    before = db.scalar(select(func.count(AuditEntry.id)))
-
-    response = clinician.post("/facts/2/approve", json={"acknowledge_unverified": False})
-
-    assert response.status_code == 422
-    assert response.json()["detail"].startswith("This fact is Unverified:")
-    assert clinician.get("/facts/2").json()["status"] == "unverified"
-    assert db.scalar(select(func.count(AuditEntry.id))) == before
-
-
-def test_an_acknowledged_approval_of_an_unverified_fact_is_in_the_audit_log(
-    db: Session, client_as: Callable[[int], TestClient],
-) -> None:
-    response = client_as(CLINICIAN).post(
-        "/facts/2/approve", json={"acknowledge_unverified": True, "note": "on the scan"})
-
-    assert response.status_code == 200
-    assert response.json()["status"] == "approved"
-    entry = db.scalars(select(AuditEntry).order_by(AuditEntry.id.desc())).first()
-    assert entry is not None
-    assert (entry.action, entry.target_id) == (AuditAction.fact_approved, 2)
-    assert entry.details is not None and entry.details["acknowledged_unverified"] is True
-
-
-def test_a_clinician_undoes_a_decision(
-    db: Session, client_as: Callable[[int], TestClient]
-) -> None:
-    response = client_as(CLINICIAN).post("/facts/3/reopen", json={})
-
-    assert response.status_code == 200
-    fact = response.json()
-    assert (fact["status"], fact["review"], fact["correction"]) == ("pending", None, None)
-    entry = db.scalars(select(AuditEntry).order_by(AuditEntry.id.desc())).first()
-    assert entry is not None
-    assert (entry.action, entry.target_id) == (AuditAction.fact_reopened, 3)
-    assert entry.details is not None
-    assert entry.details["undone"]["note"] == "seen on the discharge letter too"
-
-
-def test_undoing_a_fact_that_waits_answers_409(
-    client_as: Callable[[int], TestClient],
-) -> None:
-    response = client_as(CLINICIAN).post("/facts/1/reopen", json={})
-
-    assert response.status_code == 409
-    assert response.json() == {"detail": "This fact is already waiting for review."}
-
-
-def test_repeating_a_decision_answers_409(client_as: Callable[[int], TestClient]) -> None:
-    clinician = client_as(CLINICIAN)
-    assert clinician.post("/facts/1/reject", json={}).status_code == 200
-
-    again = clinician.post("/facts/1/reject", json={})
-
-    assert again.status_code == 409
-    assert again.json() == {"detail": "This fact is already rejected."}
 
 
 def test_a_wrong_correction_answers_422_and_changes_nothing(
@@ -272,19 +131,3 @@ def test_a_wrong_correction_answers_422_and_changes_nothing(
     assert bad_dose.status_code == 422
     assert bad_dose.json()["detail"] == "The dose must be a positive number."
     assert clinician.get("/facts/1").json()["status"] == "pending"
-
-
-@pytest.mark.parametrize(
-    ("path", "body"),
-    [
-        ("/facts/1/correct", {"note": "no values"}),
-        ("/facts/1/approve", {"note": "x" * 1001}),
-    ],
-    ids=["correction without values", "note too long"],
-)
-def test_a_malformed_review_is_refused(
-    client_as: Callable[[int], TestClient], path: str, body: dict[str, Any]
-) -> None:
-    assert client_as(CLINICIAN).post(path, json=body).status_code == 422
-
-

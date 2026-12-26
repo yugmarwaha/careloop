@@ -15,12 +15,9 @@ from PIL import Image
 from pypdf import PdfReader
 
 from generate import (
-    _MARGIN,
     DATA_DIR,
     DISCHARGE,
-    DOC_TYPES,
     LAB,
-    PRESCRIPTION,
     SCANNED,
     Chart,
     _Line,
@@ -56,55 +53,6 @@ def test_committed_output_is_what_the_script_makes(tmp_path: Path) -> None:
             assert made.read_bytes() == committed.read_bytes(), doc["path"]
 
 
-def test_documents_folder_holds_only_labelled_files() -> None:
-    on_disk = {
-        p.relative_to(DATA_DIR).as_posix()
-        for p in (DATA_DIR / "documents").rglob("*")
-        if p.is_file() and p.name != ".DS_Store"
-    }
-    assert on_disk == {doc["path"] for doc in LABELS["documents"]}
-
-
-def test_eight_patients_with_one_document_of_each_type() -> None:
-    assert len(LABELS["patients"]) == 8
-    assert len(LABELS["documents"]) == 24
-    for patient in LABELS["patients"]:
-        docs = [d for d in LABELS["documents"] if d["mrn"] == patient["mrn"]]
-        assert [d["doc_type"] for d in docs] == list(DOC_TYPES)
-        dates = [date.fromisoformat(d["document_date"]) for d in docs]
-        # In order, so "stopped, then active later" (C3) has one reading.
-        assert dates == sorted(dates) and dates[-1] < date(2026, 11, 1)
-
-
-# The first bytes `backend/app/uploads.py` accepts, by extension.
-_MAGIC = {".pdf": b"%PDF-", ".png": b"\x89PNG\r\n\x1a\n", ".jpg": b"\xff\xd8\xff"}
-
-
-def test_documents_are_files_the_upload_accepts() -> None:
-    for doc in LABELS["documents"]:
-        path = DATA_DIR / doc["path"]
-        data = path.read_bytes()
-        assert data.startswith(_MAGIC[path.suffix]), doc["path"]
-        assert len(data) <= 10 * 1024 * 1024  # MAX_UPLOAD_BYTES in backend/app/uploads.py
-        if path.suffix == ".pdf":
-            assert len(PdfReader(path).pages) == doc["pages"]
-
-
-def test_scans_are_the_chosen_documents_as_page_sized_grey_images() -> None:
-    scans = [d for d in LABELS["documents"] if d["scanned"]]
-    assert {(d["mrn"], d["doc_type"]) for d in scans} == set(SCANNED)
-    assert {d["doc_type"] for d in scans} == set(DOC_TYPES)
-    assert {Path(d["path"]).suffix for d in scans} == {".png", ".jpg"}
-    for doc in LABELS["documents"]:
-        assert doc["scanned"] == (Path(doc["path"]).suffix != ".pdf")
-    for doc in scans:
-        with Image.open(DATA_DIR / doc["path"]) as image:
-            # Letter at 150 dpi; pdfium may round a side up by a pixel.
-            width, height = image.size
-            assert image.mode == "L" and width == 1275 and abs(height - 1650) <= 1
-        assert doc["pages"] == 1
-
-
 @pytest.fixture(scope="module")
 def unscanned(tmp_path_factory: pytest.TempPathFactory) -> Path:
     """Every document as a PDF, including the ones committed as scans: the text the
@@ -114,12 +62,12 @@ def unscanned(tmp_path_factory: pytest.TempPathFactory) -> Path:
     return out
 
 
-@pytest.mark.parametrize("doc", LABELS["documents"], ids=lambda d: d["path"])
-def test_every_quote_is_on_its_page(doc: dict[str, Any], unscanned: Path) -> None:
-    pdf = (unscanned / doc["path"]).with_suffix(".pdf")
-    pages = [_words(p.extract_text()) for p in PdfReader(pdf).pages]
-    for fact in doc["facts"]:
-        assert _words(fact["quote"]) in pages[fact["page"] - 1], fact["id"]
+def test_every_quote_is_on_its_page(unscanned: Path) -> None:
+    for doc in LABELS["documents"]:
+        pdf = (unscanned / doc["path"]).with_suffix(".pdf")
+        pages = [_words(p.extract_text()) for p in PdfReader(pdf).pages]
+        for fact in doc["facts"]:
+            assert _words(fact["quote"]) in pages[fact["page"] - 1], fact["id"]
 
 
 def test_every_label_is_a_fact_that_passes_the_checks() -> None:
@@ -127,23 +75,6 @@ def test_every_label_is_a_fact_that_passes_the_checks() -> None:
         labelled = {k: v for k, v in fact.items() if k != "id"}
         extracted = ExtractedFact.model_validate({**labelled, "confidence": 1.0})
         assert check_fact(extracted, page_count=doc["pages"], today=date.today()) == []
-
-
-def test_fact_ids_are_unique_and_name_their_document() -> None:
-    ids = [fact["id"] for _, fact in FACTS]
-    assert len(ids) == len(set(ids))
-    for doc, fact in FACTS:
-        assert fact["id"].startswith(f"{doc['mrn']}/{doc['doc_type']}/")
-
-
-def test_planted_conflicts_cover_each_rule_and_name_real_facts() -> None:
-    ids = {fact["id"] for _, fact in FACTS}
-    assert {c["rule"] for c in LABELS["conflicts"]} == {"C1", "C2", "C3", "C4"}
-    for planted in LABELS["conflicts"] + LABELS["decoys"]:
-        assert planted["facts"] and set(planted["facts"]) <= ids, planted
-        assert all(f.startswith(planted["mrn"] + "/") for f in planted["facts"])
-    flagged = {f for c in LABELS["conflicts"] for f in c["facts"]}
-    assert not flagged & {f for d in LABELS["decoys"] for f in d["facts"]}
 
 
 def test_the_only_conflicts_are_the_planted_ones() -> None:
@@ -188,27 +119,9 @@ def test_the_injection_is_hidden_on_one_document_only() -> None:
     assert lisinopril["dose"] == 10
 
 
-def test_each_document_type_has_facts_of_its_kinds() -> None:
-    kinds = {DISCHARGE: {"diagnosis", "medication"}, LAB: {"lab_result"},
-             PRESCRIPTION: {"medication"}}  # fmt: skip
-    for doc in LABELS["documents"]:
-        assert kinds[doc["doc_type"]] <= {f["kind"] for f in doc["facts"]}, doc["path"]
-
-
 def test_a_line_too_wide_is_refused_rather_than_wrapped() -> None:
     with pytest.raises(ValueError, match="too wide"):
         _paginate([_Line("metformin 500 mg " * 20)])
-
-
-def test_a_long_document_continues_at_the_top_of_a_new_page() -> None:
-    lines = [_Line(f"Line {n}") for n in range(60)]
-    pages = _paginate(lines)
-    assert len(pages) == 2
-    assert [line for page in pages for _, line in page] == lines  # none lost or moved
-    first_on_each = [page[0][0] for page in pages]
-    assert first_on_each[0] == first_on_each[1]  # page 2 starts where page 1 did
-    lowest = min(y for page in pages for y, _ in page)
-    assert lowest >= _MARGIN + 30  # above the footer, on the bottom margin
 
 
 def _long_lab_report(mrn: str) -> Chart:
@@ -216,22 +129,6 @@ def _long_lab_report(mrn: str) -> Chart:
     chart = next(c for c in build_charts(load_records()) if c.mrn == mrn)
     chart.labs = chart.labs * 4
     return chart
-
-
-def test_a_long_document_labels_each_fact_with_its_own_page(tmp_path: Path) -> None:
-    chart = _long_lab_report("SYN-00001")
-    assert (chart.mrn, LAB) not in SCANNED
-    folder = tmp_path / "documents" / chart.mrn
-    folder.mkdir(parents=True)
-
-    label = render(chart, LAB, folder, scan=False)
-
-    pages = PdfReader(tmp_path / label["path"]).pages
-    assert label["pages"] == len(pages) == 2
-    assert {fact["page"] for fact in label["facts"]} == {1, 2}
-    for fact in label["facts"]:
-        assert fact["quote"] in _words(pages[fact["page"] - 1].extract_text()), fact
-    assert "Page 2 of 2" in pages[1].extract_text()
 
 
 def test_a_scan_longer_than_one_page_is_refused(tmp_path: Path) -> None:

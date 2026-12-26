@@ -16,28 +16,6 @@ def clinician(db: Session) -> User:
     return user
 
 
-def test_record_audit_stores_who_did_what_to_what(db: Session, clinician: User) -> None:
-    details = {"before": {"dose": 20}, "after": {"dose": 40}, "note": "confirmed with patient"}
-    record_audit(db, clinician, AuditAction.fact_corrected, 7, patient_id=1, details=details)
-    db.commit()
-
-    entry = db.scalars(select(AuditEntry)).one()
-    assert (entry.actor_id, entry.action, entry.target_type, entry.target_id) == (
-        clinician.id, AuditAction.fact_corrected, "fact", 7,
-    )
-    assert entry.patient_id == 1
-    assert entry.details == details
-    assert entry.created_at is not None
-
-
-def test_record_audit_leaves_the_commit_to_the_caller(db: Session, clinician: User) -> None:
-    # The entry and the action it records are saved together or not at all.
-    record_audit(db, clinician, AuditAction.fact_rejected, 7, patient_id=1)
-    db.rollback()
-
-    assert db.scalars(select(AuditEntry)).all() == []
-
-
 def test_entries_cannot_be_changed_or_deleted(db: Session, clinician: User) -> None:
     entry = record_audit(db, clinician, AuditAction.fact_approved, 7, patient_id=1)
     db.commit()

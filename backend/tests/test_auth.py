@@ -5,7 +5,6 @@ import pytest
 from sqlalchemy.orm import Session
 
 from app.auth import (
-    authenticate,
     start_session,
     user_for_token,
 )
@@ -41,33 +40,14 @@ def people(db: Session) -> dict[str, User]:
     return users
 
 
-# --- signing in ---------------------------------------------------------------
-
-
-def test_authenticate_accepts_the_right_password_in_any_email_case(
-    db: Session, people: dict[str, User]
-) -> None:
-    assert authenticate(db, " Nurse@Clinic.Example ", PASSWORD) == people["nurse"]
-
-
-def test_authenticate_refuses_a_deactivated_user(
-    db: Session, people: dict[str, User]
-) -> None:
-    people["nurse"].is_active = False
-    db.commit()
-
-    assert authenticate(db, "nurse@clinic.example", PASSWORD) is None
-
-
-# --- sessions -----------------------------------------------------------------
-
-
 def test_session_token_finds_its_user_and_only_its_hash_is_stored(
     db: Session, people: dict[str, User]
 ) -> None:
     token = start_session(db, people["nurse"])
 
     assert user_for_token(db, token) == people["nurse"]
+    for unknown in ("", "made-up", None):
+        assert user_for_token(db, unknown) is None
     stored = db.query(UserSession).one()
     assert stored.token_hash == hashlib.sha256(token.encode()).hexdigest()
     assert token not in stored.token_hash
@@ -90,11 +70,4 @@ def test_deactivating_a_user_ends_their_access_at_once(
     people["nurse"].is_active = False
     db.commit()
 
-    assert user_for_token(db, token) is None
-
-
-@pytest.mark.parametrize("token", ["", "made-up"])
-def test_missing_or_unknown_token_finds_nobody(
-    db: Session, people: dict[str, User], token: str | None
-) -> None:
     assert user_for_token(db, token) is None

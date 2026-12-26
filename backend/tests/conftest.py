@@ -2,6 +2,7 @@ import json
 import math
 import sqlite3
 from collections.abc import Callable, Iterator
+from contextlib import AbstractContextManager, contextmanager
 from datetime import date
 from typing import Any
 
@@ -68,8 +69,8 @@ def fixed_today(monkeypatch: pytest.MonkeyPatch) -> date:
     return today
 
 
-@pytest.fixture
-def db() -> Iterator[Session]:
+@contextmanager
+def empty_database() -> Iterator[Session]:
     """An empty database for table and API tests: SQLite in memory with foreign keys
     on, so no PostgreSQL is needed and the constraints still hold. JSONB falls back to
     JSON. One shared connection (StaticPool), because the test client runs endpoints
@@ -80,6 +81,17 @@ def db() -> Iterator[Session]:
     event.listen(engine, "connect", _prepare_sqlite)
     Base.metadata.create_all(engine)
     with Session(engine) as session:
+        yield session
+
+
+@pytest.fixture
+def fresh_db() -> Callable[[], AbstractContextManager[Session]]:
+    return empty_database
+
+
+@pytest.fixture
+def db() -> Iterator[Session]:
+    with empty_database() as session:
         yield session
 
 

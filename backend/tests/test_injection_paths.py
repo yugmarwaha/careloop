@@ -14,7 +14,6 @@ import importlib
 from pathlib import Path
 from typing import get_args
 
-import pytest
 from pydantic import BaseModel
 
 BACKEND = Path(__file__).resolve().parents[1]
@@ -116,10 +115,10 @@ def test_every_path_to_the_model_is_listed_with_its_injection_test() -> None:
     assert PATHS.keys() - found == set(), "PATHS lists a call that is no longer there."
 
 
-@pytest.mark.parametrize("test", sorted(set(PATHS.values())))
-def test_each_listed_injection_test_exists(test: str) -> None:
-    module, name = test.split("::")
-    assert callable(getattr(importlib.import_module(module), name, None)), test
+def test_each_listed_injection_test_exists() -> None:
+    for test in sorted(set(PATHS.values())):
+        module, name = test.split("::")
+        assert callable(getattr(importlib.import_module(module), name, None)), test
 
 
 def test_every_task_is_a_string_written_in_code() -> None:

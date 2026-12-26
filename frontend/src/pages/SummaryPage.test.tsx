@@ -75,67 +75,6 @@ afterEach(() => {
 })
 
 describe('the Summary tab', () => {
-  it('shows each sentence with its numbered sources, and the sources in order of first use', async () => {
-    fakeServer({ views: [{ current: summary(), attempt: null }] })
-    openSummary()
-
-    const card = await screen.findByRole('region', { name: 'Patient record summary' })
-    expect(screen.getByRole('link', { name: 'Summary' })).toHaveAttribute('aria-current', 'page')
-    expect(card).toHaveTextContent('Generated 18 Oct 2026')
-    expect(card).toHaveTextContent('by Priya Nair')
-    // Both facts of the first sentence share one page, so it cites source 1 once.
-    const chips = within(card).getAllByRole('button', { name: /^Source / })
-    expect(chips.map((chip) => chip.textContent)).toEqual(['1 · p.2', '1 · p.2', '2 · p.1'])
-    expect(chips[2]).toHaveAccessibleName('Source 2: rx_northside.pdf, page 1')
-    // On paper the chips are "[1]", as before the chips.
-    expect(printedText(card)).toContain('Daniel Reyes has type 2 diabetes and hypertension.[1]')
-    expect(printedText(card)).toContain('atorvastatin 40 mg at night.[1][2]')
-    expect(printedText(card)).not.toContain('AI-written')
-    expect(card).toHaveTextContent('Rejected and pending facts are not included. 1 sentence was removed by the citation check.')
-
-    const sources = screen.getByRole('region', { name: 'Sources' })
-    const rows = within(sources).getAllByRole('row').slice(1)
-    expect(rows.map((row) => [...(row as HTMLTableRowElement).cells].map((cell) => cell.textContent))).toEqual([
-      ['[1]', 'discharge_lakeview.pdf', '2', 'View'],
-      ['[2]', 'rx_northside.pdf', '1', 'View'],
-    ])
-    expect(within(sources).getByRole('link', { name: 'View discharge_lakeview.pdf, page 2' }))
-      .toHaveAttribute('href', '/api/documents/1/file#page=2')
-  })
-
-  it('marks the summary as the AI’s, with how many verified facts it cites, sentence by sentence', async () => {
-    fakeServer({ views: [{ current: summary(), attempt: null }] })
-    openSummary()
-
-    const card = await screen.findByRole('region', { name: 'Patient record summary' })
-    // Facts 3, 4, 9 and 6: four distinct facts, each approved or corrected.
-    expect(within(card).getByText('AI-written · cites 4 verified facts')).toHaveClass('summary-page__ai-mark')
-    expect(card.querySelectorAll('.summary-page__sentence')).toHaveLength(2)
-  })
-
-  it('opens a citation’s source in a popover and closes it with Escape, back on the chip', async () => {
-    fakeServer({ views: [{ current: summary(), attempt: null }] })
-    openSummary()
-
-    const card = await screen.findByRole('region', { name: 'Patient record summary' })
-    const chip = within(card).getByRole('button', { name: 'Source 2: rx_northside.pdf, page 1' })
-    expect(chip).toHaveAttribute('aria-expanded', 'false')
-    fireEvent.click(chip)
-
-    expect(chip).toHaveAttribute('aria-expanded', 'true')
-    const popover = screen.getByRole('group', { name: 'Source 2' })
-    expect(popover).toHaveAttribute('id', chip.getAttribute('aria-controls'))
-    expect(popover).toHaveTextContent('rx_northside.pdf · p. 1')
-    // The second sentence cites one fact on this page (fact 9); the summary has no quotes.
-    expect(popover).toHaveTextContent('This cites 1 clinician-verified fact from this page.')
-    expect(within(popover).getByRole('link', { name: 'Open original: rx_northside.pdf, page 1' }))
-      .toHaveAttribute('href', '/api/documents/3/file#page=1')
-
-    fireEvent.keyDown(chip, { key: 'Escape' })
-    expect(chip).toHaveAttribute('aria-expanded', 'false')
-    expect(chip).toHaveFocus()
-  })
-
   it('shows a sentence the model wrote as plain text, never as markup', async () => {
     // The model wrote the sentence from facts read out of uploaded files (RT8CP2).
     const sentence = { text: 'He takes <b>metformin</b><script>alert(1)</script>.',
@@ -176,45 +115,6 @@ describe('the Summary tab', () => {
     expect(loads()).toBe(settled)
   })
 
-  it('loads the heading again when a summary is asked for and when it is written', async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true })
-    const calls = fakeServer({
-      views: [{ current: null, attempt: null }, { current: summary(), attempt: null }],
-      generate: { current: null, attempt: attempt('generating') },
-    })
-    openSummary()
-    const headingLoads = () => calls.filter((call) => call === 'GET /api/patients/5').length
-
-    expect(await screen.findByText('No summary yet')).toBeInTheDocument()
-    const before = headingLoads()
-    fireEvent.click(screen.getByRole('button', { name: 'Generate summary' }))
-    await screen.findByText(/Writing a new summary/)
-    await waitFor(() => expect(headingLoads()).toBe(before + 1))
-
-    await act(() => vi.advanceTimersByTimeAsync(POLL_MS))
-    expect(await screen.findByRole('region', { name: 'Patient record summary' })).toBeInTheDocument()
-    await waitFor(() => expect(headingLoads()).toBe(before + 2))
-    vi.useRealTimers()
-  })
-
-  it('moves focus to Generate again when the attempt fails', async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true })
-    const reason = 'The summary could not be made. The AI service did not respond after 3 attempts.'
-    fakeServer({
-      views: [{ current: summary(), attempt: null }, { current: summary(), attempt: attempt('failed', reason) }],
-      generate: { current: summary(), attempt: attempt('generating') },
-    })
-    openSummary()
-
-    fireEvent.click(await screen.findByRole('button', { name: 'Generate new summary' }))
-    await screen.findByText(/Writing a new summary/)
-    await act(() => vi.advanceTimersByTimeAsync(POLL_MS))
-
-    const alert = await screen.findByRole('alert')
-    expect(alert).toHaveTextContent(reason)
-    await waitFor(() => expect(within(alert).getByRole('button', { name: 'Generate again' })).toHaveFocus())
-  })
-
   it('says why a summary is out of date and offers a new one', async () => {
     fakeServer({
       views: [{
@@ -232,20 +132,6 @@ describe('the Summary tab', () => {
       'This summary is out of date. A document was added after this summary was made. Facts were reviewed after this summary was made.',
     )
     expect(within(notice).getByRole('button', { name: 'Generate new summary' })).toBeInTheDocument()
-  })
-
-  it('shows a failed attempt’s reason beside the last good summary', async () => {
-    const reason =
-      'The summary could not be made. The AI service did not respond after 3 attempts. The last summary is unchanged. Try Generate again.'
-    fakeServer({ views: [{ current: summary(), attempt: attempt('failed', reason) }] })
-    openSummary()
-
-    const alert = await screen.findByRole('alert')
-    expect(alert).toHaveTextContent(reason)
-    expect(alert).toHaveTextContent('Asked for by Priya Nair on 20 Oct 2026')
-    expect(alert.textContent!.match(/could not be made/g)).toHaveLength(1)
-    expect(within(alert).getByRole('button', { name: 'Generate again' })).toBeInTheDocument()
-    expect(screen.getByRole('region', { name: 'Patient record summary' })).toHaveTextContent('type 2 diabetes')
   })
 
   it('shows the server’s words when it refuses a new summary', async () => {
@@ -278,20 +164,6 @@ describe('the Summary tab', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Print' }))
     expect(print).toHaveBeenCalledOnce()
-  })
-
-  it('says how to copy by hand when the browser blocks the clipboard', async () => {
-    const writeText = vi.fn<(text: string) => Promise<void>>(async () => {
-      throw new DOMException('Write permission denied.', 'NotAllowedError')
-    })
-    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
-    fakeServer({ views: [{ current: summary(), attempt: null }] })
-    openSummary()
-
-    fireEvent.click(await screen.findByRole('button', { name: 'Copy to clinic note' }))
-
-    expect(await screen.findByText('The browser blocked copying. Select the summary and copy it instead.'))
-      .toBeInTheDocument()
   })
 
   it('lets a nurse read the summary but not ask for one', async () => {

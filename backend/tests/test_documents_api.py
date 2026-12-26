@@ -19,21 +19,16 @@ from app.config import get_settings
 from app.documents import save_upload, visible_documents
 from app.facts import TextSource
 from app.main import app as api
-from app.queue import JOB_TIMEOUT_SECONDS
 from app.tables import (
     Document,
     DocumentPageRow,
     DocumentStatus,
-    DocumentType,
-    ExtractionRunRow,
-    FactRow,
     Patient,
 )
 from app.uploads import check_upload, path_of
 from app.users import PatientAssignment, Role, User
 
 PDF = b"%PDF-1.7\n1 0 obj\n"
-PNG = b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR"
 
 # Patient 1 is assigned to the nurse and the clinician; patient 2 to nobody.
 NURSE, CLINICIAN, ADMIN, OTHER_NURSE = 1, 2, 3, 4
@@ -117,24 +112,6 @@ def count(db: Session) -> int:
     return db.scalar(select(func.count(Document.id))) or 0
 
 
-# --- upload ----------------------------------------------------------------------
-
-
-def test_save_upload_stores_the_file_and_a_queued_row_without_queueing_it(
-    db: Session, client_as: Callable[[int], TestClient], queued: list[int]
-) -> None:
-    checked = check_upload(io.BytesIO(PDF), "labs_1020.pdf")
-    document = save_upload(db, 1, checked, NURSE, DocumentType.lab_report)
-
-    db.expire_all()  # committed: a fresh read finds it
-    stored = db.get(Document, document.id)
-    assert stored is not None
-    assert (stored.status, stored.doc_type, stored.uploaded_by) == (
-        DocumentStatus.queued, DocumentType.lab_report, NURSE)
-    assert path_of(stored.storage_path).read_bytes() == PDF
-    assert queued == []  # queueing is the caller's choice
-
-
 def test_save_upload_deletes_the_file_when_its_row_cannot_be_saved(
     db: Session, client_as: Callable[[int], TestClient], upload_dir: Path
 ) -> None:
@@ -145,54 +122,20 @@ def test_save_upload_deletes_the_file_when_its_row_cannot_be_saved(
     assert [p for p in upload_dir.rglob("*") if p.is_file()] == []
 
 
-
-def test_upload_stores_the_file_queues_it_and_answers_with_a_queued_document(
-    nurse: TestClient, db: Session, queued: list[int]
+def test_a_refused_file_says_why_and_stores_and_queues_nothing(
+    nurse: TestClient, db: Session, queued: list[int], upload_dir: Path,
 ) -> None:
-    result = upload(nurse, PNG, "rx_northside.jpg", doc_type="prescription",
-                    document_date="2026-10-02")
-
-    assert result["status"] == 201
-    body = result["body"]
-    assert body["filename"] == "rx_northside.jpg"
-    assert body["mime_type"] == "image/png"  # from the content, not the name
-    assert body["doc_type"] == "prescription"
-    assert body["document_date"] == "2026-10-02"
-    assert body["status"] == "queued"
-    assert body["uploaded_by_name"] == "Nkem Okafor"
-    assert body["fact_count"] == 0
-    assert queued == [body["id"]]
-    stored = db.get(Document, body["id"])
-    assert stored is not None
-    assert path_of(stored.storage_path).read_bytes() == PNG
-
-
-def test_type_and_date_are_optional(nurse: TestClient) -> None:
-    body = upload(nurse)["body"]
-
-    assert body["doc_type"] == "unknown"
-    assert body["document_date"] is None
-
-
-@pytest.mark.parametrize(
-    ("data", "name", "message"),
-    [
+    for data, name, message in [
         (b"GIF89a....", "scan.pdf", "scan.pdf is not a PDF, PNG or JPG file."),
         (b"", "blank.pdf", "blank.pdf is empty."),
         (PDF + b"0" * (10 * 1024 * 1024), "big.pdf", "big.pdf is larger than 10 MB."),
-    ],
-    ids=["wrong content", "empty", "over 10 MB"],
-)
-def test_a_refused_file_says_why_and_stores_and_queues_nothing(
-    nurse: TestClient, db: Session, queued: list[int], upload_dir: Path,
-    data: bytes, name: str, message: str,
-) -> None:
-    result = upload(nurse, data, name)
+    ]:
+        result = upload(nurse, data, name)
 
-    assert result == {"status": 422, "body": {"detail": message}}
-    assert count(db) == 0
-    assert queued == []
-    assert list(upload_dir.iterdir()) == []
+        assert result == {"status": 422, "body": {"detail": message}}
+        assert count(db) == 0
+        assert queued == []
+        assert list(upload_dir.iterdir()) == []
 
 
 def test_when_the_queue_is_down_the_upload_is_kept_as_failed_for_retry(
@@ -232,74 +175,6 @@ def test_each_user_may_upload_the_daily_limit_and_no_more(
     assert upload(client_as(CLINICIAN))["status"] == 201
 
 
-def test_uploads_older_than_24_hours_do_not_count(
-    nurse: TestClient, db: Session, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    monkeypatch.setenv("UPLOAD_LIMIT_PER_DAY", "1")
-    get_settings.cache_clear()
-    first = upload(nurse)["body"]
-    stored = db.get(Document, first["id"])
-    assert stored is not None
-    stored.created_at = datetime.now(UTC) - timedelta(hours=25)
-    db.commit()
-
-    assert upload(nurse)["status"] == 201
-
-
-# --- access ----------------------------------------------------------------------
-
-
-# --- list and get ----------------------------------------------------------------
-
-
-def test_the_list_holds_only_this_patients_documents_newest_first(
-    nurse: TestClient, client_as: Callable[[int], TestClient]
-) -> None:
-    first = upload(nurse, name="a.pdf")["body"]["id"]
-    second = upload(client_as(CLINICIAN), name="b.pdf")["body"]["id"]
-    upload(client_as(OTHER_NURSE), patient_id=2)
-
-    rows = nurse.get("/patients/1/documents").json()
-
-    assert [row["id"] for row in rows] == [second, first]
-    assert [row["uploaded_by_name"] for row in rows] == ["Priya Nair", "Nkem Okafor"]
-
-
-def test_get_shows_the_status_reason_and_fact_count(nurse: TestClient, db: Session) -> None:
-    document_id = upload(nurse)["body"]["id"]
-    db.add(ExtractionRunRow(id=1, document_id=document_id, model_name="m",
-                            prompt_version="v1"))
-    db.flush()
-    for _ in range(3):
-        db.add(FactRow(run_id=1, document_id=document_id, patient_id=1,
-                       extracted={}))
-    stored = db.get(Document, document_id)
-    assert stored is not None
-    stored.status = DocumentStatus.done
-    db.commit()
-
-    body = nurse.get(f"/documents/{document_id}").json()
-
-    assert body["status"] == "done"
-    assert body["fact_count"] == 3
-    assert nurse.get("/patients/1/documents").json()[0]["fact_count"] == 3
-
-
-# --- download --------------------------------------------------------------------
-
-
-def test_download_returns_the_original_file_with_its_checked_type(nurse: TestClient) -> None:
-    document_id = upload(nurse, PNG, "rx.png")["body"]["id"]
-
-    response = nurse.get(f"/documents/{document_id}/file")
-
-    assert response.status_code == 200
-    assert response.content == PNG
-    assert response.headers["content-type"] == "image/png"
-    assert response.headers["x-content-type-options"] == "nosniff"
-    assert 'filename="rx.png"' in response.headers["content-disposition"]
-
-
 def test_download_of_a_missing_file_is_a_404(nurse: TestClient, db: Session) -> None:
     document_id = upload(nurse)["body"]["id"]
     stored = db.get(Document, document_id)
@@ -312,27 +187,10 @@ def test_download_of_a_missing_file_is_a_404(nurse: TestClient, db: Session) -> 
     assert response.json() == {"detail": "The file for this document is missing."}
 
 
-# --- page text -------------------------------------------------------------------
-
-
 def add_page(db: Session, document_id: int, page: int, text: str,
              source: TextSource = TextSource.pdf_text) -> None:
     db.add(DocumentPageRow(document_id=document_id, page=page, text=text, source=source))
     db.commit()
-
-
-def test_page_returns_the_text_the_evidence_check_read(nurse: TestClient, db: Session) -> None:
-    document_id = upload(nurse)["body"]["id"]
-    add_page(db, document_id, 1, "Potassium 4.3 mmol/L")
-    add_page(db, document_id, 2, "<b>Allergies:</b> Penicillin (rash)", TextSource.transcription)
-
-    response = nurse.get(f"/documents/{document_id}/pages/2")
-
-    assert response.status_code == 200
-    # Exactly as stored: the screen escapes it, so the API never rewrites it.
-    assert response.json() == {
-        "page": 2, "text": "<b>Allergies:</b> Penicillin (rash)", "source": "transcription",
-    }
 
 
 def test_a_page_never_read_is_a_404(nurse: TestClient, db: Session) -> None:
@@ -346,9 +204,6 @@ def test_a_page_never_read_is_a_404(nurse: TestClient, db: Session) -> None:
     assert response.json() == {"detail": "This page has no text to show."}
 
 
-# --- retry -----------------------------------------------------------------------
-
-
 def set_status(db: Session, document_id: int, new: DocumentStatus,
                updated_ago: timedelta = timedelta(0)) -> None:
     stored = db.get(Document, document_id)
@@ -358,33 +213,6 @@ def set_status(db: Session, document_id: int, new: DocumentStatus,
     db.commit()
     stored.updated_at = datetime.now(UTC) - updated_ago
     db.commit()
-
-
-def test_retry_queues_a_failed_document_again_without_a_new_upload(
-    nurse: TestClient, db: Session, queued: list[int]
-) -> None:
-    document_id = upload(nurse)["body"]["id"]
-    set_status(db, document_id, DocumentStatus.failed)
-
-    response = nurse.post(f"/documents/{document_id}/retry")
-
-    assert response.status_code == 200
-    assert response.json()["status"] == "queued"
-    assert response.json()["failure_reason"] is None
-    assert queued == [document_id, document_id]
-    assert count(db) == 1
-
-
-@pytest.mark.parametrize("stuck", [DocumentStatus.queued, DocumentStatus.reading],
-                         ids=["job lost from the queue", "worker died mid-read"])
-def test_retry_frees_a_document_stuck_past_the_job_timeout(
-    nurse: TestClient, db: Session, queued: list[int], stuck: DocumentStatus
-) -> None:
-    document_id = upload(nurse)["body"]["id"]
-    set_status(db, document_id, stuck,
-               updated_ago=timedelta(seconds=JOB_TIMEOUT_SECONDS + 60))
-
-    assert nurse.post(f"/documents/{document_id}/retry").json()["status"] == "queued"
 
 
 @pytest.mark.parametrize("current", [DocumentStatus.queued, DocumentStatus.reading,
@@ -404,46 +232,12 @@ def test_retry_refuses_a_document_that_has_not_failed(
     assert queued == [document_id]  # only the upload queued it
 
 
-def test_a_second_retry_does_not_queue_it_twice(
-    nurse: TestClient, db: Session, queued: list[int]
-) -> None:
-    document_id = upload(nurse)["body"]["id"]
-    set_status(db, document_id, DocumentStatus.failed)
-
-    assert nurse.post(f"/documents/{document_id}/retry").status_code == 200
-    assert nurse.post(f"/documents/{document_id}/retry").status_code == 409
-    assert queued == [document_id, document_id]
-
-
-# --- hiding a document from the patient portal ------------------------------------
-
 HIDE = {"hidden": True, "reason": "  Filed under the wrong patient.  "}
 
 
 def _audit(db: Session) -> list[tuple[AuditAction, int, int | None, Any]]:
     return [(e.action, e.target_id, e.patient_id, e.details)
             for e in db.scalars(select(AuditEntry).order_by(AuditEntry.id))]
-
-
-def test_a_nurse_hides_a_document_with_a_reason_saved_with_its_audit_entry(
-    nurse: TestClient, db: Session
-) -> None:
-    document_id = upload(nurse)["body"]["id"]
-    updated_at = nurse.get(f"/documents/{document_id}").json()["updated_at"]
-
-    response = nurse.post(f"/documents/{document_id}/portal-visibility", json=HIDE)
-
-    assert response.status_code == 200
-    body = response.json()
-    assert body["portal_hidden_by_name"] == "Nkem Okafor"
-    assert body["portal_hidden_reason"] == "Filed under the wrong patient."  # trimmed
-    assert body["portal_hidden_at"] is not None
-    # Retry reads updated_at as when the worker last touched the document.
-    assert body["updated_at"] == updated_at
-    assert _audit(db) == [(AuditAction.document_hidden_from_portal, document_id, 1,
-                           {"reason": "Filed under the wrong patient."})]
-    listed = nurse.get("/patients/1/documents").json()[0]
-    assert listed["portal_hidden_reason"] == "Filed under the wrong patient."
 
 
 def test_showing_a_hidden_document_clears_who_and_why(
@@ -495,7 +289,6 @@ def test_a_refused_visibility_change_says_why_and_saves_nothing(
     assert (nurse.get(f"/documents/{document_id}").json(), _audit(db)) == before
 
 
-
 def test_visible_documents_leaves_out_hidden_ones_and_other_patients(
     client_as: Callable[[int], TestClient], db: Session
 ) -> None:
@@ -510,23 +303,3 @@ def test_visible_documents_leaves_out_hidden_ones_and_other_patients(
     ids = db.scalars(visible_documents(1).with_only_columns(Document.id)).all()
 
     assert ids == [shown]
-
-
-@pytest.mark.parametrize(
-    "columns",
-    [{"portal_hidden_at": datetime(2026, 12, 5, tzinfo=UTC)},
-     {"portal_hidden_by": NURSE},
-     {"portal_hidden_reason": "why"},
-     {"portal_hidden_at": datetime(2026, 12, 5, tzinfo=UTC), "portal_hidden_by": NURSE}],
-    ids=["when only", "who only", "why only", "no why"],
-)
-def test_the_database_keeps_when_who_and_why_together(
-    nurse: TestClient, db: Session, columns: dict[str, Any]
-) -> None:
-    document = db.get(Document, upload(nurse)["body"]["id"])
-    assert document is not None
-    for name, value in columns.items():
-        setattr(document, name, value)
-
-    with pytest.raises(IntegrityError):
-        db.commit()

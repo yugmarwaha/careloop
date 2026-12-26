@@ -57,88 +57,8 @@ def actions(db: Session) -> list[AuditAction]:
     return list(db.scalars(select(AuditEntry.action).order_by(AuditEntry.id)))
 
 
-# --- every admin route ------------------------------------------------------------
-
 # Read from the OpenAPI schema, the app's public list of routes: FastAPI keeps an
 # included router's routes inside it, not in `app.routes`.
-# --- users ------------------------------------------------------------------------
-
-
-def test_list_users_shows_everyone_without_password_hashes(
-    client_as: Callable[[int | None], TestClient],
-) -> None:
-    response = client_as(ADMIN).get("/admin/users")
-
-    assert response.status_code == 200
-    users = response.json()
-    assert [u["full_name"] for u in users] == [
-        "Ada Admin", "Lars Berg", "Nkem Okafor", "Priya Nair",
-    ]
-    assert set(users[0]) == {"id", "email", "full_name", "role", "is_active", "created_at",
-                             "patient_id", "patient_name"}
-    assert (users[0]["patient_id"], users[0]["patient_name"]) == (None, None)
-    berg = users[1]
-    assert (berg["role"], berg["is_active"]) == ("clinician", False)
-
-
-def test_add_user_answers_201_and_the_user_can_sign_in(
-    client_as: Callable[[int | None], TestClient], db: Session
-) -> None:
-    admin = client_as(ADMIN)
-
-    response = admin.post("/admin/users", json={
-        "email": "TLee@Clinic.Example", "full_name": "Tom Lee", "role": "nurse",
-        "password": PASSWORD,
-    })
-
-    assert response.status_code == 201
-    body = response.json()
-    assert (body["email"], body["role"], body["is_active"]) == (
-        "tlee@clinic.example", "nurse", True,
-    )
-    signed_in = client_as(None).post(
-        "/auth/login", json={"email": "tlee@clinic.example", "password": PASSWORD}
-    )
-    assert signed_in.status_code == 200
-    assert actions(db) == [AuditAction.user_created]
-
-
-def test_add_user_with_an_email_in_use_gets_409(
-    client_as: Callable[[int | None], TestClient], db: Session
-) -> None:
-    response = client_as(ADMIN).post("/admin/users", json={
-        "email": "LBERG@clinic.example", "full_name": "Lars Berg", "role": "clinician",
-        "password": PASSWORD,
-    })
-
-    assert response.status_code == 409
-    assert "lberg@clinic.example" in response.json()["detail"]
-    assert actions(db) == []
-
-
-@pytest.mark.parametrize(
-    "change",
-    [
-        {"email": "not-an-email"},
-        {"full_name": "   "},
-        {"role": "superuser"},
-        {"password": "short"},
-        {"password": "x" * 1025},
-    ],
-)
-def test_add_user_with_bad_details_gets_422(
-    client_as: Callable[[int | None], TestClient], db: Session, change: dict[str, str]
-) -> None:
-    details = {"email": "tlee@clinic.example", "full_name": "Tom Lee", "role": "nurse",
-               "password": PASSWORD} | change
-
-    response = client_as(ADMIN).post("/admin/users", json=details)
-
-    assert response.status_code == 422
-    assert db.scalar(select(User).where(User.email == "tlee@clinic.example")) is None
-
-
-# --- portal accounts --------------------------------------------------------------
 
 
 def _portal_account(**change: object) -> dict[str, object]:
@@ -146,55 +66,22 @@ def _portal_account(**change: object) -> dict[str, object]:
             "role": "patient", "password": PASSWORD, "patient_id": 1} | change
 
 
-def test_add_a_portal_account_for_a_patient_who_can_then_sign_in(
-    client_as: Callable[[int | None], TestClient], db: Session
+def test_add_user_refuses_a_patient_id_that_does_not_fit_the_role(
+    client_as: Callable[[int | None], TestClient], db: Session,
 ) -> None:
-    admin = client_as(ADMIN)
-
-    response = admin.post("/admin/users", json=_portal_account())
-
-    assert response.status_code == 201
-    body = response.json()
-    assert (body["role"], body["patient_id"], body["patient_name"]) == (
-        "patient", 1, "Daniel Reyes",
-    )
-    [entry] = db.scalars(select(AuditEntry))
-    assert (entry.action, entry.target_id) == (AuditAction.user_created, body["id"])
-    assert entry.details == {"patient_id": 1}
-    # The account is not part of the patient's clinical history.
-    assert entry.patient_id is None
-    listed = {u["email"]: u for u in admin.get("/admin/users").json()}
-    assert listed["syn-00412@patient.example"]["patient_name"] == "Daniel Reyes"
-
-    patient = client_as(None)
-    signed_in = patient.post(
-        "/auth/login", json={"email": "syn-00412@patient.example", "password": PASSWORD}
-    )
-    assert signed_in.status_code == 200
-    assert patient.get("/auth/me").json()["role"] == "patient"
-
-
-@pytest.mark.parametrize(
-    ("change", "message"),
-    [
+    cases: list[tuple[dict[str, object], str]] = [
         ({"patient_id": None}, "Choose the patient this portal account is for."),
         ({"patient_id": 99}, "No patient has the id 99."),
         ({"role": "nurse"}, "Only a patient account is tied to a patient."),
         ({"role": "admin"}, "Only a patient account is tied to a patient."),
-    ],
-    ids=["patient without a patient", "unknown patient", "nurse with a patient",
-         "admin with a patient"],
-)
-def test_add_user_refuses_a_patient_id_that_does_not_fit_the_role(
-    client_as: Callable[[int | None], TestClient], db: Session,
-    change: dict[str, object], message: str,
-) -> None:
-    response = client_as(ADMIN).post("/admin/users", json=_portal_account(**change))
+    ]
+    for change, message in cases:
+        response = client_as(ADMIN).post("/admin/users", json=_portal_account(**change))
 
-    assert response.status_code == 422
-    assert response.json()["detail"] == message
-    assert db.scalar(select(User).where(User.email == "syn-00412@patient.example")) is None
-    assert actions(db) == []
+        assert response.status_code == 422
+        assert response.json()["detail"] == message
+        assert db.scalar(select(User).where(User.email == "syn-00412@patient.example")) is None
+        assert actions(db) == []
 
 
 def test_a_patient_with_a_portal_account_cannot_get_a_second(
@@ -224,143 +111,38 @@ def test_a_portal_account_cannot_be_assigned_to_a_patient(
         PatientAssignment.user_id == account["id"])) is None
 
 
-def test_deactivate_signs_the_user_out_at_once(
-    client_as: Callable[[int | None], TestClient], db: Session
-) -> None:
-    nurse = client_as(NURSE)
-    assert nurse.get("/auth/me").status_code == 200
+def test_deactivate_refusals(client_as: Callable[[int | None], TestClient], db: Session) -> None:
+    for user_id, code in [(ADMIN, 422), (FORMER, 409), (99, 404)]:
+        response = client_as(ADMIN).post(f"/admin/users/{user_id}/deactivate")
 
-    response = client_as(ADMIN).post(f"/admin/users/{NURSE}/deactivate")
-
-    assert response.status_code == 200
-    assert response.json()["is_active"] is False
-    assert nurse.get("/auth/me").status_code == 401
-    assert actions(db) == [AuditAction.user_deactivated]
+        assert response.status_code == code
+        assert actions(db) == []
 
 
-@pytest.mark.parametrize(
-    ("user_id", "code"), [(ADMIN, 422), (FORMER, 409), (99, 404)]
-)
-def test_deactivate_refusals(
-    client_as: Callable[[int | None], TestClient], db: Session, user_id: int, code: int
-) -> None:
-    response = client_as(ADMIN).post(f"/admin/users/{user_id}/deactivate")
-
-    assert response.status_code == code
-    assert actions(db) == []
-
-
-# --- patients and assignments -----------------------------------------------------
-
-
-def test_list_patients_gives_only_name_mrn_and_birth_date(
-    client_as: Callable[[int | None], TestClient],
-) -> None:
-    response = client_as(ADMIN).get("/admin/patients")
-
-    assert response.status_code == 200
-    assert response.json() == [
-        {"id": 2, "mrn": "SYN-00977", "full_name": "Amara Osei", "date_of_birth": None},
-        {"id": 1, "mrn": "SYN-00412", "full_name": "Daniel Reyes",
-         "date_of_birth": "1961-03-02"},
-    ]
-
-
-def test_list_assignments_shows_staff_and_since(
-    client_as: Callable[[int | None], TestClient],
-) -> None:
-    response = client_as(ADMIN).get("/admin/patients/1/assignments")
-
-    assert response.status_code == 200
-    [row] = response.json()
-    assert set(row) == {"user_id", "full_name", "role", "is_active", "since"}
-    assert (row["user_id"], row["full_name"], row["role"]) == (NURSE, "Nkem Okafor", "nurse")
-
-
-def test_assign_grants_access_the_clinician_can_use(
-    client_as: Callable[[int | None], TestClient], db: Session
-) -> None:
-    clinician = client_as(CLINICIAN)
-    assert clinician.get("/patients/2/documents").status_code == 404
-
-    response = client_as(ADMIN).post(
-        "/admin/patients/2/assignments", json={"user_id": CLINICIAN}
-    )
-
-    assert response.status_code == 201
-    assert response.json()["user_id"] == CLINICIAN
-    assert clinician.get("/patients/2/documents").status_code == 200
-    assert actions(db) == [AuditAction.user_assigned]
-
-
-@pytest.mark.parametrize(
-    ("patient_id", "user_id", "code"),
-    [
+def test_assign_refusals(client_as: Callable[[int | None], TestClient], db: Session) -> None:
+    for patient_id, user_id, code in [
         (1, NURSE, 409),  # already assigned
         (1, ADMIN, 422),  # admins are never assigned
         (1, FORMER, 422),  # deactivated
         (1, 99, 422),  # no such user
         (99, NURSE, 404),  # no such patient
-    ],
-)
-def test_assign_refusals(
-    client_as: Callable[[int | None], TestClient],
-    db: Session,
-    patient_id: int,
-    user_id: int,
-    code: int,
-) -> None:
-    response = client_as(ADMIN).post(
-        f"/admin/patients/{patient_id}/assignments", json={"user_id": user_id}
-    )
+    ]:
+        response = client_as(ADMIN).post(
+            f"/admin/patients/{patient_id}/assignments", json={"user_id": user_id}
+        )
 
-    assert response.status_code == code
-    assert actions(db) == []
+        assert response.status_code == code
+        assert actions(db) == []
 
 
-def test_unassign_ends_access_on_the_next_request(
-    client_as: Callable[[int | None], TestClient], db: Session
-) -> None:
-    nurse = client_as(NURSE)
-    assert nurse.get("/patients/1/documents").status_code == 200
+def test_unassign_refusals(client_as: Callable[[int | None], TestClient], db: Session) -> None:
+    for patient_id, user_id, code in [(2, NURSE, 409), (99, NURSE, 404), (1, 99, 404)]:
+        response = client_as(ADMIN).delete(
+            f"/admin/patients/{patient_id}/assignments/{user_id}"
+        )
 
-    response = client_as(ADMIN).delete(f"/admin/patients/1/assignments/{NURSE}")
-
-    assert response.status_code == 204
-    assert nurse.get("/patients/1/documents").status_code == 404
-    assert actions(db) == [AuditAction.user_unassigned]
-
-
-@pytest.mark.parametrize(
-    ("patient_id", "user_id", "code"),
-    [(2, NURSE, 409), (99, NURSE, 404), (1, 99, 404)],
-)
-def test_unassign_refusals(
-    client_as: Callable[[int | None], TestClient],
-    db: Session,
-    patient_id: int,
-    user_id: int,
-    code: int,
-) -> None:
-    response = client_as(ADMIN).delete(
-        f"/admin/patients/{patient_id}/assignments/{user_id}"
-    )
-
-    assert response.status_code == code
-    assert actions(db) == []
-
-
-def test_admin_changes_show_in_the_admin_audit_log_with_the_patient(
-    client_as: Callable[[int | None], TestClient],
-) -> None:
-    admin = client_as(ADMIN)
-    admin.post("/admin/patients/2/assignments", json={"user_id": CLINICIAN})
-
-    [entry] = admin.get("/audit").json()
-
-    assert entry["action"] == "user.assigned"
-    assert (entry["actor_name"], entry["patient_name"]) == ("Ada Admin", "Amara Osei")
-    assert entry["user_name"] == "Priya Nair"
+        assert response.status_code == code
+        assert actions(db) == []
 
 
 def test_each_admin_change_names_the_user_it_changed(

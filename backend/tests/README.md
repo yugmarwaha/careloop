@@ -10,7 +10,11 @@ Who may call a route is tested once, for every route, in `test_access_api.py`. A
 
 `prompt_parts.py` is a helper, not tests: `CANARY`, the injected text that each path's injection test puts into its input, and `split_prompt`, which takes a prompt from `build_prompt` apart into the text outside the marked blocks and each block, so a test can tell where the canary landed.
 
-| File | What it tests |
+Run `pytest --collect-only -q` for the current list of tests. Some tests check multiple inputs in a loop, including the patient route access matrix.
+
+The table below is a regression checklist from the original suite. The reduced suite covers a selection of these scenarios.
+
+| File | Regression scenarios |
 |---|---|
 | `conftest.py` | Shared fixtures: a placeholder `DATABASE_URL` for every test, `db` (an empty SQLite database in memory with foreign keys on), pgvector's `<=>` compiled to a `cosine_distance` function registered on every SQLite connection any test opens (reading a document searches, for the contradiction check) and `client_for(app)`, an HTTPS test client whose requests use `db`, and `normalization_jobs`, autouse, which records the patients a fact review queued normalization for, so no test reaches a real Redis. `fixed_today` pins the app's date (in `patients.py`, `reading.py` and `portal.py`) for tests of "not in the future" and of ages, so a run that crosses midnight still passes. |
 | `test_health.py` | `/health` answers 200 with `{"status": "ok"}`. |

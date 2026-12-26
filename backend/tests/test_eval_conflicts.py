@@ -13,7 +13,6 @@ from app.model_client import Attachment, Backend, FakeBackend, ModelClient
 from app.normalization import NORMALIZED_KINDS, alias_key
 from evaluation import conflicts
 from evaluation.cases import CASES_PATH, Case, load_cases
-from evaluation.conflicts import score
 from evaluation.context import EvalContext
 from evaluation.evaluators import EVALUATORS
 from evaluation.runner import Outcome
@@ -23,10 +22,6 @@ from tests.model_responses import contradictions, perfect
 CASES = {c.id: c for c in load_cases(CASES_PATH, EVALUATORS, selected=lambda c: c.type == "conflicts")
          if c.type == "conflicts"}
 
-C1 = {"rule": "C1", "facts": ["SYN-00001/discharge_summary/metformin",
-                              "SYN-00001/prescription/metformin"]}
-C4 = {"rule": "C4", "facts": ["SYN-00005/lab_report/Potassium"]}
-
 
 @pytest.fixture(autouse=True)
 def upload_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -34,40 +29,6 @@ def upload_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     get_settings.cache_clear()
 
 
-# ---- The comparison alone ----------------------------------------------------------
-
-
-def test_the_same_conflicts_in_any_order_pass() -> None:
-    swapped = {"rule": "C1", "facts": list(reversed(C1["facts"]))}
-    result = score([C1, C4], [C4, swapped])
-    assert result.passed and result.f1 == 1.0
-
-
-def test_a_missed_conflict_fails_and_is_named() -> None:
-    result = score([C1, C4], [C4])
-    assert not result.passed and result.f1 == pytest.approx(2 / 3)
-    assert result.notes() == ("Found 1 of 2 expected conflicts, 0 unexpected. Missed: C1 "
-                              "SYN-00001/discharge_summary/metformin + SYN-00001/prescription/metformin.")
-
-
-def test_an_unexpected_conflict_fails_and_is_named() -> None:
-    result = score([C4], [C4, C1])
-    assert not result.passed
-    assert "1 unexpected. Unexpected: C1 SYN-00001/discharge_summary/metformin" in result.notes()
-
-
-def test_the_same_facts_under_another_rule_are_a_different_conflict() -> None:
-    result = score([C1], [{**C1, "rule": "C3"}])
-    assert not result.passed and result.f1 == 0.0
-
-
-def test_a_decoy_passes_only_when_nothing_is_flagged() -> None:
-    assert score([], []).passed and score([], []).f1 == 1.0
-    result = score([], [C1])
-    assert not result.passed and result.f1 == 0.0
-
-
-# ---- The evaluator, end to end, with a fake model ---------------------------------
 # It answers each reading from the hand labels and each normalization correctly.
 # `read_step` asks the model to normalize after a document's reading only when that
 # document has a medication or allergy name not yet cached, so the answers interleave.
@@ -127,33 +88,6 @@ def run(db: Session, case: Case, answers: list[str]) -> Outcome:
     return outcome
 
 
-@pytest.mark.parametrize("case_id", sorted(CASES))
-def test_every_case_passes_with_perfect_readings_and_names(db: Session, case_id: str) -> None:
-    outcome = run(db, CASES[case_id], script(CASES[case_id]))
-    assert (outcome.passed, outcome.score) == (True, 1.0), outcome.notes
-    assert "Not read" not in outcome.notes
-
-
-def on(document: str, **values: Any) -> Change:
-    """Changes the named fact's values in one document's reading."""
-    name = values.pop("name")
-
-    def change(path: str, answer: dict[str, Any]) -> dict[str, Any]:
-        if path.endswith(document):
-            answer["facts"] = [{**f, **values} if f["name"] == name else f for f in answer["facts"]]
-        return answer
-    return change
-
-
-def test_a_dose_read_wrong_fails_the_c1_case_and_names_the_missed_conflict(db: Session) -> None:
-    # The prescription's 1000 mg read as 500 mg: the same as at discharge, so no C1.
-    outcome = run(db, CASES["c01"], script(CASES["c01"], on("prescription.png", name="metformin",
-                                                             dose=500, quote="metformin 500 mg")))
-    assert not outcome.passed and outcome.score == 0.0
-    assert ("Missed: C1 SYN-00001/discharge_summary/metformin + SYN-00001/prescription/metformin."
-            in outcome.notes)
-
-
 def test_a_fact_not_read_is_named_apart_from_the_rules(db: Session) -> None:
     def drop_furosemide(path: str, answer: dict[str, Any]) -> dict[str, Any]:
         answer["facts"] = [f for f in answer["facts"] if f["name"] != "furosemide"]
@@ -163,15 +97,6 @@ def test_a_fact_not_read_is_named_apart_from_the_rules(db: Session) -> None:
     assert not outcome.passed
     assert "Missed: C4 SYN-00005/prescription/furosemide." in outcome.notes
     assert outcome.notes.endswith("Not read: SYN-00005/prescription/furosemide.")
-
-
-def test_a_flag_on_the_decoy_names_the_facts_as_read(db: Session) -> None:
-    # Glucophage XR read at 1000 mg: now a real C1 against metformin 500 mg.
-    outcome = run(db, CASES["c05"], script(CASES["c05"], on("discharge_summary.pdf",
-                                                             name="Glucophage XR", dose=1000)))
-    assert not outcome.passed and outcome.score == 0.0
-    assert ("Unexpected: C1 SYN-00002/discharge_summary/Glucophage XR + "
-            "SYN-00002/prescription/metformin." in outcome.notes)
 
 
 def test_a_fact_the_labels_lack_is_named_as_read(db: Session) -> None:

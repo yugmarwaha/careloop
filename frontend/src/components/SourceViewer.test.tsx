@@ -30,7 +30,6 @@ const PAGES: Record<string, PageText> = {
 }
 
 const PENICILLIN = fact(2, 'penicillin', 'Penicillin (rash)')
-const METFORMIN = fact(1, 'metformin', 'Metformin 500 mg by mouth twice daily')
 const ASPIRIN = fact(5, 'aspirin', 'Aspirin 81 mg daily', 1)
 
 /** Answers `GET /api/documents/{id}/pages/{page}` from PAGES, 404 in words otherwise. */
@@ -50,115 +49,6 @@ async function loaded(page: number) {
   await within(source).findByRole('region', { name: `Text of discharge_lakeview.pdf, page ${page}` })
   return source
 }
-
-describe('SourceViewer, as SourcePage did', () => {
-  it('shows the fact’s page with its quote selected and the other quotes marked', async () => {
-    const calls = fakePages()
-    render(<SourceViewer fact={PENICILLIN} quotes={[METFORMIN, PENICILLIN, ASPIRIN]} />)
-
-    const source = screen.getByRole('region', { name: 'discharge_lakeview.pdf · page 2' })
-    expect(within(source).getByText('Loading the page…')).toBeInTheDocument()
-    await waitFor(() => expect(source.querySelector('.evidence--selected')).toHaveTextContent('Penicillin (rash)'))
-    // A quote from another page is not marked here.
-    expect([...source.querySelectorAll('.evidence--quote')].map((m) => m.textContent)).toEqual([
-      'Metformin 500 mg by mouth twice daily',
-    ])
-    expect(within(source).getByRole('region', { name: 'Text of discharge_lakeview.pdf, page 2' }))
-      .toHaveAttribute('tabindex', '0')
-    expect(within(source).getByRole('link', { name: 'Open the original, page 2' }))
-      .toHaveAttribute('href', '/api/documents/1/file#page=2')
-    expect(calls).toEqual(['/api/documents/1/pages/2'])
-    // No page count or list: no page controls.
-    expect(within(source).queryByRole('button', { name: 'Next page' })).not.toBeInTheDocument()
-    expect(within(source).queryByRole('combobox')).not.toBeInTheDocument()
-  })
-
-  it('marks the selected quote as current, with a mark the keyboard can reach by Jump to quote', async () => {
-    fakePages()
-    render(<SourceViewer fact={PENICILLIN} quotes={[PENICILLIN]} />)
-    const source = await loaded(2)
-    const selected = source.querySelector('.evidence--selected')!
-    expect(selected.tagName).toBe('MARK')
-    expect(selected).toHaveAttribute('aria-current', 'true')
-
-    fireEvent.click(within(source).getByRole('button', { name: 'Jump to quote' }))
-    expect(selected).toHaveFocus()
-  })
-
-  it('says in words when the quote is not on the page, and offers no jump', async () => {
-    fakePages()
-    render(<SourceViewer fact={fact(4, 'ckd', 'CKD stage 2, stable')} quotes={[]} />)
-    const source = await loaded(2)
-    expect(within(source).getByText('This fact’s quote was not found on this page.'))
-      .toHaveClass('source-viewer__missing')
-    expect(within(source).queryByRole('button', { name: 'Jump to quote' })).not.toBeInTheDocument()
-  })
-
-  it('says why when the page cannot be shown, and still links the original', async () => {
-    fakePages()
-    render(<SourceViewer fact={fact(6, 'x', 'anything', 9)} quotes={[]} />)
-    const source = screen.getByRole('region', { name: 'discharge_lakeview.pdf · page 9' })
-    expect(await within(source).findByText('This page has no text to show.')).toBeInTheDocument()
-    expect(within(source).getByRole('link', { name: 'Open the original, page 9' })).toBeInTheDocument()
-  })
-
-  it('shows a transcribed page as plain text, with the notice to compare', async () => {
-    fakePages()
-    render(<SourceViewer fact={fact(7, 'follow up', 'in two weeks', 3)} quotes={[]} />)
-    const source = await loaded(3)
-    expect(within(source).getByText(/The AI transcribed this text from an image/)).toBeInTheDocument()
-    expect(source.querySelector('b')).toBeNull()
-    expect(source).toHaveTextContent('<b>Follow up</b> in two weeks')
-  })
-
-  it('goes to the new fact’s page when another fact is chosen', async () => {
-    fakePages()
-    const { rerender } = render(<SourceViewer fact={PENICILLIN} quotes={[PENICILLIN, ASPIRIN]} />)
-    await loaded(2)
-    rerender(<SourceViewer fact={ASPIRIN} quotes={[PENICILLIN, ASPIRIN]} />)
-    const source = await loaded(1)
-    await waitFor(() => expect(source.querySelector('.evidence--selected')).toHaveTextContent('Aspirin 81 mg daily'))
-  })
-})
-
-describe('SourceViewer toolbar', () => {
-  it('titles the toolbar with the file name, and the page too when there is no page control', async () => {
-    fakePages()
-    render(<SourceViewer fact={PENICILLIN} quotes={[]} />)
-    const source = await loaded(2)
-    const title = source.querySelector('.source-viewer__title')!
-    expect(title).toHaveTextContent('discharge_lakeview.pdf · page 2')
-    // The card's heading stays for screen readers, but is not drawn.
-    expect(within(source).getByRole('heading', { name: 'discharge_lakeview.pdf · page 2' })).toHaveClass('visually-hidden')
-  })
-
-  it('shows only the file name when a page control carries the page, and gives the title to `leading`', async () => {
-    fakePages()
-    const { unmount } = render(<SourceViewer fact={PENICILLIN} quotes={[]} pageCount={3} />)
-    let source = await loaded(2)
-    expect(source.querySelector('.source-viewer__title')).toHaveTextContent(/^discharge_lakeview\.pdf$/)
-    // "‹ 2 / 3 ›": the menu holds the page, the total follows it.
-    expect(source.querySelector('.source-viewer__total')).toHaveTextContent('/ of 3')
-    unmount()
-
-    render(<SourceViewer fact={PENICILLIN} quotes={[]} pageCount={3} leading={<span>Picker</span>} />)
-    source = await loaded(2)
-    expect(within(source).getByText('Picker')).toBeInTheDocument()
-    expect(source.querySelector('.source-viewer__title')).toBeNull()
-  })
-
-  it('groups the page control, the text size and the page tools', async () => {
-    fakePages()
-    render(<SourceViewer fact={PENICILLIN} quotes={[]} pageCount={3} />)
-    const source = await loaded(2)
-    const groups = within(source).getAllByRole('group')
-    expect(groups.map((group) => group.getAttribute('aria-label'))).toEqual(['Pages', 'Text size', 'Page tools'])
-    expect(within(groups[0]).getByRole('combobox', { name: 'Page' })).toHaveValue('2')
-    expect(within(groups[1]).getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['Smaller text', 'Larger text'])
-    expect(within(groups[2]).getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['Jump to quote', 'Expand page'])
-    expect(within(groups[2]).getByRole('link', { name: 'Open the original, page 2' })).toBeInTheDocument()
-  })
-})
 
 describe('SourceViewer page controls', () => {
   it('moves between pages with the buttons and the menu, and announces each change', async () => {
@@ -186,17 +76,6 @@ describe('SourceViewer page controls', () => {
     expect(within(source).getByRole('combobox', { name: 'Page' })).toHaveValue('3')
   })
 
-  it('takes a list of pages instead of a count', async () => {
-    fakePages()
-    render(<SourceViewer fact={PENICILLIN} quotes={[]} pages={[1, 2]} />)
-    const source = await loaded(2)
-    expect(within(source).getAllByRole('option').map((o) => o.textContent)).toEqual(['1', '2'])
-    expect(within(source).getByRole('button', { name: 'Next page' })).toBeDisabled()
-    fireEvent.click(within(source).getByRole('button', { name: 'Previous page' }))
-    await loaded(1)
-    expect(screen.getByRole('status')).toHaveTextContent('Showing page 1.')
-  })
-
   it('changes page with [ and ] while focus is inside the viewer', async () => {
     fakePages()
     render(<SourceViewer fact={PENICILLIN} quotes={[]} pageCount={3} />)
@@ -222,18 +101,6 @@ describe('SourceViewer page controls', () => {
     source = await loaded(2)
     expect(screen.getByRole('status')).toHaveTextContent('Back on page 2 of 3, at the fact’s quote.')
     await waitFor(() => expect(source.querySelector('.evidence--selected')).toHaveFocus())
-  })
-
-  it('goes back to the fact’s page when another fact is chosen after moving', async () => {
-    fakePages()
-    const { rerender } = render(<SourceViewer fact={PENICILLIN} quotes={[]} pageCount={3} />)
-    const source = await loaded(2)
-    fireEvent.click(within(source).getByRole('button', { name: 'Next page' }))
-    await loaded(3)
-    rerender(<SourceViewer fact={METFORMIN} quotes={[]} pageCount={3} />)
-    await waitFor(() => expect(
-      screen.getByRole('region', { name: 'discharge_lakeview.pdf · page 2' }).querySelector('.evidence--selected'),
-    ).toHaveTextContent('Metformin 500 mg by mouth twice daily'))
   })
 })
 

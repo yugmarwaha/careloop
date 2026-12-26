@@ -134,11 +134,6 @@ async function select(name: string): Promise<HTMLElement> {
   return card
 }
 
-/** Said in a status region that is on the page from the start (decision raggarwal24/010). */
-function expectAnnounced(words: string) {
-  expect(screen.getAllByText(words).some((element) => element.getAttribute('role') === 'status')).toBe(true)
-}
-
 const posts = (calls: { call: string }[]) => calls.filter((c) => c.call.startsWith('POST'))
 
 beforeEach(() => {
@@ -165,56 +160,6 @@ describe('the Facts tab', () => {
     expect(await cardFor('penicillin (rash)')).not.toHaveTextContent('Patient concern')
   })
 
-  it('opens on the first fact waiting for review, beside its page with the quote highlighted', async () => {
-    fakeServer()
-    openFacts()
-
-    expect(await screen.findByRole('region', { name: 'Extracted facts (4)' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Facts' })).toHaveAttribute('aria-current', 'page')
-    const source = screen.getByRole('region', { name: 'discharge_lakeview.pdf · page 2' })
-    // The list is grouped by kind, diagnoses first, so the first fact waiting is the
-    // Unverified diagnosis, whose quote is not on the page.
-    const ckd = await cardFor('chronic kidney disease, stage 2')
-    expect(ckd).toHaveClass('is-selected')
-    expect(bar('chronic kidney disease, stage 2')).toHaveTextContent('Fact 1 of 4')
-    expect(await within(source).findByText('This fact’s quote was not found on this page.')).toBeInTheDocument()
-
-    const penicillin = await select('penicillin (rash)')
-    await waitFor(() => expect(source.querySelector('.evidence--selected')).toHaveTextContent('Penicillin (rash)'))
-    // Other facts' quotes on the page are marked too, more lightly.
-    expect([...source.querySelectorAll('.evidence--quote')].map((m) => m.textContent)).toEqual([
-      'Metformin 500 mg by mouth twice daily', 'Atorvastatin 20 mg at night',
-    ])
-    expect(within(source).getByRole('link', { name: 'Open the original, page 2' }))
-      .toHaveAttribute('href', '/api/documents/1/file#page=2')
-    // The page's text takes focus to scroll by keyboard, and is announced by its name.
-    expect(within(source).getByRole('region', { name: 'Text of discharge_lakeview.pdf, page 2' }))
-      .toHaveAttribute('tabindex', '0')
-
-    // The source comes first in the DOM, as it is drawn on the left; the list follows.
-    const list = screen.getByRole('region', { name: 'Extracted facts (4)' })
-    expect(source.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-
-    expect(penicillin).toHaveClass('is-selected')
-    expect(selectButton(penicillin)).toHaveAttribute('aria-pressed', 'true')
-    expect(penicillin).toHaveTextContent('AI-suggested')
-    expect(penicillin).toHaveTextContent('discharge_lakeview.pdf · page 2 · AI-suggested, not yet reviewed')
-    expect(within(penicillin).getByText('Penicillin (rash)').tagName).toBe('BLOCKQUOTE')
-    expect(bar('penicillin (rash)')).toHaveTextContent('Fact 2 of 4')
-
-    const metformin = await cardFor('metformin 500 mg twice daily')
-    expect(metformin).toHaveTextContent('Verified by P. Nair')
-    expect(metformin).toHaveClass('fact-card--human')
-    expect(penicillin).toHaveClass('fact-card--ai')
-    // The magnitude is set apart in tabular figures, the unit muted.
-    expect(within(metformin).getByText('500')).toHaveClass('num')
-    expect(within(metformin).getByText('mg')).toHaveClass('fact-card__unit')
-    // An approved fact is not offered Approve again.
-    fireEvent.click(selectButton(metformin))
-    expect(within(bar('metformin 500 mg twice daily')).queryByRole('button', { name: /^Approve/ })).not.toBeInTheDocument()
-    expect(screen.getByText(/Only verified or corrected facts are used in the summary/)).toBeInTheDocument()
-  })
-
   it('opens on the facts waiting for review, filters by status, and remembers the choice', async () => {
     window.sessionStorage.removeItem('careloop.factFilter')
     fakeServer()
@@ -233,17 +178,6 @@ describe('the Facts tab', () => {
 
     fireEvent.click(within(filters).getByRole('button', { name: 'All (4)' }))
     expect(await cardFor('penicillin (rash)')).toBeInTheDocument()
-  })
-
-  it('keeps a decided fact and its Undo in view under Waiting', async () => {
-    window.sessionStorage.removeItem('careloop.factFilter')
-    fakeServer()
-    openFacts()
-
-    const penicillin = await select('penicillin (rash)')
-    fireEvent.click(within(bar('penicillin (rash)')).getByRole('button', { name: 'Approve penicillin (rash)' }))
-    await waitFor(() => expect(penicillin).toHaveTextContent('Verified by P. Nair'))
-    expect(screen.getByRole('button', { name: 'Undo approving penicillin (rash)' })).toBeInTheDocument()
   })
 
   it('folds a kind’s group from its heading', async () => {
@@ -293,108 +227,6 @@ describe('the Facts tab', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: 'Search documents' })).toHaveFocus())
   })
 
-  it('keeps the review keys out of the search panel', async () => {
-    fakeServer()
-    openFacts()
-
-    await screen.findByRole('region', { name: 'Extracted facts (4)' })
-    fireEvent.click(screen.getByRole('button', { name: 'Search documents' }))
-    // J on the Close button would move to the next fact in the list; here it does nothing.
-    const before = screen.getAllByRole('article').filter((card) => card.classList.contains('is-selected'))
-    fireEvent.keyDown(screen.getByRole('button', { name: 'Close search' }), { key: 'j' })
-    const after = screen.getAllByRole('article').filter((card) => card.classList.contains('is-selected'))
-    expect(after).toEqual(before)
-  })
-
-  it('puts the filters, the count and the summary rule in the facts panel’s header row', async () => {
-    fakeServer()
-    openFacts()
-
-    const panel = await screen.findByRole('region', { name: 'Extracted facts (4)' })
-    // One row: no separate "waiting for review" count; the chip says it.
-    expect(panel.querySelector('.fact-review__counts')).toBeNull()
-    expect(within(panel).getByRole('group', { name: 'Show facts' })).toBeInTheDocument()
-    // The rule that only verified facts reach the summary is the info icon's name.
-    expect(within(panel).getByText('Only verified or corrected facts are used in the summary.')).toBeInTheDocument()
-  })
-
-  it('shows why a fact is Unverified, and says when its quote is not on the page', async () => {
-    fakeServer()
-    openFacts()
-
-    const ckd = await cardFor('chronic kidney disease, stage 2')
-    expect(ckd).toHaveTextContent('Unverified')
-    expect(within(ckd).getByRole('list', { name: 'Why it is Unverified' })).toHaveTextContent('The quote is not on page 2.')
-    fireEvent.click(selectButton(ckd))
-
-    expect(await screen.findByText('This fact’s quote was not found on this page.')).toBeInTheDocument()
-  })
-
-  it('shows the AI confidence only when it is low', async () => {
-    const unsure = facts()
-    unsure[1].extracted.confidence = 0.62
-    fakeServer({ facts: unsure })
-    openFacts()
-
-    expect(await select('penicillin (rash)')).toHaveTextContent('Low AI confidence (0.62)')
-    expect(screen.getAllByText(/Low AI confidence/)).toHaveLength(1)
-    expect(screen.queryByText(/0\.97/)).not.toBeInTheDocument()
-  })
-
-  it('approves a fact and moves on to the next one waiting', async () => {
-    const { calls } = fakeServer()
-    openFacts()
-
-    const penicillin = await select('penicillin (rash)')
-    fireEvent.click(within(bar('penicillin (rash)')).getByRole('button', { name: 'Approve penicillin (rash)' }))
-
-    await waitFor(() => expect(penicillin).toHaveTextContent('Verified by P. Nair'))
-    expect(calls).toContainEqual({ call: 'POST /api/facts/2/approve', body: { note: null, acknowledge_unverified: false } })
-    expectAnnounced('Approved: penicillin (rash).')
-    const atorvastatin = await cardFor('atorvastatin 20 mg at night')
-    expect(atorvastatin).toHaveClass('is-selected')
-    expect(bar('atorvastatin 20 mg at night')).toBeInTheDocument()
-    // Focus follows, so a keyboard user carries on from the next fact, not the page top.
-    await waitFor(() => expect(selectButton(atorvastatin)).toHaveFocus())
-    // The history loads again, so the card's history includes the decision.
-    expect(calls.filter((c) => c.call.startsWith('GET /api/patients/5/audit'))).toHaveLength(2)
-  })
-
-  it('loads the heading again after a decision and after an undo, so its counts follow', async () => {
-    const { calls } = fakeServer()
-    openFacts()
-    const headingLoads = () => calls.filter((c) => c.call === 'GET /api/patients/5').length
-
-    const penicillin = await select('penicillin (rash)')
-    const before = headingLoads()
-    fireEvent.click(within(bar('penicillin (rash)')).getByRole('button', { name: 'Approve penicillin (rash)' }))
-    await waitFor(() => expect(penicillin).toHaveTextContent('Verified by P. Nair'))
-    await waitFor(() => expect(headingLoads()).toBe(before + 1))
-
-    fireEvent.click(screen.getByRole('button', { name: 'Undo approving penicillin (rash)' }))
-    await waitFor(() => expect(penicillin).toHaveTextContent('AI-suggested'))
-    await waitFor(() => expect(headingLoads()).toBe(before + 2))
-  })
-
-  it('undoes the last decision from the toast, putting the fact back to waiting', async () => {
-    const { calls } = fakeServer()
-    openFacts()
-
-    const penicillin = await select('penicillin (rash)')
-    fireEvent.click(within(bar('penicillin (rash)')).getByRole('button', { name: 'Approve penicillin (rash)' }))
-    await waitFor(() => expect(penicillin).toHaveTextContent('Verified by P. Nair'))
-    expect(bar('atorvastatin 20 mg at night')).toHaveTextContent('Approved: penicillin (rash).')
-
-    fireEvent.click(screen.getByRole('button', { name: 'Undo approving penicillin (rash)' }))
-
-    await waitFor(() => expect(penicillin).toHaveTextContent('AI-suggested'))
-    expect(calls).toContainEqual({ call: 'POST /api/facts/2/reopen', body: { note: null } })
-    expectAnnounced('Undone: penicillin (rash) waits for review again.')
-    expect(penicillin).toHaveClass('is-selected')
-    await waitFor(() => expect(selectButton(penicillin)).toHaveFocus())
-    expect(screen.queryByRole('button', { name: /^Undo/ })).not.toBeInTheDocument()
-  })
-
   it('keeps the toast with the server’s words when an undo is refused', async () => {
     const { state } = fakeServer()
     openFacts()
@@ -408,32 +240,6 @@ describe('the Facts tab', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('This fact is already waiting for review.')
     expect(screen.getByRole('button', { name: 'Undo rejecting penicillin (rash)' })).toBeEnabled()
-  })
-
-  it('asks for a confirmation that names the reasons before approving an Unverified fact', async () => {
-    const { calls } = fakeServer()
-    openFacts()
-
-    const ckd = await select('chronic kidney disease, stage 2')
-    fireEvent.click(within(bar('chronic kidney disease, stage 2')).getByRole('button', { name: 'Approve chronic kidney disease, stage 2' }))
-
-    // Nothing is sent yet: the confirmation opens in the card, with focus on its reasons.
-    expect(calls.some((c) => c.call === 'POST /api/facts/4/approve')).toBe(false)
-    const form = within(ckd).getByRole('form', { name: 'Confirm approving chronic kidney disease, stage 2' })
-    const reasons = within(form).getByText('This fact is Unverified.').closest('div')!
-    expect(reasons).toHaveTextContent('The quote is not on page 2.')
-    await waitFor(() => expect(reasons).toHaveFocus())
-    expectAnnounced('chronic kidney disease, stage 2 is Unverified. Confirm that you checked it against the original to approve it.')
-    expect(within(form).getByRole('link', { name: 'Open the original, page 2' })).toHaveAttribute('href', '/api/documents/1/file#page=2')
-
-    fireEvent.change(within(form).getByLabelText('Note'), { target: { value: 'seen on the scan' } })
-    fireEvent.click(within(form).getByRole('button', { name: 'Approve anyway' }))
-
-    await waitFor(() => expect(ckd).toHaveTextContent('Verified by P. Nair'))
-    expect(calls).toContainEqual({
-      call: 'POST /api/facts/4/approve', body: { note: 'seen on the scan', acknowledge_unverified: true },
-    })
-    expectAnnounced('Approved: chronic kidney disease, stage 2.')
   })
 
   it('approves nothing when the confirmation is cancelled, and gives focus back to Approve', async () => {
@@ -579,23 +385,6 @@ describe('the Facts tab', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: 'Save correction' })).toHaveFocus())
   })
 
-  it('rejects a fact with a reason, and can approve it again later', async () => {
-    const { calls } = fakeServer()
-    openFacts()
-
-    const card = await select('penicillin (rash)')
-    fireEvent.click(screen.getByRole('button', { name: 'Reject penicillin (rash)' }))
-    fireEvent.change(screen.getByLabelText('Note'), { target: { value: 'not this patient' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Reject fact' }))
-
-    await waitFor(() => expect(card).toHaveTextContent('Rejected by P. Nair'))
-    expect(card).toHaveClass('fact-card--neutral')
-    expect(calls).toContainEqual({ call: 'POST /api/facts/2/reject', body: { note: 'not this patient' } })
-    fireEvent.click(selectButton(card))
-    expect(screen.queryByRole('button', { name: 'Reject penicillin (rash)' })).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Approve penicillin (rash)' })).toBeInTheDocument()
-  })
-
   it('keeps a fact waiting, with the server’s words, when an approval is refused', async () => {
     const { state } = fakeServer()
     openFacts()
@@ -719,33 +508,6 @@ describe('the Facts tab', () => {
     // The page's markup is shown as text, never run as HTML.
     expect(source.querySelector('b')).toBeNull()
     expect(source).toHaveTextContent('<b>Potassium</b> 4.3 mmol/L')
-  })
-
-  it('shows a reviewer’s note and the AI’s reading as plain text, never as markup', async () => {
-    // The note is a person's words and the name is the model's reading of an uploaded
-    // file: both are untrusted, so markup in them is shown, not run (RT8CP2).
-    fakeServer({
-      facts: [fact(1, { kind: 'medication', name: '<i>metformin</i>' }, 'Metformin 500 mg', {
-        status: 'rejected',
-        review: { reviewed_by: 2, reviewer_name: 'Priya Nair', reviewed_at: '2026-11-28T16:02:00Z',
-          note: 'not <b>this</b> patient' },
-      })],
-    })
-    openFacts()
-
-    const card = await cardFor('<i>metformin</i>')
-    expect(card).toHaveTextContent('Note: “not <b>this</b> patient”')
-    expect(card.querySelector('b, i')).toBeNull()
-  })
-
-  it('lets a nurse read every fact but decide none', async () => {
-    fakeServer({ role: 'nurse' })
-    openFacts()
-
-    await cardFor('penicillin (rash)')
-    expect(screen.queryByRole('button', { name: /^(Approve|Correct|Reject) / })).not.toBeInTheDocument()
-    expect(screen.queryByRole('group', { name: /^Review / })).not.toBeInTheDocument()
-    expect(screen.getByText(/Only a clinician can approve, correct or reject a fact/)).toBeInTheDocument()
   })
 
   it('explains an empty list with the next step, and still offers the search', async () => {

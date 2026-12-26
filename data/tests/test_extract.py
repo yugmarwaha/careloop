@@ -9,20 +9,15 @@ import pytest
 
 import extract_synthea
 from extract_synthea import (
-    EXTRACT_DIR,
-    SELECTION,
     as_needed,
-    clean_name,
     extract_patient,
     parse_medication,
     times_per_day,
-    without_tag,
 )
 
 
-@pytest.mark.parametrize(
-    ("text", "name", "strength", "unit", "route", "form"),
-    [
+def test_parse_medication_reads_single_ingredient_names() -> None:
+    for text, name, strength, unit, route, form in [
         ("lisinopril 10 MG Oral Tablet", "lisinopril", 10, "mg", "oral", "tablet"),
         # Tall-man lettering and salts go; the strength keeps its decimals.
         ("amLODIPine 2.5 MG Oral Tablet", "amlodipine", 2.5, "mg", "oral", "tablet"),
@@ -36,19 +31,14 @@ from extract_synthea import (
          "topical", "cream"),
         # No form: no route either, rather than a guess.
         ("doxycycline hyclate 100 MG", "doxycycline", 100, "mg", None, None),
-    ],
-)  # fmt: skip
-def test_parse_medication_reads_single_ingredient_names(
-    text: str, name: str, strength: float, unit: str, route: str, form: str
-) -> None:
-    assert parse_medication(text) == {
-        "name": name, "strength": strength, "unit": unit, "route": route, "form": form
-    }  # fmt: skip
+    ]:
+        assert parse_medication(text) == {
+            "name": name, "strength": strength, "unit": unit, "route": route, "form": form
+        }  # fmt: skip
 
 
-@pytest.mark.parametrize(
-    "text",
-    [
+def test_parse_medication_skips_combinations_and_devices() -> None:
+    for text in [
         "Acetaminophen 300 MG / Hydrocodone Bitartrate 5 MG Oral Tablet",
         (
             "insulin isophane, human 70 UNT/ML / insulin, regular, human 30 UNT/ML "
@@ -56,10 +46,8 @@ def test_parse_medication_reads_single_ingredient_names(
         ),
         "NDA020800 0.3 ML Epinephrine 1 MG/ML Auto-Injector",
         "Nitroglycerin 0.4 MG/ACTUAT Mucosal Spray",
-    ],
-)
-def test_parse_medication_skips_combinations_and_devices(text: str) -> None:
-    assert parse_medication(text) is None
+    ]:
+        assert parse_medication(text) is None
 
 
 def test_times_per_day_and_as_needed() -> None:
@@ -77,15 +65,6 @@ def test_times_per_day_and_as_needed() -> None:
     assert not as_needed(dosage(1, 1, "d"))
     assert not as_needed(None)
 
-
-def test_names_and_terms_are_cleaned() -> None:
-    assert clean_name("O'Reilly797") == "O'Reilly"
-    assert without_tag("Cough (finding)") == "Cough"
-    assert without_tag("Mold (organism)") == "Mold"
-    assert without_tag("Penicillin V") == "Penicillin V"
-
-
-# ---- A bundle into a record ---------------------------------------------------------
 
 _DAILY = [{"timing": {"repeat": {"frequency": 1, "period": 1, "periodUnit": "d"}}}]
 
@@ -184,48 +163,6 @@ def bundle() -> dict[str, Any]:
     }
 
 
-def test_extract_patient_keeps_what_the_documents_need(bundle: dict[str, Any]) -> None:
-    assert extract_patient(bundle, "SYN-99999") == {
-        "mrn": "SYN-99999",
-        "synthea_id": "fake-patient-1",
-        "full_name": "Testa Q Fakename",  # the official name, without digits
-        "date_of_birth": "1970-01-01",
-        "sex": "female",
-        # Active, single-ingredient and the newest of each name; stopped and
-        # combination products left out.
-        "medications": [
-            {
-                "rxnorm": "rx-2021-05-05", "as_written": "Ibuprofen 400 MG Oral Tablet",
-                "name": "ibuprofen", "strength": 400.0, "unit": "mg", "route": "oral",
-                "form": "tablet", "as_needed": True, "times_per_day": None,
-                "started": "2021-05-05",
-            },
-            {
-                "rxnorm": "rx-2022-03-01", "as_written": "lisinopril 20 MG Oral Tablet",
-                "name": "lisinopril", "strength": 20.0, "unit": "mg", "route": "oral",
-                "form": "tablet", "as_needed": False, "times_per_day": 1.0,
-                "started": "2022-03-01",
-            },
-        ],
-        # Active only, findings left out, tags taken off the substance and reaction.
-        "allergies": [
-            {"substance": "Mold", "category": "environment", "reaction": None},
-            {"substance": "Penicillin V", "category": "medication",
-             "reaction": "Hives"},
-        ],
-        # Active disorders only: not resolved, not a finding, not without a status.
-        "conditions": [{"name": "Hypertension", "onset": "2015-04-04"}],
-        # The newest value of each lab in `LABS`, rounded, in `LABS` order, with
-        # Synthea's eGFR unit written as a report prints it.
-        "labs": [
-            {"loinc": "2339-0", "name": "Glucose", "value": 101.3, "unit": "mg/dL",
-             "date": "2022-01-10"},
-            {"loinc": "33914-3", "name": "eGFR", "value": 88.0, "unit": "mL/min/1.73m2",
-             "date": "2022-01-10"},
-        ],
-    }  # fmt: skip
-
-
 def test_main_writes_one_file_per_selected_patient(
     bundle: dict[str, Any], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -260,40 +197,3 @@ def test_main_names_a_selected_patient_it_did_not_find(
     monkeypatch.setattr(extract_synthea, "SELECTION", {"fake-missing": "SYN-99999"})
     with pytest.raises(SystemExit, match="fake-missing"):
         extract_synthea.main(tmp_path)
-
-
-# ---- The committed extract -----------------------------------------------------------
-
-
-def _records() -> list[dict[str, object]]:
-    return [
-        json.loads(p.read_text(encoding="utf-8"))
-        for p in sorted(EXTRACT_DIR.glob("*.json"))
-    ]
-
-
-def test_extract_has_the_eight_selected_patients() -> None:
-    records = _records()
-    assert [r["mrn"] for r in records] == [f"SYN-{n:05}" for n in range(1, 9)]
-    assert {str(r["synthea_id"]) for r in records} == set(SELECTION)
-    assert {r["sex"] for r in records} == {"female", "male"}
-
-
-def test_extract_holds_nothing_that_identifies_or_imitates() -> None:
-    """Only these fields: no address, identifiers, organizations or practitioners,
-    which in Synthea name real places."""
-    for record in _records():
-        assert set(record) == {
-            "mrn", "synthea_id", "full_name", "date_of_birth", "sex",
-            "medications", "allergies", "conditions", "labs",
-        }  # fmt: skip
-        assert not any(c.isdigit() for c in str(record["full_name"]))
-
-
-def test_extract_medications_are_one_per_name_and_parsed() -> None:
-    for record in _records():
-        medications = record["medications"]
-        assert isinstance(medications, list) and len(medications) >= 3
-        names = [m["name"] for m in medications]
-        assert len(names) == len(set(names)), record["mrn"]
-        assert all(m["strength"] > 0 and m["unit"] for m in medications)

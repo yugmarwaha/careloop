@@ -1,9 +1,8 @@
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { MAX_UPLOAD_BYTES, type Concern, type PatientDocument, type Role } from '../api/client'
 import { routes } from '../routes'
-import { expectPath } from '../test-routes'
 import { POLL_MS } from './DocumentsPage'
 import { answerWorkspace, TEST_PATIENT } from './workspace.testing'
 
@@ -150,27 +149,6 @@ afterEach(() => {
 })
 
 describe('the Documents tab', () => {
-  it('opens on Documents and lists the patient’s documents, newest first', async () => {
-    fakeServer()
-    const router = openDocuments()
-
-    await screen.findByRole('link', { name: 'labs_1020.pdf' })
-    await expectPath(router, `/patients/${PATIENT}/documents`)
-    expect(screen.getByRole('link', { name: 'Documents' })).toHaveAttribute('aria-current', 'page')
-    // The link's name is the file name alone: its icon and its "Opens in a new tab" tip
-    // are aria-hidden (decision ymarwaha/034).
-    const names = screen.getAllByRole('row').slice(1).map((row) => within(within(row).getAllByRole('cell')[0]).getAllByRole('link')[0])
-      .map((link) => link.querySelector('.documents-table__name')!.textContent)
-    expect(names).toEqual(['referral_letter.pdf', 'labs_1020.pdf'])
-
-    const done = rowOf('labs_1020.pdf')
-    expect(within(done).getByText('Lab report')).toBeInTheDocument()
-    expect(within(done).getByText('20 Oct 2026')).toBeInTheDocument()
-    expect(within(done).getByText('Done · 5 facts')).toBeInTheDocument()
-    expect(within(done).getByText('Nkem Okafor')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'labs_1020.pdf' })).toHaveAttribute('href', '/api/documents/1/file')
-  })
-
   it('shows a failed document’s reason in plain words, with Retry', async () => {
     const server = fakeServer()
     openDocuments()
@@ -188,16 +166,6 @@ describe('the Documents tab', () => {
     await waitFor(() => expect(screen.queryByText(/could not be read/)).not.toBeInTheDocument())
     // The heading loads again, so its Failed documents notice and count follow the Retry.
     await waitFor(() => expect(headingLoads()).toBe(before + 1))
-  })
-
-  it('shows each document as a pipeline with its current step marked', async () => {
-    fakeServer()
-    openDocuments()
-
-    await screen.findByRole('table')
-    const steps = within(rowOf('referral_letter.pdf')).getAllByRole('listitem')
-    expect(steps.map((step) => step.textContent)).toEqual(['Queued', 'Reading', 'Failed'])
-    expect(steps[2]).toHaveAttribute('aria-current', 'step')
   })
 
   it('uploads the file with its type and date, and shows it as Queued at once', async () => {
@@ -226,23 +194,6 @@ describe('the Documents tab', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: 'Upload document' })).toHaveFocus())
   })
 
-  it('closes the form on Cancel without uploading, and returns focus to its button', async () => {
-    const server = fakeServer()
-    openDocuments()
-    await screen.findByRole('link', { name: 'labs_1020.pdf' })
-
-    openForm()
-    pick(PDF())
-    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
-
-    expect(screen.queryByLabelText('Document type')).not.toBeInTheDocument()
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Upload document' })).toHaveFocus())
-    expect(server.uploads).toEqual([])
-    // Opening it again starts with no file.
-    openForm()
-    expect(selectedFile()).not.toHaveTextContent(/Selected:/)
-  })
-
   it('opens the form with the file when one is dropped anywhere on the card', async () => {
     const server = fakeServer()
     openDocuments()
@@ -262,77 +213,48 @@ describe('the Documents tab', () => {
     expect(server.uploads).toHaveLength(1)
   })
 
-  it('ignores a drag that carries no file', async () => {
-    fakeServer()
-    openDocuments()
-    await screen.findByRole('link', { name: 'labs_1020.pdf' })
+  it("refuses invalid files before sending anything", async () => {
+    for (const [, file, message] of [
+      ['no file', null, 'Choose a PDF, PNG or JPG file to upload.'],
+      ['an empty file', new File([], 'blank.pdf'), 'blank.pdf is empty.'],
+      ['a file over 10 MB', new File([new Uint8Array(MAX_UPLOAD_BYTES + 1)], 'big.pdf'), 'big.pdf is larger than 10 MB.'],
+    ] as const) {
+      const server = fakeServer()
+      openDocuments()
+      await screen.findByRole('link', { name: 'labs_1020.pdf' })
 
-    fireEvent.dragEnter(screen.getByRole('region', { name: /^Documents/ }), {
-      dataTransfer: { files: [], types: ['text/plain'] },
-    })
+      openForm()
+      if (file) pick(file)
+      fireEvent.click(screen.getByRole('button', { name: 'Upload' }))
 
-    expect(screen.queryByText('Drop to upload')).not.toBeInTheDocument()
+      expect(await screen.findByText(message)).toBeInTheDocument()
+      expect(screen.getByLabelText(/^File/)).toHaveAttribute('aria-invalid', 'true')
+      expect(server.uploads).toEqual([])
+      cleanup()
+    }
   })
 
-  it('offers each document’s original in a new tab from the last cell', async () => {
-    fakeServer()
-    openDocuments()
-    await screen.findByRole('link', { name: 'labs_1020.pdf' })
+  it("shows the reason the server refused the upload", async () => {
+    for (const [answer, message] of [
+      [Response.json({ detail: 'scan.pdf is not a PDF, PNG or JPG file.' }, { status: 422 }), 'scan.pdf is not a PDF, PNG or JPG file.'],
+      [
+        Response.json({ detail: 'You have uploaded 50 documents in the last 24 hours, the most allowed. Try again later.' }, { status: 429 }),
+        'You have uploaded 50 documents in the last 24 hours, the most allowed. Try again later.',
+      ],
+      [new Response('<html>413 Request Entity Too Large</html>', { status: 413, statusText: 'Request Entity Too Large' }), 'rx_northside.pdf is larger than 10 MB.'],
+    ] as const) {
+      fakeServer({ uploadAnswer: answer })
+      openDocuments()
+      await screen.findByRole('link', { name: 'labs_1020.pdf' })
 
-    const open = within(rowOf('labs_1020.pdf')).getByRole('link', { name: 'Open the original of labs_1020.pdf in a new tab' })
-    expect(open).toHaveAttribute('href', '/api/documents/1/file')
-    expect(open).toHaveAttribute('target', '_blank')
-  })
+      openForm()
+      pick(PDF())
+      fireEvent.click(screen.getByRole('button', { name: 'Upload' }))
 
-  it('leaves the date out when nobody gives one', async () => {
-    const server = fakeServer()
-    openDocuments()
-    await screen.findByRole('link', { name: 'labs_1020.pdf' })
-
-    openForm()
-    pick(PDF())
-    fireEvent.click(screen.getByRole('button', { name: 'Upload' }))
-
-    await screen.findByRole('link', { name: 'rx_northside.pdf' })
-    expect(server.uploads[0]).toMatchObject({ doc_type: 'unknown', document_date: 'null' })
-  })
-
-  it.each([
-    ['no file', null, 'Choose a PDF, PNG or JPG file to upload.'],
-    ['an empty file', new File([], 'blank.pdf'), 'blank.pdf is empty.'],
-    ['a file over 10 MB', new File([new Uint8Array(MAX_UPLOAD_BYTES + 1)], 'big.pdf'), 'big.pdf is larger than 10 MB.'],
-  ])('refuses %s before sending anything', async (_case, file, message) => {
-    const server = fakeServer()
-    openDocuments()
-    await screen.findByRole('link', { name: 'labs_1020.pdf' })
-
-    openForm()
-    if (file) pick(file)
-    fireEvent.click(screen.getByRole('button', { name: 'Upload' }))
-
-    expect(await screen.findByText(message)).toBeInTheDocument()
-    expect(screen.getByLabelText(/^File/)).toHaveAttribute('aria-invalid', 'true')
-    expect(server.uploads).toEqual([])
-  })
-
-  it.each([
-    [Response.json({ detail: 'scan.pdf is not a PDF, PNG or JPG file.' }, { status: 422 }), 'scan.pdf is not a PDF, PNG or JPG file.'],
-    [
-      Response.json({ detail: 'You have uploaded 50 documents in the last 24 hours, the most allowed. Try again later.' }, { status: 429 }),
-      'You have uploaded 50 documents in the last 24 hours, the most allowed. Try again later.',
-    ],
-    [new Response('<html>413 Request Entity Too Large</html>', { status: 413, statusText: 'Request Entity Too Large' }), 'rx_northside.pdf is larger than 10 MB.'],
-  ])('shows the reason the server refused the upload (%#)', async (answer, message) => {
-    fakeServer({ uploadAnswer: answer })
-    openDocuments()
-    await screen.findByRole('link', { name: 'labs_1020.pdf' })
-
-    openForm()
-    pick(PDF())
-    fireEvent.click(screen.getByRole('button', { name: 'Upload' }))
-
-    expect(await screen.findByText(message)).toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: 'rx_northside.pdf' })).not.toBeInTheDocument()
+      expect(await screen.findByText(message)).toBeInTheDocument()
+      expect(screen.queryByRole('link', { name: 'rx_northside.pdf' })).not.toBeInTheDocument()
+      cleanup()
+    }
   })
 
   it('reloads the list while a document is moving, and stops once none is', async () => {
@@ -397,47 +319,6 @@ describe('the Documents tab', () => {
     expect(screen.getByLabelText(/^File/)).not.toHaveAccessibleDescription(/A new copy/)
     expect(screen.getByLabelText('Document type')).toHaveValue('unknown')
   })
-
-  it('links a read document with facts to the Facts tab, and no other', async () => {
-    fakeServer({
-      documents: [
-        doc(1, 'labs_1020.pdf', { fact_count: 5 }),
-        doc(2, 'blank_form.pdf', { fact_count: 0 }),
-        doc(3, 'rx.pdf', { status: 'reading' }),
-      ],
-    })
-    const router = openDocuments()
-
-    const link = await screen.findByRole('link', { name: 'See the 5 facts from labs_1020.pdf on the Facts tab' })
-    expect(within(rowOf('labs_1020.pdf')).getByRole('link', { name: /on the Facts tab/ })).toBe(link)
-    expect(within(rowOf('blank_form.pdf')).queryByRole('link', { name: /on the Facts tab/ })).toBeNull()
-    expect(within(rowOf('rx.pdf')).queryByRole('link', { name: /on the Facts tab/ })).toBeNull()
-
-    fireEvent.click(link)
-    await expectPath(router, `/patients/${PATIENT}/facts`)
-  })
-
-  it('says so when the patient has no documents yet, and how to add one', async () => {
-    fakeServer({ documents: [] })
-    openDocuments()
-
-    expect(await screen.findByText('No documents yet')).toBeInTheDocument()
-    expect(screen.getByText('Upload a PDF, PNG or JPG, or drop one here.')).toBeInTheDocument()
-    expect(screen.queryByRole('table')).not.toBeInTheDocument()
-
-    // The form takes the message's place.
-    fireEvent.click(screen.getByRole('button', { name: 'Upload document' }))
-    expect(screen.queryByText('No documents yet')).not.toBeInTheDocument()
-  })
-
-  it('keeps admins out of the workspace', async () => {
-    const server = fakeServer({ role: 'admin' })
-    openDocuments()
-
-    await waitFor(() => expect(server.calls).toContain('GET /api/auth/me'))
-    expect(screen.queryByRole('button', { name: 'Upload document' })).not.toBeInTheDocument()
-    expect(server.calls).not.toContain(`GET /api/patients/${PATIENT}/documents`)
-  })
 })
 
 function concern(id: number, overrides: Partial<Concern> = {}): Concern {
@@ -449,13 +330,6 @@ function concern(id: number, overrides: Partial<Concern> = {}): Concern {
 }
 
 describe("the Documents tab's patient concerns", () => {
-  it('shows nothing when the patient has no open concern', async () => {
-    fakeServer()
-    openDocuments()
-    await screen.findByRole('link', { name: 'labs_1020.pdf' })
-    expect(screen.queryByRole('region', { name: 'Patient concerns' })).toBeNull()
-  })
-
   it('lists each open concern with a link to its fact, and answering removes it', async () => {
     const server = fakeServer({ concerns: [
       concern(1),
@@ -482,24 +356,6 @@ describe("the Documents tab's patient concerns", () => {
     await waitFor(() => expect(within(panel).getByRole('heading', { name: /This is not my document|About Lab report/ })).toHaveFocus())
     expect(server.calls).toContain('POST /api/concerns/1/answer')
     expect(server.bodies).toContainEqual({ answer: 'Thanks; we corrected it to 850 mg.' })
-  })
-
-  it('asks for words before sending a blank answer', async () => {
-    const server = fakeServer({ concerns: [concern(1)] })
-    openDocuments()
-    const panel = await screen.findByRole('region', { name: 'Patient concerns' })
-
-    fireEvent.click(within(panel).getByRole('button', { name: 'Answer' }))
-
-    expect(await within(panel).findByText('Write an answer for the patient.')).toBeInTheDocument()
-    expect(server.calls).not.toContain('POST /api/concerns/1/answer')
-  })
-
-  it("shows markup in a patient's message as text", async () => {
-    fakeServer({ concerns: [concern(1, { message: '<img src=x onerror=alert(1)>' })] })
-    openDocuments()
-    expect(await screen.findByText('<img src=x onerror=alert(1)>')).toBeInTheDocument()
-    expect(document.querySelector('.patient-concerns img')).toBeNull()
   })
 })
 

@@ -21,6 +21,7 @@ content: the admin screens show them to manage assignments (decision sbhargava24
 
 import re
 from collections.abc import Callable, Iterator
+from contextlib import AbstractContextManager
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -39,7 +40,7 @@ from app.chunks import DocumentChunkRow
 from app.concerns import Concern
 from app.config import get_settings
 from app.conflicts import Conflict, ConflictRule, ConflictStatus
-from app.database import Base
+from app.database import Base, get_db
 from app.fact_review import approve, current_values
 from app.facts import ExtractedFact, Fact, FactKind, FactStatus, TextSource
 from app.main import app as api
@@ -190,6 +191,12 @@ def no_jobs(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Iterator[None]:
 def client_as(
     db: Session, client_for: Callable[[FastAPI], TestClient], tmp_path: Path
 ) -> Callable[[int], TestClient]:
+    return seed_record(db, client_for, tmp_path)
+
+
+def seed_record(
+    db: Session, client_for: Callable[[FastAPI], TestClient], tmp_path: Path
+) -> Callable[[int], TestClient]:
     """`client_as(user)` is a test client signed in as that user. Patient 1, assigned
     to the nurse and the clinician, has a failed PDF on disk with one page of text, a
     pending fact (1) and an approved one (2) whose review note is in the audit log.
@@ -303,8 +310,25 @@ def test_every_route_has_an_access_class() -> None:
     assert set(PATIENT_ROUTES) <= routes, "PATIENT_ROUTES lists a route the app lacks."
 
 
-@pytest.mark.parametrize("route", sorted(PATIENT_ROUTES), ids=" ".join)
-def test_a_patient_route_refuses_anyone_not_assigned_and_changes_nothing(
+def test_patient_routes_refuse_anyone_not_assigned_and_change_nothing(
+    fresh_db: Callable[[], AbstractContextManager[Session]],
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # The successful request can change the record, so give each route its own copy.
+    for index, route in enumerate(sorted(PATIENT_ROUTES)):
+        uploads = tmp_path / str(index)
+        uploads.mkdir()
+        monkeypatch.setenv("UPLOAD_DIR", str(uploads))
+        get_settings.cache_clear()
+        with fresh_db() as db:
+            def client_for(app: FastAPI) -> TestClient:
+                app.dependency_overrides[get_db] = lambda: db
+                return TestClient(app, base_url="https://testserver")
+
+            check_patient_route(route, seed_record(db, client_for, uploads), db, uploads)
+
+
+def check_patient_route(
     route: tuple[str, str], client_as: Callable[[int], TestClient], db: Session,
     tmp_path: Path,
 ) -> None:
@@ -323,7 +347,7 @@ def test_a_patient_route_refuses_anyone_not_assigned_and_changes_nothing(
         # Patient access: admin). A nurse gets the role check's 403 on a clinician-only
         # route, assigned or not. The patient's own portal account gets 403 too, even
         # on their own record: staff routes carry review notes and AI values.
-        who = (user_id, "unknown ids" if unknown else "")
+        who = (route, user_id, "unknown ids" if unknown else "")
         assert response.status_code in allowed, (*who, response.status_code, response.text)
         assert CANARY not in response.text, (*who, response.text)
         assert snapshot(db, tmp_path) == before, f"{who} changed something"
@@ -332,7 +356,7 @@ def test_a_patient_route_refuses_anyone_not_assigned_and_changes_nothing(
             == send(client_as(CLINICIAN), route, unknown=True).json())
 
     allowed_response = send(client_as(CLINICIAN), route)
-    assert allowed_response.is_success, allowed_response.text  # the refusals were the guard
+    assert allowed_response.is_success, (route, allowed_response.text)  # the refusals were the guard
 
 
 def test_staff_get_403_on_admin_routes_and_an_admin_on_staff_routes(

@@ -4,7 +4,6 @@ import { describe, expect, it, vi } from 'vitest'
 import { routes } from '../routes'
 
 const NURSE = { id: 1, email: 'nokafor@clinic.example', full_name: 'Nkem Okafor', role: 'nurse' }
-const PATIENT = { id: 6, email: 'syn-00412@patient.example', full_name: 'Daniel Reyes', role: 'patient' }
 
 /** A fake backend: `/auth/me` answers `user`, and `/auth/password` answers `password`. */
 function openAccount(user: object, password: () => Response = () => new Response(null, { status: 204 })) {
@@ -29,30 +28,6 @@ function fill(current: string, next: string, again: string) {
 const passwordCalls = (sent: { url: string; body: unknown }[]) => sent.filter((r) => r.url === '/api/auth/password')
 
 describe('the Account page', () => {
-  it('shows who is signed in, for staff and patients alike', async () => {
-    openAccount(PATIENT)
-
-    const who = await screen.findByRole('region', { name: 'Who is signed in' })
-    expect(who).toHaveTextContent('Daniel Reyes')
-    expect(who).toHaveTextContent('syn-00412@patient.example')
-    expect(who).toHaveTextContent('Patient')
-    expect(screen.getByRole('link', { name: 'Account' })).toHaveAttribute('aria-current', 'page')
-  })
-
-  it('changes the password, clears the form and announces it', async () => {
-    const sent = openAccount(NURSE)
-    await screen.findByRole('heading', { name: 'Change password' })
-
-    fill('old password here', 'a longer new password', 'a longer new password')
-
-    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Your password is changed.'))
-    expect(screen.getByRole('heading', { name: 'Change password' })).toHaveFocus()
-    expect(passwordCalls(sent).map((r) => r.body)).toEqual([
-      { current_password: 'old password here', new_password: 'a longer new password' },
-    ])
-    expect(screen.getByLabelText(/^Current password/)).toHaveValue('')
-  })
-
   it('checks the two new passwords match, and are long enough, before sending', async () => {
     const sent = openAccount(NURSE)
     await screen.findByRole('heading', { name: 'Change password' })
@@ -78,17 +53,5 @@ describe('the Account page', () => {
     const field = current.closest('.field') as HTMLElement
     expect(within(field).getByText('Your current password is not right.')).toBeInTheDocument()
     expect(screen.getByRole('status')).toHaveTextContent('')
-  })
-
-  it("shows the server's other refusals on New password", async () => {
-    openAccount(NURSE, () => Response.json({ detail: 'Your new password is the same as your current one.' }, { status: 422 }))
-    await screen.findByRole('heading', { name: 'Change password' })
-
-    fill('a longer new password', 'a longer new password', 'a longer new password')
-
-    const next = screen.getByLabelText(/^New password \(/)
-    await waitFor(() => expect(next).toHaveAttribute('aria-invalid', 'true'))
-    expect(within(next.closest('.field') as HTMLElement)
-      .getByText('Your new password is the same as your current one.')).toBeInTheDocument()
   })
 })

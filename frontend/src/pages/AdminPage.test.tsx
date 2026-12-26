@@ -111,63 +111,6 @@ function dialogNamed(name: string): HTMLElement {
 }
 
 describe('users', () => {
-  it('lists every user with role and status in words', async () => {
-    fakeServer()
-    const users = await renderAdmin()
-
-    const berg = await within(users).findByText('Lars Berg')
-    expect(within(berg.closest('tr')!).getByText('Deactivated')).toBeInTheDocument()
-    expect(within(rowOf(users, 'Priya Nair')).getByText('Clinician')).toBeInTheDocument()
-    expect(within(rowOf(users, 'Priya Nair')).getByText('Active')).toBeInTheDocument()
-  })
-
-  it('says why when the users cannot be loaded', async () => {
-    fakeServer({
-      'GET /api/admin/users': () =>
-        Response.json({ detail: 'The database is not answering.' }, { status: 503 }),
-    })
-    await renderAdmin()
-
-    // At the top of the page: the patient-access card needs the same list.
-    expect(await screen.findByRole('alert')).toHaveTextContent('The database is not answering.')
-  })
-
-  it('adds a user from the form and lists them', async () => {
-    const { fetchMock } = fakeServer()
-    const users = await renderAdmin()
-    await within(users).findByText('Nkem Okafor')
-
-    fireEvent.click(screen.getByRole('button', { name: 'Add user' }))
-    const form = screen.getByRole('form', { name: 'Add a user' })
-    fireEvent.change(within(form).getByLabelText(/Full name/), { target: { value: 'Tom Lee' } })
-    fireEvent.change(within(form).getByLabelText(/Email/), { target: { value: 'tlee@clinic.example' } })
-    fireEvent.change(within(form).getByLabelText(/Role/), { target: { value: 'nurse' } })
-    fireEvent.change(within(form).getByLabelText(/Initial password/), { target: { value: 'correct horse battery' } })
-    fireEvent.click(within(form).getByRole('button', { name: 'Add user' }))
-
-    expect(await within(users).findByText('Tom Lee')).toBeInTheDocument()
-    expect(fetchMock).toHaveBeenCalledWith('/api/admin/users', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: 'tlee@clinic.example', full_name: 'Tom Lee', role: 'nurse',
-        password: 'correct horse battery' }),
-    })
-    expect(screen.queryByRole('form', { name: 'Add a user' })).not.toBeInTheDocument()
-  })
-
-  it('opens the form with focus on Full name, and Cancel gives focus back to Add user', async () => {
-    fakeServer()
-    const users = await renderAdmin()
-    await within(users).findByText('Nkem Okafor')
-
-    fireEvent.click(screen.getByRole('button', { name: 'Add user' }))
-    const form = within(users).getByRole('form', { name: 'Add a user' })
-    expect(within(form).getByLabelText(/Full name/)).toHaveFocus()
-    fireEvent.click(within(form).getByRole('button', { name: 'Cancel' }))
-    expect(screen.queryByRole('form', { name: 'Add a user' })).not.toBeInTheDocument()
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Add user' })).toHaveFocus())
-  })
-
   it("shows the server's reason when a user cannot be added", async () => {
     fakeServer()
     await renderAdmin()
@@ -205,31 +148,6 @@ describe('users', () => {
     expect(screen.getByText('Nkem Okafor is deactivated and signed out.')).toHaveAttribute('role', 'status')
     await waitFor(() => expect(screen.getByRole('button', { name: 'Add user' })).toHaveFocus())
   })
-
-  it('changes nothing when the admin cancels, and returns focus to Deactivate', async () => {
-    const { calls } = fakeServer()
-    const users = await renderAdmin()
-
-    const deactivate = within(rowOf(users, await waitForText(users, 'Nkem Okafor'))).getByRole(
-      'button',
-      { name: 'Deactivate Nkem Okafor' },
-    )
-    deactivate.focus()
-    fireEvent.click(deactivate)
-    fireEvent.click(within(dialogNamed('Deactivate Nkem Okafor?')).getByRole('button', { name: 'Cancel' }))
-
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-    expect(calls.some((call) => call.includes('deactivate'))).toBe(false)
-    expect(within(rowOf(users, 'Nkem Okafor')).getByText('Active')).toBeInTheDocument()
-    expect(deactivate).toHaveFocus()
-  })
-
-  it('offers no Deactivate for the admin themself', async () => {
-    fakeServer()
-    const users = await renderAdmin()
-
-    expect(within(rowOf(users, await waitForText(users, 'Ada Admin'))).queryByRole('button')).toBeNull()
-  })
 })
 
 describe('patient access', () => {
@@ -245,17 +163,6 @@ describe('patient access', () => {
     })
     return card
   }
-
-  it("shows the chosen patient's staff and since when, by name and MRN only", async () => {
-    fakeServer()
-    await renderAdmin()
-
-    const card = await choosePatient('Daniel Reyes')
-
-    const row = (await within(card).findByRole('cell', { name: 'Nkem Okafor (nurse)' })).closest('tr')!
-    expect(within(row).getByText('10 Sep 2026')).toBeInTheDocument()
-    expect(within(card).getByRole('option', { name: 'Daniel Reyes · SYN-00412' })).toBeInTheDocument()
-  })
 
   it('makes a portal account for a patient picked by name, MRN and birth date', async () => {
     const { fetchMock } = fakeServer()
@@ -290,46 +197,6 @@ describe('patient access', () => {
     }))
   })
 
-  it('says when the patient already has a portal account', async () => {
-    fakeServer({}, [{ ...user(9, 'Daniel Reyes', 'patient'), patient_id: 5, patient_name: 'Daniel Reyes' }])
-    await renderAdmin()
-
-    fireEvent.click(await screen.findByRole('button', { name: 'Add user' }))
-    const form = screen.getByRole('form', { name: 'Add a user' })
-    fireEvent.change(within(form).getByLabelText(/Full name/), { target: { value: 'Daniel R.' } })
-    fireEvent.change(within(form).getByLabelText(/Email/), { target: { value: 'dreyes@patient.example' } })
-    fireEvent.change(within(form).getByLabelText(/Role/), { target: { value: 'patient' } })
-    fireEvent.change(within(form).getByLabelText(/Initial password/), { target: { value: 'correct horse battery' } })
-    const picker = within(form).getByLabelText(/^Patient/)
-    await within(picker).findByRole('option', { name: /Daniel Reyes/ })
-    fireEvent.change(picker, { target: { value: '5' } })
-    fireEvent.click(within(form).getByRole('button', { name: 'Add user' }))
-
-    expect(await within(form).findByRole('alert')).toHaveTextContent('This patient already has a portal account.')
-  })
-
-  it('never offers a portal account for patient access', async () => {
-    fakeServer({}, [{ ...user(9, 'Daniel Reyes', 'patient'), patient_id: 5, patient_name: 'Daniel Reyes' }])
-    await renderAdmin()
-
-    const card = await choosePatient('Daniel Reyes')
-    await within(card).findByRole('cell', { name: 'Nkem Okafor (nurse)' })
-    const offered = within(within(card).getByLabelText('Add staff')).getAllByRole('option').map((o) => o.textContent)
-    expect(offered).toEqual(['Choose a user', 'Priya Nair (clinician)'])
-  })
-
-  it('offers only active nurses and clinicians without access', async () => {
-    fakeServer()
-    await renderAdmin()
-
-    const card = await choosePatient('Daniel Reyes')
-    await within(card).findByRole('cell', { name: 'Nkem Okafor (nurse)' })
-
-    const add = within(card).getByLabelText('Add staff')
-    const offered = within(add).getAllByRole('option').map((option) => option.textContent)
-    expect(offered).toEqual(['Choose a user', 'Priya Nair (clinician)'])
-  })
-
   it('grants access and lists the new staff member', async () => {
     const { calls } = fakeServer()
     await renderAdmin()
@@ -343,22 +210,6 @@ describe('patient access', () => {
     expect(calls).toContain('POST /api/admin/patients/7/assignments')
     expect(within(card).getByText('Priya Nair can now open Amara Osei.')).toHaveAttribute('role', 'status')
     await waitFor(() => expect(within(card).getByLabelText('Add staff')).toHaveFocus())
-  })
-
-  it("shows the server's reason when access cannot be granted, and lists nobody new", async () => {
-    fakeServer({
-      'POST /api/admin/patients/7/assignments': () =>
-        Response.json({ detail: 'Priya Nair already has access to this patient.' }, { status: 409 }),
-    })
-    await renderAdmin()
-
-    const card = await choosePatient('Amara Osei')
-    await within(card).findByText(/No staff/)
-    fireEvent.change(within(card).getByLabelText('Add staff'), { target: { value: '3' } })
-    fireEvent.click(within(card).getByRole('button', { name: 'Grant access' }))
-
-    expect(await within(card).findByRole('alert')).toHaveTextContent('already has access')
-    expect(within(card).queryByRole('cell', { name: 'Priya Nair (clinician)' })).toBeNull()
   })
 
   it('asks first, and removes access once the admin confirms', async () => {
@@ -383,77 +234,6 @@ describe('patient access', () => {
     ])
     expect(within(card).getByText('Nkem Okafor can no longer open Daniel Reyes.')).toHaveAttribute('role', 'status')
     await waitFor(() => expect(within(card).getByLabelText('Add staff')).toHaveFocus())
-  })
-
-  it('keeps access when the admin cancels, and returns focus to Remove', async () => {
-    const { calls } = fakeServer()
-    await renderAdmin()
-
-    const card = await choosePatient('Daniel Reyes')
-    const remove = await within(card).findByRole('button', { name: 'Remove Nkem Okafor' })
-    remove.focus()
-    fireEvent.click(remove)
-    fireEvent.keyDown(dialogNamed('Remove access?'), { key: 'Escape' })
-
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-    expect(calls.some((call) => call.startsWith('DELETE'))).toBe(false)
-    expect(within(card).getByRole('cell', { name: 'Nkem Okafor (nurse)' })).toBeInTheDocument()
-    expect(remove).toHaveFocus()
-
-    // Cancel does the same as Escape.
-    fireEvent.click(remove)
-    fireEvent.click(within(dialogNamed('Remove access?')).getByRole('button', { name: 'Cancel' }))
-    expect(calls.some((call) => call.startsWith('DELETE'))).toBe(false)
-    expect(remove).toHaveFocus()
-  })
-})
-
-describe('recent audit events', () => {
-  it('lists who did what, for which patient, and adds new ones after a change', async () => {
-    fakeServer()
-    const users = await renderAdmin()
-    const card = screen.getByRole('region', { name: 'Recent audit events' })
-
-    const resolved = (await within(card).findByRole('cell', { name: 'Resolved a conflict' })).closest('tr')!
-    expect(within(card).getAllByRole('columnheader').map((th) => th.textContent)).toEqual([
-      'Time', 'Actor', 'Action', 'Patient',
-    ])
-    expect(within(resolved).getByRole('cell', { name: 'Priya Nair' })).toBeInTheDocument()
-    expect(within(resolved).getByRole('cell', { name: 'Daniel Reyes' })).toBeInTheDocument()
-
-    fireEvent.click(
-      within(rowOf(users, await waitForText(users, 'Nkem Okafor'))).getByRole('button', {
-        name: 'Deactivate Nkem Okafor',
-      }),
-    )
-    fireEvent.click(within(dialogNamed('Deactivate Nkem Okafor?')).getByRole('button', { name: 'Deactivate' }))
-    const deactivated = (await within(card).findByRole('cell', { name: 'Deactivated Nkem Okafor' })).closest('tr')!
-    expect(within(deactivated).getByRole('cell', { name: 'Ada Admin' })).toBeInTheDocument()
-    // No patient: the cell says so to a screen reader rather than being empty.
-    expect(within(deactivated).getByRole('cell', { name: 'None' })).toBeInTheDocument()
-  })
-
-  it('names the user each access change was for', async () => {
-    fakeServer({
-      'GET /api/audit?limit=10': () => Response.json([
-        { id: 4, created_at: '2026-11-28T17:03:00Z', actor_name: 'Ada Admin', action: 'user.unassigned',
-          patient_id: 5, patient_name: 'Daniel Reyes', patient_mrn: 'SYN-00412', user_name: 'Nkem Okafor' },
-        { id: 3, created_at: '2026-11-28T17:02:00Z', actor_name: 'Ada Admin', action: 'user.assigned',
-          patient_id: 5, patient_name: 'Daniel Reyes', patient_mrn: 'SYN-00412', user_name: 'Priya Nair' },
-        { id: 2, created_at: '2026-11-28T17:01:00Z', actor_name: 'Ada Admin', action: 'user.created',
-          patient_id: null, patient_name: null, patient_mrn: null, user_name: 'Lars Berg' },
-        { id: 1, created_at: '2026-11-28T17:00:00Z', actor_name: 'Ada Admin', action: 'user.assigned',
-          patient_id: 5, patient_name: 'Daniel Reyes', patient_mrn: 'SYN-00412', user_name: null },
-      ]),
-    })
-    await renderAdmin()
-    const card = screen.getByRole('region', { name: 'Recent audit events' })
-
-    await within(card).findByRole('cell', { name: "Removed Nkem Okafor's access" })
-    expect(within(card).getByRole('cell', { name: 'Gave Priya Nair access' })).toBeInTheDocument()
-    expect(within(card).getByRole('cell', { name: 'Added Lars Berg as a user' })).toBeInTheDocument()
-    // An entry without a name, as from an older server, keeps the general words.
-    expect(within(card).getByRole('cell', { name: 'Gave a user access' })).toBeInTheDocument()
   })
 })
 

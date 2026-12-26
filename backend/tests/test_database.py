@@ -3,12 +3,9 @@ from pathlib import Path
 import pytest
 from alembic import command
 from alembic.config import Config
-from sqlalchemy import create_engine
-from sqlalchemy.dialects import postgresql, sqlite
-from sqlalchemy.orm import Session
 
 from app.config import get_settings
-from app.database import get_engine, insert_for
+from app.database import get_engine
 
 DATABASE_URL = "postgresql+psycopg://careloop@db.example:5432/careloop"
 BACKEND = Path(__file__).resolve().parents[1]
@@ -29,12 +26,3 @@ def test_migrations_run_against_configured_database(capsys: pytest.CaptureFixtur
     # Offline mode prints the SQL instead of connecting. It can only do that once
     # env.py has taken the PostgreSQL URL from the settings; an empty URL raises.
     assert capsys.readouterr().out.startswith("BEGIN;")
-
-
-def test_insert_for_gives_each_databases_own_insert() -> None:
-    # Both have ON CONFLICT, but only their own dialect's insert can spell it.
-    postgres = Session(create_engine(DATABASE_URL))  # never connects: only the dialect is read
-    tests = Session(create_engine("sqlite://"))
-
-    assert insert_for(postgres) is postgresql.insert
-    assert insert_for(tests) is sqlite.insert

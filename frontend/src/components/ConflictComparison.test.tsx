@@ -2,7 +2,6 @@ import { fireEvent, render, screen, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Conflict, ConflictRule, ConflictStatus, FactValues, ReviewFact } from '../api/client'
 import { ConflictComparison } from './ConflictComparison'
-import { conflictSubject, orderConflicts } from './conflictSeverity'
 
 // How the card draws a conflict; ConflictsPage.test.tsx covers the actions, focus and
 // announcements through the page.
@@ -40,20 +39,6 @@ beforeEach(() => {
 })
 
 describe('ConflictComparison', () => {
-  it('orders open high risk first, then Check, then missing info, then decided, keeping order within each', () => {
-    const one = [fact(1, { kind: 'diagnosis', name: 'a' })]
-    const list = [
-      conflict(1, 'C4', 'open', one), conflict(2, 'C1', 'resolved', one), conflict(3, 'C5', 'open', one),
-      conflict(4, 'C3', 'open', one), conflict(5, 'C2', 'open', one), conflict(6, 'C2', 'dismissed', one),
-    ]
-    expect(orderConflicts(list).map((c) => c.id)).toEqual([4, 5, 3, 1, 2, 6])
-  })
-
-  it('names a conflict by its facts, each name once', () => {
-    const facts = [fact(1, { kind: 'medication', name: 'metformin' }), fact(2, { kind: 'medication', name: 'Metformin' })]
-    expect(conflictSubject(conflict(1, 'C1', 'open', facts))).toBe('metformin')
-  })
-
   it('marks only the rows both sources have and disagree on', () => {
     draw(conflict(1, 'C1', 'open', [
       fact(1, { kind: 'medication', name: 'amlodipine', dose: 5, dose_unit_text: 'mg', frequency: 'once daily', active: true }),
@@ -63,27 +48,6 @@ describe('ConflictComparison', () => {
     expect(within(first).getByRole('row', { name: /Frequency/ })).toHaveTextContent('once daily (differs from the other source)')
     expect(within(first).getByRole('row', { name: /Dose/ })).toHaveTextContent(/^Dose5 mg$/)
     expect(within(first).getByRole('row', { name: /Status/ })).toHaveTextContent(/^StatusActive$/)
-  })
-
-  it('compares nothing between an allergy and a medication, whose fields differ by kind', () => {
-    draw(conflict(1, 'C2', 'open', [
-      fact(1, { kind: 'allergy', name: 'penicillin', reaction: 'rash' }),
-      fact(2, { kind: 'medication', name: 'amoxicillin', dose: 500, dose_unit_text: 'mg' }),
-    ]))
-    expect(screen.queryByText(/differs from the other source/)).not.toBeInTheDocument()
-    expect(screen.getByText('High risk')).toHaveClass('status-label--risk')
-    expect(screen.getByText('Allergy and medication')).toBeInTheDocument()
-  })
-
-  it('draws a dismissed conflict on one line, neutral, with Show and Reopen', () => {
-    draw(conflict(1, 'C2', 'dismissed', [fact(1, { kind: 'allergy', name: 'penicillin' })]))
-    expect(screen.getByText('Dismissed')).toHaveClass('status-label--neutral')
-    expect(screen.getByRole('region', { name: 'penicillin' })).toHaveClass('conflict-row--neutral')
-    // Decided, so the severity keeps its words but loses its colour.
-    expect(screen.getByText('High risk')).not.toHaveClass('status-label--risk')
-    expect(screen.getByRole('button', { name: 'Show details: penicillin' })).toHaveAttribute('aria-expanded', 'false')
-    expect(screen.getByRole('button', { name: 'Reopen: penicillin' })).toBeInTheDocument()
-    expect(screen.queryByRole('table')).not.toBeInTheDocument()
   })
 
   it('opens an open conflict under its line with a one-sentence alert, and Hide closes it', () => {

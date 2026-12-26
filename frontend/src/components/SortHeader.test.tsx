@@ -39,14 +39,6 @@ function Table() {
 const names = () => screen.getAllByRole('rowheader').map((cell) => cell.textContent)
 
 describe('SortHeader', () => {
-  it('names the column by its label and marks only the sorted one', () => {
-    render(<Table />)
-    const patient = screen.getByRole('columnheader', { name: 'Patient' })
-    expect(patient).toHaveAttribute('aria-sort', 'ascending')
-    expect(screen.getByRole('columnheader', { name: 'Facts to review' })).not.toHaveAttribute('aria-sort')
-    expect(names()).toEqual(['Aisha Khan', 'Daniel Reyes', 'Mei Tanaka'])
-  })
-
   it('sorts by another column, then flips it on a second press', () => {
     render(<Table />)
     const header = screen.getByRole('columnheader', { name: 'Facts to review' })

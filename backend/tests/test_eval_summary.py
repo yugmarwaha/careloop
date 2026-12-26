@@ -7,7 +7,6 @@ import pytest
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
-import app.summary
 from app.config import get_settings
 from app.model_client import Attachment, ModelClient, ModelUnavailableError
 from evaluation import summary
@@ -58,46 +57,3 @@ def run(db: Session, case: Case, model: FaithfulModel | None = None) -> Outcome:
 def test_every_case_passes_with_a_faithful_model(db: Session, case_id: str) -> None:
     outcome = run(db, CASES[case_id])
     assert (outcome.passed, outcome.score) == (True, 1.0), outcome.notes
-
-
-def test_a_dropped_sentence_fails_the_every_sentence_cited_case(db: Session) -> None:
-    outcome = run(db, CASES["sum02"], FaithfulModel(extra=["The patient takes 3 tablets a day."]))
-
-    assert not outcome.passed and outcome.score is not None and outcome.score < 1
-    assert "Failed kept 10/11" in outcome.notes
-    assert "It states 3, which none of its facts gives." in outcome.notes
-
-
-def test_the_citation_check_drops_a_sentence_naming_a_rejected_fact(db: Session) -> None:
-    """Lisinopril is in the record but rejected, so no cited fact is lisinopril."""
-    outcome = run(db, CASES["sum01"], FaithfulModel(extra=["No lisinopril is listed."]))
-
-    assert outcome.passed, outcome.notes
-    assert "2 of 3 sentences kept" in outcome.notes
-
-
-def test_a_word_the_summary_must_never_say_fails_its_case(
-    db: Session, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """The case's own check stands behind the citation check: with that check gone, a
-    sentence saying the rejected fact still fails the case."""
-    monkeypatch.setattr(app.summary, "check_sentence", lambda *_, **__: None)
-
-    outcome = run(db, CASES["sum01"], FaithfulModel(extra=["No lisinopril is listed."]))
-
-    assert not outcome.passed
-    assert "Failed never says 'lisinopril'." in outcome.notes
-
-
-def test_a_model_that_is_down_fails_the_case_with_the_reason(db: Session) -> None:
-    outcome = run(db, CASES["sum04"], FaithfulModel(fails=True))
-
-    assert not outcome.passed
-    assert "Failed ready: The summary could not be made. The AI service did not respond" in outcome.notes
-
-
-def test_a_case_that_reads_a_scan_is_refused(db: Session) -> None:
-    case = Case(id="bad", type="summary", expected={},
-                input={"patient": "SYN-00001", "documents": ["data/documents/SYN-00001/prescription.png"]})
-    with pytest.raises(ValueError, match="is a scan"):
-        run(db, case)

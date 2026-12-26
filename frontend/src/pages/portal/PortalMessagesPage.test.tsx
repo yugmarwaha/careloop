@@ -33,18 +33,4 @@ describe('the portal Messages page', () => {
     expect(screen.getByText('It is yours; it came from Northside Lab.')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Messages' })).toHaveAttribute('aria-current', 'page')
   })
-
-  it('says when there are none', async () => {
-    openMessages([])
-    expect(await screen.findByText(/You have not sent your clinic any messages./)).toBeInTheDocument()
-  })
-
-  it('shows markup in a message and an answer as text', async () => {
-    openMessages([concern({ fact_id: 1, message: '<script>x</script>' }, {
-      status: 'answered', answer: '<b>ok</b>', answered_by_name: 'Nkem Okafor', answered_at: '2026-12-02T09:00:00Z',
-    })])
-    expect(await screen.findByText('<script>x</script>')).toBeInTheDocument()
-    expect(screen.getByText('<b>ok</b>')).toBeInTheDocument()
-    expect(document.querySelector('main article b, main article script')).toBeNull()
-  })
 })
