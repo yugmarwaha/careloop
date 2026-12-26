@@ -7,6 +7,7 @@ The uploaded file is never deleted, so Retry needs no new upload.
 
 import logging
 from collections.abc import Callable
+from time import perf_counter
 
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
@@ -95,18 +96,18 @@ def process_document(document_id: int) -> None:
 def run_reading(session: Session, document_id: int, read: ReadStep) -> None:
     # Claim the document in one statement, so two jobs for it (a double Retry)
     # cannot both read it: only one sees it still Queued.
-    claimed = session.execute(
+    started = perf_counter()
+    document = session.execute(
         update(Document)
         .where(Document.id == document_id, Document.status == DocumentStatus.queued)
         .values(status=DocumentStatus.reading, failure_reason=None)
-        .returning(Document.id)
+        .returning(Document)
+        .execution_options(populate_existing=True)
     ).scalar_one_or_none()
     session.commit()
-    document = session.get(Document, document_id)
-    if claimed is None or document is None:
-        log.info("Skipping document %s: not queued", document_id)
+    if document is None:
+        _report("skipped", started)
         return
-    session.refresh(document)
 
     try:
         read(session, document)
@@ -117,7 +118,16 @@ def run_reading(session: Session, document_id: int, read: ReadStep) -> None:
         document.failure_reason = failure_reason(document, error)
     else:
         document.status = DocumentStatus.done
+    outcome = document.status.value
     session.commit()
+    _report(outcome, started)
+
+
+def _report(outcome: str, started: float) -> None:
+    # Use RQ's configured log handler. Keep identifiers and document text out.
+    logging.getLogger("rq.worker").info(
+        "document_read outcome=%s elapsed_ms=%.1f", outcome, (perf_counter() - started) * 1000
+    )
 
 
 def mark_failed_if_stuck(job: object, connection: object, *exc_info: object) -> None:
@@ -126,9 +136,15 @@ def mark_failed_if_stuck(job: object, connection: object, *exc_info: object) -> 
     Reading, where Retry cannot reach it."""
     document_id = job.args[0]  # type: ignore[attr-defined]
     with Session(get_engine()) as session:
-        document = session.get(Document, document_id)
-        if document is not None and document.status is DocumentStatus.reading:
+        # Recheck the status under a row lock so a concurrent completion cannot
+        # be overwritten between the check and the failure update.
+        document = session.scalar(
+            select(Document)
+            .where(Document.id == document_id, Document.status == DocumentStatus.reading)
+            .with_for_update()
+        )
+        if document is not None:
             document.status = DocumentStatus.failed
             document.failure_reason = failure_reason(document, RuntimeError())
             session.commit()
-
+            logging.getLogger("rq.worker").warning("document_read outcome=crash_recovered")

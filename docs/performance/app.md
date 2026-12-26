@@ -45,3 +45,25 @@ curl -s -o /dev/null -w '%{time_total}s\n' http://localhost:8080/api/health
 ```
 
 A signed-in request needs the session cookie: copy `careloop_session` from the browser and add `-b "careloop_session=<value>"`.
+
+## 2026-12-26 – Document worker database overhead
+
+From `backend/`, run `.venv/bin/python -m evaluation.worker_benchmark`.
+For the baseline, run the same harness with the worker from `7b7f281`.
+The harness uses in-memory SQLite, a fresh session per job and a no-op reader.
+It excludes file parsing, model calls, Redis, network and queue time.
+
+| 500 synthetic jobs per pass | SQL statements before → after | Local p95 before → after |
+|---|---:|---:|
+| Queued | 2,000 → 1,000 | 0.610 → 0.320 ms |
+| Duplicate | 1,000 → 500 | 0.341 → 0.204 ms |
+
+The conditional UPDATE returns the document, eliminating the lookup and refresh.
+A duplicate returns no row and exits immediately. Timings vary by machine.
+In a separate PostgreSQL 16 check, eight concurrent sessions claimed the same
+synthetic document. Exactly one ran the reader and a late failure callback
+left it Done. The callback locks a still-Reading row before marking it Failed.
+It depends on RQ invoking it and cannot distinguish different attempts of the same document.
+
+Filter RQ logs for `document_read` to group outcomes and elapsed milliseconds.
+A crash recovery event has no elapsed time. These fields contain no patient text.
