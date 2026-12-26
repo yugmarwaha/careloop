@@ -44,6 +44,8 @@ Evaluation (from the repository root; needs `EVAL_DATABASE_URL`, see `.env.examp
 
 Whole stack (from the repository root): `docker compose up --build`, then open `http://localhost:8080`. It needs no `.env`; `docker compose down -v` stops it and deletes its data.
 
+Build the shared API/worker and web images from the root with `sh ci/build-images.sh`. GitLab can reuse protected registry layers as described in `docs/performance/ci-pipeline.md`.
+
 Smoke test (from the root): `sh smoke-test.sh` starts the stack, checks the page, the API and the worker, and stops it. CI runs it on `main` and on branches with an open merge request.
 
 Use synthetic or public data only. The app stores no real personal data.

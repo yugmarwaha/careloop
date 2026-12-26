@@ -1,0 +1,14 @@
+fastapi>=0.115
+uvicorn[standard]>=0.30
+pydantic-settings>=2.4
+sqlalchemy>=2.1  # Row[...] takes one type per column (app/audit.py)
+psycopg[binary]>=3.2
+pgvector>=0.4  # the VECTOR column type for document_chunks (app/chunks.py)
+alembic>=1.13
+httpx>=0.27
+python-multipart>=0.0.9
+pypdf>=5.0
+openai>=3.70,<4  # model_client.py imports its strict-schema helper, a private module
+rq>=2.0
+redis>=5.0
+argon2-cffi>=23.1

@@ -109,3 +109,63 @@ to prevent incremental TypeScript skips, alternating the order of the two varian
 
 This is a 26% local reduction for the two checks. It excludes runner wait time
 and installation. Actual GitLab performance and memory impact remain unmeasured.
+
+## December 26, 2026 – Smoke startup, shutdown and image builds
+
+The baseline is `b08c887`. On the same local Docker host, run the GitLab
+`smoke-test` script with the mock provider and a fresh Compose project and
+volumes each time. Time from configuration validation to shell exit, including
+Caddy validation, the upload and all cleanup. Warm trials reuse the built layers.
+
+| Local smoke, seconds | All warm runs | Median |
+|---|---|---:|
+| Before | 41.95, 46.37, 40.79 | 41.95 |
+| After | 10.06, 12.82, 10.02, 10.14, 10.19 | 10.14 |
+
+The median fell 76%. Previously Docker sent SIGTERM to the shells, waited ten
+seconds each for RQ and Uvicorn and sent SIGKILL (exit 137). Replacing the
+shells with their processes gave clean exits in the timing experiment. Cleanup
+fell from 20.59–21.21 seconds to 0.88–1.14 seconds. We kept the stop timeout.
+Startup probes run every second for five seconds, then resume the previous
+five-second cadence and retry budgets. PostgreSQL must accept TCP connections.
+Use Docker Engine 25+ and Compose 2.24.4+.
+
+We build the shared backend image once, overlap it and the web build with
+database startup and Caddy validation, and require each to succeed. Injected
+failures in either build/startup path, Caddy, stack readiness and the document
+check all failed the script and invoked cleanup. The full smoke assertions,
+399 tests, security scans and stage gates remain in place.
+
+The backend image installs runtime dependencies with a temporary uv binary.
+Both Python check jobs still install their original development dependencies.
+An experiment without compiled bytecode took 30.18 seconds on first startup
+and 55.14 after a source change during a competing build. We restored bytecode
+compilation. The next source-change run took 23.31 seconds. These are individual
+trials with different cache and host conditions, excluded from warm medians.
+
+A separate `docker compose build --no-cache api web` benchmark used local
+base images and fresh package downloads. Before, builds took 24.83, 20.90
+and 29.03 seconds. The final variant took 34.57, 13.84 and 12.06 seconds.
+The slowest final run overlapped another build. The uncompiled experiment
+took 15.08, 9.99 and 20.57 seconds. These small samples are sensitive to
+registry and CPU contention. None measures the entire pipeline.
+
+### Optional GitLab registry cache
+
+By default the build works without a shared cache. To enable shared layers,
+first restrict writes to the `ci-cache` repository inside the project registry
+to trusted release identities. Keep it private as intermediate stages include
+source and dependencies. Only then set the GitLab variable
+`CARELOOP_REGISTRY_CACHE=true`. Restrict the variable to protected refs if
+read access must also be limited. A dedicated BuildKit builder reads separate
+API and web caches. Only the protected main release job exports them, after
+all gates pass. Missing layers are rebuilt. Keep the option off if builder
+startup and registry transfer cost more than rebuilding. Bake plans were
+inspected locally. No cache was published or pulled from GitLab.
+
+Hosted wall time remains unmeasured. Compare cold, warm and source-change
+runs separately. For each pipeline, subtract its creation time from the
+latest required check finish and sum job durations separately for runner
+cost. Include the queue, both security scans and retries. Report release
+build, push and deploy time separately. The 60–90 second target assumes low
+queue time. Earlier shared-runner waits alone exceeded that budget.

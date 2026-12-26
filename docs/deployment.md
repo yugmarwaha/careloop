@@ -22,14 +22,14 @@ CareLoop runs on one Compute Engine VM in Google Cloud. This page lists what exi
 
 `.gitlab-ci.yml` holds two jobs that run only on `main`, after every lint, test, smoke-test and secret-detection job has passed:
 
-1. `build-images` builds the `backend` and `web` images with `docker compose build` and pushes them to the registry, tagged with the commit.
+1. `build-images` builds the `backend` and `web` images with `sh ci/build-images.sh` and pushes them to the registry, tagged with the commit.
 2. `deploy` gets an ID token from GitLab. Google accepts it only if it comes from this repository's protected `main` branch (the provider's attribute condition), and exchanges it for a short-lived token as `careloop-deployer`. The job copies both Compose files, `Caddyfile` and `deploy-on-vm.sh` to the VM through IAP and runs the script, which pulls the new images, restarts the stack in `/srv/app`, and runs the seed if the VM's `.env` sets `SEED_PASSWORD`. The job passes only when `https://$SITE_HOST/api/health` answers.
 
 No secret is stored in GitLab. The VM pulls images with the job's own `CI_REGISTRY_PASSWORD`, sent on standard input, which stops working when the job ends.
 
 ## HTTPS rollout
 
-Point a public DNS name at the VM, allow inbound TCP 80 and 443 and set the protected GitLab variable `SITE_HOST` to that hostname alone. Use Docker Compose 2.24.4 or newer. The deployment needs a hostname before it can proceed. Check DNS and certificate issuance before sharing the new URL.
+Point a public DNS name at the VM, allow inbound TCP 80 and 443 and set the protected GitLab variable `SITE_HOST` to that hostname alone. Use Docker Engine 25+ and Docker Compose 2.24.4+ for startup probes and the HTTPS overlay. The deployment needs a hostname before it can proceed. Check DNS and certificate issuance before sharing the new URL.
 
 The HTTPS overlay removes nginx's published port and forces Secure session cookies. [Caddy](https://caddyserver.com/docs/automatic-https) redirects HTTP, obtains and renews certificates, and stores keys in the private `certificates` volume. Preserve this volume. For manual Compose operations in `/srv/app`, export `SITE_HOST`, `CI_REGISTRY_IMAGE`, `IMAGE_TAG` and `COMPOSE_FILE=docker-compose.yml:docker-compose.https.yml` as in the deploy script. Running the base file alone exposes HTTP.
 

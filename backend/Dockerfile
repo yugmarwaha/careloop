@@ -4,8 +4,11 @@ FROM python:3.12-slim
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 WORKDIR /app
 
-COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+# Keep the installer and development tools out of the API and worker image.
+COPY requirements-runtime.txt .
+RUN --mount=type=tmpfs,target=/tools \
+    pip install --no-cache-dir --target=/tools uv==0.12.7 && \
+    /tools/bin/uv pip install --system --compile-bytecode --no-cache -r requirements-runtime.txt
 
 COPY . .
 # Uploaded files live here, in the `uploads` volume that the API and worker share.

@@ -21,7 +21,15 @@ headers() {  # the response's headers, from a laptop's curl or the CI image's bu
 fail() { echo "SMOKE TEST FAILED: $1" >&2; docker compose logs --tail 50 >&2; exit 1; }
 
 trap 'docker compose down -v >/dev/null 2>&1' EXIT
-docker compose up --build --detach --wait
+# The API and worker share one image. Start the databases while the two
+# distinct images build, then wait for the entire stack before testing it.
+sh ci/build-images.sh &
+build_pid=$!
+status=0
+docker compose up --detach db redis || status=1
+wait "$build_pid" || status=1
+if [ "$status" -ne 0 ]; then exit "$status"; fi
+docker compose up --no-build --detach --wait
 
 echo "1. The web app serves the page"
 fetch "$BASE_URL/" | grep -q "<title>CareLoop</title>" || fail "the page did not load"

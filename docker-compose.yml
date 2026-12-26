@@ -6,6 +6,14 @@
 # and in the smoke test, and `image:`, the name CI pushes to GitLab's registry and the
 # VM pulls (`deploy-on-vm.sh`). Locally the image is just named careloop/...:local.
 
+# Probe promptly on startup, then use the normal five-second cadence. A failed
+# probe during the initial grace period does not consume a retry.
+x-health: &health
+  start_period: 5s
+  start_interval: 1s
+  interval: 5s
+  retries: 10
+
 x-backend-env: &backend-env
   DATABASE_URL: postgresql+psycopg://careloop:${POSTGRES_PASSWORD:-careloop}@db:5432/careloop
   REDIS_URL: redis://redis:6379/0
@@ -29,9 +37,9 @@ services:
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U careloop -d careloop"]
-      interval: 5s
-      retries: 10
+      <<: *health
+      # The temporary server used for initialization only accepts Unix sockets.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "careloop", "-d", "careloop"]
 
   redis:
     image: redis:7-alpine
@@ -40,15 +48,15 @@ services:
     volumes:
       - redisdata:/data
     healthcheck:
+      <<: *health
       test: ["CMD", "redis-cli", "ping"]
-      interval: 5s
-      retries: 10
 
   api:
     build: ./backend
     image: ${CI_REGISTRY_IMAGE:-careloop}/backend:${IMAGE_TAG:-local}
     # Migrations run before the API starts, so the tables always match the code.
-    command: sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000"
+    # Replace the shell so Docker's stop signal reaches the server directly.
+    command: sh -c "alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --port 8000"
     environment: *backend-env
     volumes:
       - uploads:/data/uploads
@@ -56,14 +64,14 @@ services:
       db: { condition: service_healthy }
       redis: { condition: service_healthy }
     healthcheck:
+      <<: *health
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
-      interval: 5s
       retries: 20
 
   worker:
     build: ./backend
     image: ${CI_REGISTRY_IMAGE:-careloop}/backend:${IMAGE_TAG:-local}  # the API's image
-    command: sh -c 'rq worker --url "$$REDIS_URL" documents'
+    command: sh -c 'exec rq worker --url "$$REDIS_URL" documents'
     environment: *backend-env
     volumes:
       - uploads:/data/uploads
@@ -78,9 +86,8 @@ services:
     depends_on:
       api: { condition: service_healthy }
     healthcheck:
+      <<: *health
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1/"]
-      interval: 5s
-      retries: 10
 
 volumes:
   pgdata:

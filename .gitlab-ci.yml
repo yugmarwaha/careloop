@@ -185,8 +185,14 @@ smoke-test:
     BASE_URL: "http://docker:8081"  # the stack's ports open on the Docker service
   script:
     - SITE_HOST=localhost docker compose -f docker-compose.yml -f docker-compose.https.yml config --quiet
-    - docker run --rm -i -e SITE_HOST=localhost caddy:2-alpine caddy validate --config - --adapter caddyfile < Caddyfile
-    - sh smoke-test.sh
+    # Pull and validate Caddy while the other images build. Both must pass.
+    - |
+      status=0
+      docker run --rm -i -e SITE_HOST=localhost caddy:2-alpine caddy validate --config - --adapter caddyfile < Caddyfile &
+      caddy_pid=$!
+      sh smoke-test.sh || status=1
+      wait "$caddy_pid" || status=1
+      exit "$status"
 
 # --- build and deploy (main only) ------------------------------------------
 #
@@ -213,7 +219,7 @@ build-images:
     IMAGE_TAG: $CI_COMMIT_SHORT_SHA  # docker-compose.yml names the images with it
   script:
     - echo "$CI_REGISTRY_PASSWORD" | docker login "$CI_REGISTRY" -u "$CI_REGISTRY_USER" --password-stdin
-    - docker compose build api web
+    - sh ci/build-images.sh
     - docker compose push api web
 
 deploy:
