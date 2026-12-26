@@ -113,15 +113,18 @@ python-lint:
     - npm ci --no-audit --no-fund
 
 # ESLint and the type check in one job: one npm install and one runner slot instead of
-# two (decision ymarwaha/017). Both run even if the first fails.
+# two (decision ymarwaha/017). They can run concurrently after the shared install.
 frontend-lint:
   extends: .frontend
   stage: lint
   script:
-    - status=0
-    - npm run lint || status=1
-    - npm run typecheck || status=1
-    - exit $status
+    - |
+      status=0
+      npm run lint &
+      lint_pid=$!
+      npm run typecheck || status=1
+      wait "$lint_pid" || status=1
+      exit "$status"
 
 # --- test ------------------------------------------------------------------
 

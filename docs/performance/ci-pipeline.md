@@ -92,3 +92,20 @@ To time the Python install locally, from the repository root, with Docker runnin
 ```bash
 docker run --rm -v "$PWD/backend:/b:ro" python:3.12-slim sh -c 's=$(date +%s); pip install --quiet uv && uv pip install --system --quiet ruff -r /b/requirements.txt; echo "$(( $(date +%s) - s ))s"'
 ```
+
+## December 26, 2026 – Run frontend checks concurrently
+
+ESLint and TypeScript read the same sources independently after one install.
+The GitLab job starts ESLint in the background and waits for both exit codes.
+Either failure fails the job. No extra runner is needed.
+
+Local wall time in seconds, with dependencies installed and `npm run typecheck -- --force`
+to prevent incremental TypeScript skips, alternating the order of the two variants.
+
+| Execution | Three runs | Median |
+|---|---|---:|
+| Sequential | 4.062, 3.564, 3.632 | 3.632 |
+| Concurrent | 3.098, 2.685, 2.538 | 2.685 |
+
+This is a 26% local reduction for the two checks. It excludes runner wait time
+and installation. Actual GitLab performance and memory impact remain unmeasured.
