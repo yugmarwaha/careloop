@@ -309,3 +309,14 @@ In these ten pairs, changing the patient's name and sex changed nothing beyond w
 - names we chose to suggest other backgrounds;
 - an effect smaller than the model's own variation would not show at this size;
 - a scan read as nothing on one side, as in `f09`, makes that pair differ in every fact of the document, so a tally can hide a reading failure among the differences.
+
+## December 26, 2026 – Unsupported dose combinations
+
+Run `.venv/bin/python -m evaluation.amount_benchmark` in `backend/`.
+The original validator accepted all four mismatched examples because the number
+and unit appeared somewhere in the quote. For example, “5 mg in 10 mL” supported
+a claim of 10 mg. Requiring a recognized unit immediately after its number
+(with optional whitespace) flagged all four and retained all six valid controls.
+These ten synthetic examples informed the fix. They measure a specific validation
+rule, not held-out extraction accuracy. Nonstandard formatting may need review,
+and a matching pair can still belong to another drug in the same quote.

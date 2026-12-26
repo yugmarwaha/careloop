@@ -162,6 +162,9 @@ _NUMBER = re.compile(r"\d[\d,]*(?:\.\d+)?|\.\d+")
 _UNIT_WORD = re.compile(r"[^\W\d_]+(?:/[^\W\d_]+)?|%")
 
 
+_FOLLOWING_UNIT = re.compile(r"\s*(" + _UNIT_WORD.pattern + ")")
+
+
 def check_fact(fact: ExtractedFact, *, page_count: int, today: date) -> list[str]:
     """Every problem with one extracted fact, in plain words; [] when it passes.
 
@@ -550,6 +553,17 @@ def _amount_problems(
         and not _quote_gives_unit(quote, unit_text)
     ):
         problems.append(f"The quote does not give the {name} unit {unit_text}.")
+    # A number and a unit in separate parts of a quote can describe different
+    # amounts ("5 mg in 10 mL" cannot support 10 mg). Check comparable units.
+    if not problems and amount is not None and (unit := parse_unit(unit_text)) is not None:
+        for match in _NUMBER.finditer(quote):
+            if not math.isclose(float(match.group().replace(",", "")), amount):
+                continue
+            following = _FOLLOWING_UNIT.match(quote, match.end())
+            if following and parse_unit(following.group(1)) is unit:
+                break
+        else:
+            problems.append(f"The quote does not pair the {name} {amount:g} with {unit_text}.")
     return problems
 
 
