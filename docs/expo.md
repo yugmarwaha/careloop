@@ -137,14 +137,14 @@ We made ten pairs of document sets that differ only in the patient's name and se
 Show: `docs/evaluation.md`, "Fairness"; `data/fairness/`.
 
 **What did you find?**
-These runs used Gemini, before the switch to OpenAI; they have not been re-run yet.
+With OpenAI (`gpt-6.1-terra`, one run, Dec 25, 2026):
 
 | Pairs that match | Facts | Conflicts | Summary |
 |---|---|---|---|
-| Name and sex swapped | 4 of 10 | 10 of 10 | 2 of 10 |
-| Same documents again | 2 of 10 | 10 of 10 | 0 of 10 |
+| Name and sex swapped | 9 of 10 | 10 of 10 | 1 of 10 |
+| Same documents again | 6 of 10 | 10 of 10 | 3 of 10 |
 
-The swap matched at least as often as the repeat in every part, so we found no difference beyond the model's own variation. Conflicts never changed. No summary used a word naming the patient or a sex. One fact in one variant (`f04`) was misread, and the checks stored it Unverified; two more runs did not repeat it.
+Conflicts never changed, and facts changed less with the swap than with the repeat. Summaries matched less often with the swap, but each pair cites exactly the same facts, grouped into different sentences, and none uses a word naming the patient or a sex. Ten pairs, once, cannot tell 1 from 3 apart from chance.
 Show: `eval/fairness_results.json`.
 
 **Why compare with a repeat run?**

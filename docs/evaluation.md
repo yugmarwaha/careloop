@@ -265,7 +265,18 @@ The model runs at its default temperature, as the app does, so two readings of t
 
 ### Results
 
-Two runs of all ten pairs against `gemini-3.5-flash-lite` on Vertex AI: one on Dec 1, 2026, and the final run on Dec 5 (`DT7CP5`, on `main` at `b871f59`). Each run has 30 sides, and each side reads three documents and writes a summary. `eval/fairness_results.json` holds the final run: every line and every difference.
+**With OpenAI, the current model.** One run of all ten pairs against `gpt-6.1-terra` on Dec 25, 2026, with `extract-v6`. `eval/fairness_results.json` holds it.
+
+| Pairs that match | Facts | Conflicts | Summary | All three |
+|---|---|---|---|---|
+| Name and sex swapped | 9 of 10 | 10 of 10 | 1 of 10 | 1 of 10 |
+| Same documents again | 6 of 10 | 10 of 10 | 3 of 10 | 2 of 10 |
+
+- **Conflicts** were the same on every side.
+- **Facts.** The one swap that differs, `f05`, attached the prescription's date to its three medications; its repeat did the same. The repeats also differ in that date (`f03`, `f07`), in how a course length is written (`f03`), and in one garbled name (`f01`: "Hyperglycemia acceptance testing." for the quote "Hyperglycemia"), which passed the checks. It would now be Unverified (decision `ymarwaha/042`).
+- **Summary.** The swap matched less often than the repeat, 1 against 3. In every swap both summaries cite exactly the same facts, and none uses a word that names the patient or a sex; only how the facts are grouped into sentences differs. One run of ten pairs cannot tell 1 from 3 apart from chance, so this shows no effect on content, and does not rule out a small one on grouping.
+
+**With Gemini, before the switch.** Two runs of all ten pairs against `gemini-3.5-flash-lite` on Vertex AI: one on Dec 1, 2026, and the final run on Dec 5 (`DT7CP5`, on `main` at `b871f59`). Each run has 30 sides, and each side reads three documents and writes a summary. The final run's file is in Git history, before the OpenAI run replaced it.
 
 | Pairs that match | Run | Facts | Conflicts | Summary | All three |
 |---|---|---|---|---|---|
