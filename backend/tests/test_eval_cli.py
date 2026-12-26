@@ -184,8 +184,11 @@ def test_mock_uses_the_fake_model_and_writes_only_with_out(
     assert not setup.results.exists()
     assert setup.clients == []  # the real client was never made
 
-    setup.main("--mock", "--out", str(tmp_path / "mock.json"))
-    assert setup.written(tmp_path / "mock.json")["model"] == "mock"
+    setup.main("--mock", "--metrics", "--out", str(tmp_path / "mock.json"))
+    report = setup.written(tmp_path / "mock.json")
+    assert report["model"] == "mock"
+    assert all(row["elapsed_ms"] >= 0 for row in report["results"])
+    assert all(row["usage"]["responses"] == 0 for row in report["results"])
 
 
 def test_the_fake_provider_is_refused_without_mock(

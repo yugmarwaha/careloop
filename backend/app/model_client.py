@@ -45,6 +45,7 @@ from typing import TYPE_CHECKING, Any, Literal, Protocol, cast
 from pydantic import BaseModel, ValidationError
 
 from app.config import Settings, get_settings
+from app.model_usage import record_usage
 from app.validation import build_prompt
 
 if TYPE_CHECKING:
@@ -329,6 +330,7 @@ class OpenAIBackend:
                 }},
             )
 
+        record_usage(response)
         if response.status == "incomplete":
             details = response.incomplete_details
             why = details.reason if details else "unknown reason"
@@ -350,6 +352,7 @@ class OpenAIBackend:
                 model=self._embedding_model, input=text, dimensions=EMBEDDING_DIMENSIONS
             )
 
+        record_usage(response, embedding=True)
         if len(response.data) != 1 or not response.data[0].embedding:
             raise ModelError("The embedding model returned no vector.")
         return list(response.data[0].embedding)

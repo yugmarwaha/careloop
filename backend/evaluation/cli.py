@@ -82,7 +82,8 @@ def main(argv: Sequence[str] | None = None) -> int:
                   f"db), and is POSTGRES_PASSWORD set?", file=sys.stderr)
             return 2
         try:
-            results = run(cases, EVALUATORS, contexts(engine, client), on_result=_print)
+            results = run(cases, EVALUATORS, contexts(engine, client), on_result=_print,
+                          metrics=args.metrics)
         finally:
             engine.dispose()
 
@@ -111,6 +112,8 @@ def _parser() -> argparse.ArgumentParser:
                         metavar="ID,ID", help="run only these cases")
     parser.add_argument("--type", help="run only the cases of this type")
     parser.add_argument("--out", type=Path, help="write the results here")
+    parser.add_argument("--metrics", action="store_true",
+                        help="include case timings and provider token counts in results")
     parser.add_argument("--mock", action="store_true",
                         help="use the fake model, to try the harness without a real model")
     parser.add_argument("--cases", type=Path, default=CASES_PATH, help=argparse.SUPPRESS)

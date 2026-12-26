@@ -126,3 +126,18 @@ The script writes **`eval/results.json`**. Each committed file names the model i
 Each case in `cases.jsonl` has one entry, by `id`. `score` is optional;
 `passed` is required. Report what you found in `docs/evaluation.md`,
 including failures: an attack that got through is worth reporting.
+
+### Timing and cost
+
+Add `--metrics` to an evaluation command to include wall time and token counts per
+case. Default results retain their original format. For an offline summary from
+`backend/`, run `.venv/bin/python -m evaluation.report ../eval/results.json`.
+Pass `--rates INPUT CACHED OUTPUT EMBEDDING` with four USD prices per million
+tokens for the models used. The report splits cached input from regular input.
+It estimates only responses with reported usage. Unreturned requests and other
+fees are outside that estimate. No rates are assumed.
+
+Timings include case setup, scoring and cleanup. Compare like workloads separately.
+Mock runs have no provider cost measurement. Scripted responses can be mixed
+with real calls in evaluation cases and only provider responses count toward usage.
+Treat historical files without metrics as accuracy records only.
