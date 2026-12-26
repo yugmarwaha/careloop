@@ -405,7 +405,7 @@ def retry_document(document_id: int, user: Staff, db: DbSession) -> DocumentOut:
                 ),
             ),
         )
-        .values(status=DocumentStatus.queued, failure_reason=None)
+        .values(status=DocumentStatus.queued, failure_reason=None, reading_job_id=None)
         .returning(Document.id)
         # The refresh below reloads the row, so skip matching the WHERE in Python.
         .execution_options(synchronize_session=False)

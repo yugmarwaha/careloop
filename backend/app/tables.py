@@ -88,6 +88,7 @@ class Document(Base):
     status: Mapped[DocumentStatus] = mapped_column(
         enum_column(DocumentStatus), default=DocumentStatus.queued
     )
+    reading_job_id: Mapped[str | None] = mapped_column(String(255))
     failure_reason: Mapped[str | None] = mapped_column(Text)  # plain words for the user
     uploaded_by: Mapped[int] = mapped_column(ForeignKey(User.id))
     created_at: Mapped[datetime] = created_at_column()

@@ -71,7 +71,7 @@ services:
   worker:
     build: ./backend
     image: ${CI_REGISTRY_IMAGE:-careloop}/backend:${IMAGE_TAG:-local}  # the API's image
-    command: sh -c 'exec rq worker --url "$$REDIS_URL" documents'
+    command: ["python", "-m", "app.start_worker"]
     environment: *backend-env
     volumes:
       - uploads:/data/uploads

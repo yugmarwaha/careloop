@@ -9,7 +9,7 @@ name without a generic name, and answers at once; the worker does the slow part
 queue, named `documents` for historical reasons, so one worker serves both. Start it
 with:
 
-    rq worker --url "$REDIS_URL" documents
+    python -m app.start_worker
 """
 
 from functools import lru_cache

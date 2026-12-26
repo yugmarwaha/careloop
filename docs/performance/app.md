@@ -67,3 +67,71 @@ It depends on RQ invoking it and cannot distinguish different attempts of the sa
 
 Filter RQ logs for `document_read` to group outcomes and elapsed milliseconds.
 A crash recovery event has no elapsed time. These fields contain no patient text.
+
+## December 26, 2026 – Reading under concurrent uploads
+
+The RQ worker now imports the reading modules once in the parent, keeping a
+fresh child per job. PostgreSQL and model clients still open lazily in the
+child. Start it with `python -m app.start_worker` from `backend/`. Run the
+Alembic migration before starting workers. Stop old workers before switching
+versions so an old callback cannot act on a new attempt.
+
+### Measurement protocol
+
+Local Docker, one RQ worker, PostgreSQL 16, Redis, API and load driver sharing
+two CPUs. For each batch, create 16 fresh synthetic patients and assign them
+to a new test nurse. Send two copies of the 24 files in `data/documents` to
+separate patient groups, with eight simultaneous HTTP upload clients. Both
+versions used the same runtime image, schema, file mounts and instrumentation.
+For the baseline mount the worker modules from `75e60df` and use the previous
+RQ startup path. Alternate versions and let the worker start before timing.
+
+Use the file hash to replay each saved extraction from the test fixtures.
+Mock normalization and contradiction responses and use hash embeddings.
+Measure from upload request to RQ completion, including queue delay, excluding
+browser polling. Throughput is 48 divided by batch wall time. Each p95 is the
+46th sorted duration. For each document verify Done, one extraction run, the
+expected patient and the full multiset of schema-parsed facts with matching
+patient, document and run links. Each batch must produce 324 facts.
+
+### Recovery
+
+The claim records the RQ job ID. A retry clears the old owner. An outdated
+attempt cannot commit its findings or mark a new attempt failed. RQ's parent
+handles an unexpected child exit, marks the owned document Failed and closes
+its database pool before forking again. The existing ten-minute retry window
+still covers loss of the entire worker or a database outage during recovery.
+
+In an isolated fault injection we terminated the child after reading but
+before commit. Previously the document stayed Reading and the test had to
+advance its timestamp past ten minutes before retrying. With the parent
+handler, the API reported Failed within 0.07 seconds of observing the crash
+marker in one run. No partial results survived. A real HTTP retry plus an
+extra queue delivery produced one completed run and the ten expected facts.
+
+### All six batch runs
+
+| Worker | Documents per second | Upload-to-completion p95 (s) |
+|---|---|---|
+| Baseline | 1.959, 1.729, 0.705 | 23.187, 25.780, 62.871 |
+| Preloaded | 9.648, 5.104, 4.400 | 4.577, 8.669, 10.151 |
+
+The run order was new, old, old, new, new, old. All 288 documents and 1,944
+facts passed verification. Median throughput rose 2.95× and median batch p95
+fell 66%. The last baseline overlapped local checks and was unusually slow.
+Even the slowest new batch exceeded twice the fastest old throughput.
+The small sample and shared host limit precision. This measures a busy local
+queue with recorded extraction responses, not paid inference or production.
+
+| Median of per-batch means | Baseline | Preloaded |
+|---|---:|---:|
+| Queue wait | 13.36 s | 4.88 s |
+| Worker module imports per child | 447 ms | 0.2 ms |
+| SQL statement time | 9.8 ms | 13.1 ms |
+| PDF parsing averaged across all uploads | 4.2 ms | 5.3 ms |
+| Mock model calls | 0.8 ms | 1.8 ms |
+| Total child service time | 571 ms | 185 ms |
+
+Import reuse accounts for the gain. SQL and replay calls were slightly slower.
+The parent now pays import cost once before it takes jobs. The benchmark
+measures a running worker and does not include parent startup.

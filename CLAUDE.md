@@ -10,7 +10,7 @@ Backend (run from `backend/`, after `python3 -m venv .venv && .venv/bin/pip inst
 - New migration: `.venv/bin/alembic revision --autogenerate -m "<what changed>"`
 - Seed users (one nurse, clinician and admin, needs `SEED_PASSWORD`): `.venv/bin/python -m app.seed`; in Docker Compose: `docker compose exec -e SEED_PASSWORD api python -m app.seed` (`-e` passes it into the running container)
 - Run: `.venv/bin/uvicorn app.main:app --reload`
-- Run the worker, in a second terminal (needs Redis; without it uploads stay Queued): `.venv/bin/rq worker --url redis://localhost:6379/0 documents`
+- Run the worker, in a second terminal (needs Redis; without it uploads stay Queued): `.venv/bin/python -m app.start_worker`
 - Lint: `.venv/bin/ruff check .`
 - Type check: `.venv/bin/mypy`
 - Test: `.venv/bin/python -m pytest -q`

@@ -102,26 +102,42 @@ def test_a_second_job_for_the_same_document_does_not_read_it_again(
     assert document(session).status is DocumentStatus.done
 
 
-def test_a_crashed_job_does_not_leave_the_document_reading(session: Session) -> None:
+def test_a_crashed_job_does_not_leave_the_document_reading(
+    session: Session, monkeypatch: pytest.MonkeyPatch,
+) -> None:
     document(session).status = DocumentStatus.reading
+    document(session).reading_job_id = "original"
     session.commit()
 
     class Job:
         args = (1,)
+        id = "original"
 
     mark_failed_if_stuck(Job(), None)
 
     session.expire_all()
     assert document(session).status is DocumentStatus.failed
+    assert document(session).reading_job_id is None
     assert "could not be read" in (document(session).failure_reason or "")
 
     # A delayed failure callback from the first attempt must not undo a retry.
+    retry = Job()
+    retry.id = "retry"
+    monkeypatch.setattr(app.worker, "get_current_job", lambda: retry)
+
+    def during_retry(_: Session, doc: Document) -> None:
+        assert doc.reading_job_id == retry.id
+        mark_failed_if_stuck(Job(), None)
+        session.refresh(doc)
+        assert doc.status is DocumentStatus.reading
+
     document(session).status = DocumentStatus.queued
     session.commit()
-    run_reading(session, 1, lambda *_: None)
+    run_reading(session, 1, during_retry)
     mark_failed_if_stuck(Job(), None)
     session.expire_all()
     assert document(session).status is DocumentStatus.done
+    assert document(session).reading_job_id is None
     assert document(session).failure_reason is None
 
 

@@ -45,10 +45,10 @@ python3 -m venv .venv
 .venv/bin/uvicorn app.main:app --reload
 ```
 
-In a second terminal, start the worker. Without it, an upload stays Queued. RQ does not read `.env`, so give it the same Redis as `REDIS_URL`:
+In a second terminal, start the worker. Without it, an upload stays Queued. The worker reads `REDIS_URL` from the same settings as the API.
 
 ```bash
-.venv/bin/rq worker --url redis://localhost:6379/0 documents
+.venv/bin/python -m app.start_worker
 ```
 
 `app.seed` adds a synthetic nurse, clinician and admin (emails at `clinic.example`), all with the password in `SEED_PASSWORD`. Running it again adds only missing users. In Docker Compose, run `docker compose exec -e SEED_PASSWORD api python -m app.seed` after the stack is up: `-e` passes the shell's `SEED_PASSWORD` into the running container, which never sees one set after `up`. It makes users only: the synthetic patients and their documents go in through the API with [`data/seed_app.py`](../data/README.md#seed-a-running-app).

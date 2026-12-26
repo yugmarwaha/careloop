@@ -9,6 +9,7 @@ import logging
 from collections.abc import Callable
 from time import perf_counter
 
+from rq import get_current_job
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
@@ -97,10 +98,12 @@ def run_reading(session: Session, document_id: int, read: ReadStep) -> None:
     # Claim the document in one statement, so two jobs for it (a double Retry)
     # cannot both read it: only one sees it still Queued.
     started = perf_counter()
+    job = get_current_job()
+    owner = job.id if job else None
     document = session.execute(
         update(Document)
         .where(Document.id == document_id, Document.status == DocumentStatus.queued)
-        .values(status=DocumentStatus.reading, failure_reason=None)
+        .values(status=DocumentStatus.reading, failure_reason=None, reading_job_id=owner)
         .returning(Document)
         .execution_options(populate_existing=True)
     ).scalar_one_or_none()
@@ -114,13 +117,30 @@ def run_reading(session: Session, document_id: int, read: ReadStep) -> None:
     except Exception as error:  # every failure must end as Failed, so catch them all
         session.rollback()  # drop facts stored before the failure
         log.warning("Reading document %s failed", document_id, exc_info=error)
-        document.status = DocumentStatus.failed
-        document.failure_reason = failure_reason(document, error)
+        outcome = DocumentStatus.failed
+        reason: str | None = failure_reason(document, error)
     else:
-        document.status = DocumentStatus.done
-    outcome = document.status.value
+        outcome = DocumentStatus.done
+        reason = None
+
+    # A timed-out job may finish after a clinician has queued a new attempt.
+    # Only the owner may commit its facts and the final document status.
+    finished = session.scalar(
+        update(Document)
+        .where(
+            Document.id == document_id,
+            Document.status == DocumentStatus.reading,
+            Document.reading_job_id == owner,
+        )
+        .values(status=outcome, failure_reason=reason, reading_job_id=None)
+        .returning(Document.id)
+    )
+    if finished is None:
+        session.rollback()
+        _report("superseded", started)
+        return
     session.commit()
-    _report(outcome, started)
+    _report(outcome.value, started)
 
 
 def _report(outcome: str, started: float) -> None:
@@ -140,10 +160,15 @@ def mark_failed_if_stuck(job: object, connection: object, *exc_info: object) -> 
         # be overwritten between the check and the failure update.
         document = session.scalar(
             select(Document)
-            .where(Document.id == document_id, Document.status == DocumentStatus.reading)
+            .where(
+                Document.id == document_id,
+                Document.status == DocumentStatus.reading,
+                Document.reading_job_id == getattr(job, "id", None),
+            )
             .with_for_update()
         )
         if document is not None:
+            document.reading_job_id = None
             document.status = DocumentStatus.failed
             document.failure_reason = failure_reason(document, RuntimeError())
             session.commit()
