@@ -320,3 +320,44 @@ a claim of 10 mg. Requiring a recognized unit immediately after its number
 These ten synthetic examples informed the fix. They measure a specific validation
 rule, not held-out extraction accuracy. Nonstandard formatting may need review,
 and a matching pair can still belong to another drug in the same quote.
+
+## December 26, 2026 – Checking a finding against its own clause
+
+A quote can contain two medications or both a lab result and a reference
+limit. Checking the entire quote allowed one finding to borrow another's
+amount. The validator now checks word boundaries and looks for explicit
+conflicts with the uniquely named clause. It recognizes some negations,
+start/stop instructions and frequency expressions. A conflict marks the
+finding Unverified for clinical review. It never approves, corrects or
+deletes a finding.
+
+Run `.venv/bin/python -m evaluation.evidence_benchmark` from `backend/`.
+Each of 30 synthetic quotes in [the frozen pairs](../eval/evidence.jsonl)
+has one supported claim and one unsupported variant. The quote itself is
+the source page. This isolates validation from transcription and inference.
+Labels were fixed before evaluating either version. The set was authored
+for these failure categories and is now a regression set. It is neither
+independent clinical validation nor a measure of live extraction accuracy.
+
+| Measure | Baseline | Updated |
+|---|---:|---:|
+| Unsupported findings missed | 27/30 | 1/30 |
+| Valid controls incorrectly flagged | 0/30 | 0/30 |
+| Recall for unsupported claims | 10% | 96.7% |
+
+The remaining miss is an incorrect stopped status where the same name
+occurs twice. The clause rule abstains when the name is ambiguous.
+Other phrasing and complex tables can still escape the rules. The CI check
+fails on more than one miss, any false alarm or a change in pair count.
+
+The original ten amount examples remain separate. All still passed.
+A separate development exercise with eight repeated templates went from
+24/32 misses to zero with no false alarms among 32 controls. These
+templates informed the design. The fact and name checks also flagged zero
+of the 162 previously recorded synthetic extractions both before and after.
+This replay only checks for changed flags.
+
+For baseline reproduction, run the same scorer and pairs with the validation
+module from `adf9b97`. The baseline exceeds the regression limit and therefore
+exits unsuccessfully. Frozen file SHA-256 is
+`9ba0691325059150ee74ef747721e029b62623db0189e9607ce300b39029a84b`.

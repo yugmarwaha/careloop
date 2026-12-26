@@ -15,6 +15,8 @@ a wrong shape fails the document. What a schema cannot see is checked here, per 
 - **Units and numbers.** The dose or lab value and its unit must appear in the fact's
   own quote, so "50 mcg" read as 50 mg is caught. Numbers must be finite, and a dose
   must be positive.
+- **Context.** A uniquely named clause is checked for explicit disagreements about
+  amounts, medication frequency, active status and negated allergies.
 - **Dates.** A fact's date cannot be in the future or before 1900.
 - **What the flat shape allows but a kind does not.** The name and quote cannot be
   blank, the page must exist, and a fact has only its own kind's fields (an allergy
@@ -69,7 +71,14 @@ import secrets
 from collections.abc import Collection, Mapping, Sequence
 from datetime import date, timedelta
 
-from app.facts import ExtractedFact, FactKind, FactValues, parse_unit
+from app.facts import (
+    ExtractedFact,
+    FactKind,
+    FactValues,
+    Unit,
+    parse_frequency,
+    parse_unit,
+)
 
 EARLIEST_DATE = date(1900, 1, 1)
 
@@ -183,6 +192,8 @@ def check_fact(fact: ExtractedFact, *, page_count: int, today: date) -> list[str
     problems += _amount_problems(
         fact.quote, "value", fact.value, fact.value_unit_text, positive=False
     )
+    if not problems:
+        problems += _context_problems(fact)
     if fact.page > page_count:
         problems.append(
             f"Page {fact.page} is past the end of the document ({page_count} pages)."
@@ -213,7 +224,7 @@ def check_name(name: str, quote: str) -> list[str]:
     The quote can be right while the name beside it is garbled, and the name is what the
     lists, conflicts and summary show (decision ymarwaha/042). Blank ones are already
     `check_fact`'s problem."""
-    if name.strip() and quote.strip() and _squeezed(name) not in _squeezed(quote):
+    if name.strip() and quote.strip() and not _name_pattern(name).search(_squeezed(quote)):
         return ["The name is not in the quote."]
     return []
 
@@ -221,6 +232,68 @@ def check_name(name: str, quote: str) -> list[str]:
 def _squeezed(text: str) -> str:
     """`text` in one case, with each run of whitespace as one space."""
     return " ".join(text.split()).casefold()
+
+
+# Keep decimals and thousands separators together. A second medication or
+# a reference range in the same quote cannot justify the first one's dose.
+_CLAUSE_BREAK = re.compile(r";|\n|,(?!\d)|\.\s+|\s+and\s+")
+_LAB_COMPARISON = re.compile(r"\b(?:ref(?:erence)?|normal range|prior|previous)\b")
+_NEGATED_ALLERGY = re.compile(
+    r"\b(?:(?:no|denies) (?:known )?(?:drug )?allerg(?:y|ies) to|not allergic to)\s*$"
+)
+_STOP = re.compile(r"^(?:stop|stopped|discontinue|discontinued)\s*$")
+_CONTINUE = re.compile(r"^(?:continue|start|resume)\s*$")
+_FREQUENCY = re.compile(
+    r"\b(?:(?:once|twice|three times|four times) (?:daily|a day)|"
+    r"every \d+ hours|daily|bid|tid|qid|weekly|q\d+h)\b"
+)
+
+
+def _name_pattern(name: str) -> re.Pattern[str]:
+    return re.compile(r"(?<!\w)" + re.escape(_squeezed(name)) + r"(?!\w)")
+
+
+def _context_problems(fact: ExtractedFact) -> list[str]:
+    """Flag explicit conflicts in a uniquely named clause. Leave ambiguity to review."""
+    if not fact.name.strip() or fact.kind is FactKind.diagnosis:
+        return []
+    pattern = _name_pattern(fact.name)
+    clauses = [_squeezed(c) for c in _CLAUSE_BREAK.split(fact.quote.casefold())]
+    matches = [(c, m) for c in clauses for m in pattern.finditer(c)]
+    if len(matches) != 1:
+        return []
+    clause, match = matches[0]
+    before = clause[:match.start()].strip()
+    after = clause[match.end():].strip()
+    if fact.kind is FactKind.allergy:
+        if _NEGATED_ALLERGY.search(before):
+            return ["The quote denies this allergy."]
+        return []
+
+    problems = []
+    if fact.kind is FactKind.medication:
+        stopped = _STOP.fullmatch(before) or re.match(
+            r"^(?:\d+(?:\.\d+)?\s*\w+\s+)?(?:stopped|discontinued)\b", after
+        )
+        if (fact.active is True and stopped) or (
+            fact.active is False and _CONTINUE.fullmatch(before)
+        ):
+            problems.append("The medication status conflicts with the quote.")
+        expected = parse_frequency(fact.frequency)
+        if expected is not None:
+            rates = {parse_frequency(v) for v in _FREQUENCY.findall(after)}
+            if len(rates) == 1 and None not in rates and expected not in rates:
+                problems.append("The medication frequency conflicts with the quote.")
+        amount, unit = fact.dose, parse_unit(fact.dose_unit_text)
+    else:
+        after = _LAB_COMPARISON.split(after, maxsplit=1)[0]
+        amount, unit = fact.value, parse_unit(fact.value_unit_text)
+
+    if amount is not None and unit is not None:
+        local = _amounts_with_unit(after, unit)
+        if local and not any(math.isclose(amount, value) for value in local):
+            problems.append("The amount belongs to a different part of the quote.")
+    return problems
 
 
 def check_values(values: FactValues, *, today: date) -> list[str]:
@@ -555,16 +628,22 @@ def _amount_problems(
         problems.append(f"The quote does not give the {name} unit {unit_text}.")
     # A number and a unit in separate parts of a quote can describe different
     # amounts ("5 mg in 10 mL" cannot support 10 mg). Check comparable units.
-    if not problems and amount is not None and (unit := parse_unit(unit_text)) is not None:
-        for match in _NUMBER.finditer(quote):
-            if not math.isclose(float(match.group().replace(",", "")), amount):
-                continue
-            following = _FOLLOWING_UNIT.match(quote, match.end())
-            if following and parse_unit(following.group(1)) is unit:
-                break
-        else:
-            problems.append(f"The quote does not pair the {name} {amount:g} with {unit_text}.")
+    if (
+        not problems and amount is not None
+        and (unit := parse_unit(unit_text)) is not None
+        and not any(math.isclose(amount, n) for n in _amounts_with_unit(quote, unit))
+    ):
+        problems.append(f"The quote does not pair the {name} {amount:g} with {unit_text}.")
     return problems
+
+
+def _amounts_with_unit(text: str, unit: Unit) -> list[float]:
+    return [
+        float(number.group().replace(",", ""))
+        for number in _NUMBER.finditer(text)
+        if (word := _FOLLOWING_UNIT.match(text, number.end()))
+        and parse_unit(word.group(1)) is unit
+    ]
 
 
 def _number_problems(name: str, amount: float | None, *, positive: bool) -> list[str]:

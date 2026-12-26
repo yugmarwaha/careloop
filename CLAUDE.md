@@ -14,6 +14,7 @@ Backend (run from `backend/`, after `python3 -m venv .venv && .venv/bin/pip inst
 - Lint: `.venv/bin/ruff check .`
 - Type check: `.venv/bin/mypy`
 - Test: `.venv/bin/python -m pytest -q`
+- Offline evidence benchmarks: `.venv/bin/python -m evaluation.amount_benchmark` and `.venv/bin/python -m evaluation.evidence_benchmark`
 - Re-record the model's answers for the test fixtures (needs `OPENAI_API_KEY` in the root `.env`): `.venv/bin/python -m tests.model_responses.record`, or `--only documents/SYN-00001/lab_report.pdf`
 
 Frontend (run from `frontend/`, after `npm ci`):

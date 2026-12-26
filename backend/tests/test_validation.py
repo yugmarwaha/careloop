@@ -62,6 +62,14 @@ def test_dose_and_unit_must_match_the_quote() -> None:
     assert problems(fact(quote=quote, dose=5)) == [
         "The quote does not pair the dose 5 with mg."
     ]
+    quote = "Metformin 500 mg BID; Examplex 100 mg daily"
+    assert problems(fact(quote=quote)) == []
+    assert problems(fact(quote=quote, dose=100)) == [
+        "The amount belongs to a different part of the quote."
+    ]
+    assert problems(fact(quote=quote, frequency="daily")) == [
+        "The medication frequency conflicts with the quote."
+    ]
 
 
 def test_every_problem_is_reported_at_once() -> None:
@@ -251,6 +259,7 @@ def test_a_name_must_be_in_its_own_quote() -> None:
     for name, quote, problems in [
         ("metformin", "Metformin  500 mg", []),
         ("chronic kidney disease", "Chronic kidney\ndisease stage 3", []),
+        ("glycemia", "Hyperglycemia", ["The name is not in the quote."]),
         # A real answer from gpt-6.1-terra: the quote is right, the name is not.
         ("Hyperglycemia acceptance testing.", "Hyperglycemia", ["The name is not in the quote."]),
         ("", "Metformin 500 mg", []),  # check_fact reports a blank name

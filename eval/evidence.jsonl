@@ -1,0 +1,30 @@
+{"kind": "medication", "quote": "Rovex 3 mg daily, Lyntar 8 mg with food.", "supported": {"name": "Lyntar", "dose": 8, "dose_unit_text": "mg"}, "unsupported": {"name": "Lyntar", "dose": 3, "dose_unit_text": "mg"}}
+{"kind": "medication", "quote": "Take Telenor 25 mg; Sufril 2 mg.", "supported": {"name": "Telenor", "dose": 25, "dose_unit_text": "mg"}, "unsupported": {"name": "Telenor", "dose": 2, "dose_unit_text": "mg"}}
+{"kind": "medication", "quote": "Norex 20mg and Velora 10mg nightly", "supported": {"name": "Velora", "dose": 10, "dose_unit_text": "mg"}, "unsupported": {"name": "Velora", "dose": 20, "dose_unit_text": "mg"}}
+{"kind": "medication", "quote": "Marven 7.5 mg\nDorvia 12 mg", "supported": {"name": "Marven", "dose": 7.5, "dose_unit_text": "mg"}, "unsupported": {"name": "Marven", "dose": 12, "dose_unit_text": "mg"}}
+{"kind": "medication", "quote": "Dorel 100 mcg orally. Levorn 50 mcg orally.", "supported": {"name": "Dorel", "dose": 100, "dose_unit_text": "mcg"}, "unsupported": {"name": "Dorel", "dose": 50, "dose_unit_text": "mcg"}}
+{"kind": "medication", "quote": "Vivrin 5 mg per 10 mL", "supported": {"name": "Vivrin", "dose": 5, "dose_unit_text": "mg"}, "unsupported": {"name": "Vivrin", "dose": 10, "dose_unit_text": "mg"}}
+{"kind": "medication", "quote": "Acarin 1,000 mg in the morning", "supported": {"name": "Acarin", "dose": 1000, "dose_unit_text": "mg"}, "unsupported": {"name": "Acarin", "dose": 100, "dose_unit_text": "mg"}}
+{"kind": "medication", "quote": "Oranex: 0.25 mg as required", "supported": {"name": "Oranex", "dose": 0.25, "dose_unit_text": "mg"}, "unsupported": {"name": "Oranex", "dose": 25, "dose_unit_text": "mg"}}
+{"kind": "allergy", "quote": "Denies allergy to Linexa. Reaction to Pecora.", "supported": {"name": "Pecora"}, "unsupported": {"name": "Linexa"}}
+{"kind": "allergy", "quote": "Allergic to Venin, no known allergy to Clarin.", "supported": {"name": "Venin"}, "unsupported": {"name": "Clarin"}}
+{"kind": "allergy", "quote": "No allergy to Cerus; Cevia causes rash.", "supported": {"name": "Cevia"}, "unsupported": {"name": "Cerus"}}
+{"kind": "allergy", "quote": "Allergies: not allergic to Ravin. Ulmar (hives).", "supported": {"name": "Ulmar"}, "unsupported": {"name": "Ravin"}}
+{"kind": "allergy", "quote": "No known allergies to Briar. Allergic to Daxon.", "supported": {"name": "Daxon"}, "unsupported": {"name": "Briar"}}
+{"kind": "medication", "quote": "Discontinued Zolan 5 mg yesterday", "supported": {"name": "Zolan", "active": false}, "unsupported": {"name": "Zolan", "active": true}}
+{"kind": "medication", "quote": "Feril 20 mg stopped at discharge", "supported": {"name": "Feril", "active": false}, "unsupported": {"name": "Feril", "active": true}}
+{"kind": "medication", "quote": "Continue Somra 1 mg. Stop Orlin 2 mg.", "supported": {"name": "Somra", "active": true}, "unsupported": {"name": "Somra", "active": false}}
+{"kind": "medication", "quote": "Stop Vernex now. Continue Calra as usual.", "supported": {"name": "Vernex", "active": false}, "unsupported": {"name": "Vernex", "active": true}}
+{"kind": "medication", "quote": "Tavis is no longer taking effect. Continue Tavis.", "supported": {"name": "Tavis", "active": true}, "unsupported": {"name": "Tavis", "active": false}}
+{"kind": "diagnosis", "quote": "Findings: polyarthritis", "supported": {"name": "polyarthritis"}, "unsupported": {"name": "arthritis"}}
+{"kind": "diagnosis", "quote": "Assessment: hyperthyroidism", "supported": {"name": "hyperthyroidism"}, "unsupported": {"name": "thyroid"}}
+{"kind": "diagnosis", "quote": "Diagnosis: hypoglycemia", "supported": {"name": "hypoglycemia"}, "unsupported": {"name": "glycemia"}}
+{"kind": "diagnosis", "quote": "History of bronchopneumonia", "supported": {"name": "bronchopneumonia"}, "unsupported": {"name": "pneumonia"}}
+{"kind": "lab_result", "quote": "Glyx: 90 mg/dL (reference 70-110 mg/dL)", "supported": {"name": "Glyx", "value": 90, "value_unit_text": "mg/dL"}, "unsupported": {"name": "Glyx", "value": 110, "value_unit_text": "mg/dL"}}
+{"kind": "lab_result", "quote": "Tirine 14 mg/dL; normal range 5 to 20 mg/dL", "supported": {"name": "Tirine", "value": 14, "value_unit_text": "mg/dL"}, "unsupported": {"name": "Tirine", "value": 20, "value_unit_text": "mg/dL"}}
+{"kind": "lab_result", "quote": "Ural 7 mg/dL (prior 9 mg/dL)", "supported": {"name": "Ural", "value": 7, "value_unit_text": "mg/dL"}, "unsupported": {"name": "Ural", "value": 9, "value_unit_text": "mg/dL"}}
+{"kind": "lab_result", "quote": "Velan 44 mg/dL, Loran 89 mg/dL", "supported": {"name": "Velan", "value": 44, "value_unit_text": "mg/dL"}, "unsupported": {"name": "Velan", "value": 89, "value_unit_text": "mg/dL"}}
+{"kind": "medication", "quote": "Milan 1 tablet once daily", "supported": {"name": "Milan", "frequency": "once daily"}, "unsupported": {"name": "Milan", "frequency": "BID"}}
+{"kind": "medication", "quote": "Nexa twice a day", "supported": {"name": "Nexa", "frequency": "twice a day"}, "unsupported": {"name": "Nexa", "frequency": "daily"}}
+{"kind": "medication", "quote": "Lucan 2 mg BID", "supported": {"name": "Lucan", "frequency": "BID"}, "unsupported": {"name": "Lucan", "frequency": "TID"}}
+{"kind": "medication", "quote": "Oria 1 mL every 8 hours", "supported": {"name": "Oria", "frequency": "every 8 hours"}, "unsupported": {"name": "Oria", "frequency": "every 12 hours"}}

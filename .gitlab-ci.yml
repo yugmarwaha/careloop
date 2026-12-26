@@ -148,6 +148,7 @@ python-tests:
     - status=0
     - (cd backend && pytest -q) || status=1
     - (cd backend && python -m evaluation.amount_benchmark) || status=1
+    - (cd backend && python -m evaluation.evidence_benchmark) || status=1
     - (cd data && ruff check . && pytest -q) || status=1
     - exit $status
 
