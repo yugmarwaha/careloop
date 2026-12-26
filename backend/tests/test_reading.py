@@ -204,7 +204,8 @@ def test_a_fact_whose_quote_is_not_on_its_page_is_unverified(
     labels = labelled("documents/SYN-00001/discharge_summary.pdf")
     document = upload(record, tmp_path, labels["path"], "application/pdf")
     answer = json.loads(perfect(labels["path"]))
-    answer["facts"][0]["quote"] = "CKD stage 2, stable"  # nowhere in this document
+    name = answer["facts"][0]["name"]
+    answer["facts"][0]["quote"] = f"{name}, resolved in 1987"  # nowhere in this document
 
     read_document(record, document, ModelClient(Recorder(json.dumps(answer))))
     record.commit()
@@ -212,6 +213,23 @@ def test_a_fact_whose_quote_is_not_on_its_page_is_unverified(
     first, *rest = facts_of(record, document)
     assert first.status is FactStatus.unverified
     assert first.problems == ["The quote is not on page 1."]
+    assert {f.status for f in rest} == {FactStatus.pending}
+
+
+def test_a_fact_whose_name_is_not_in_its_quote_is_unverified(
+    record: Session, tmp_path: Path
+) -> None:
+    labels = labelled("documents/SYN-00001/discharge_summary.pdf")
+    document = upload(record, tmp_path, labels["path"], "application/pdf")
+    answer = json.loads(perfect(labels["path"]))
+    answer["facts"][0]["name"] += " acceptance testing."  # the quote is still right
+
+    read_document(record, document, ModelClient(Recorder(json.dumps(answer))))
+    record.commit()
+
+    first, *rest = facts_of(record, document)
+    assert first.status is FactStatus.unverified
+    assert first.problems == ["The name is not in the quote."]
     assert {f.status for f in rest} == {FactStatus.pending}
 
 

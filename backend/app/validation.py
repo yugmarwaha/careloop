@@ -204,6 +204,17 @@ def check_evidence(quote: str, page: int, pages: Mapping[int, str]) -> list[str]
     return []
 
 
+def check_name(name: str, quote: str) -> list[str]:
+    """Why `name` is not backed by its own quote, in plain words; [] when it is.
+
+    The quote can be right while the name beside it is garbled, and the name is what the
+    lists, conflicts and summary show (decision ymarwaha/042). Blank ones are already
+    `check_fact`'s problem."""
+    if name.strip() and quote.strip() and _squeezed(name) not in _squeezed(quote):
+        return ["The name is not in the quote."]
+    return []
+
+
 def _squeezed(text: str) -> str:
     """`text` in one case, with each run of whitespace as one space."""
     return " ".join(text.split()).casefold()

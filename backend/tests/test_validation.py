@@ -13,6 +13,7 @@ from app.validation import (
     check_contradiction,
     check_evidence,
     check_fact,
+    check_name,
     check_plain_sentence,
     check_sentence,
     check_values,
@@ -668,3 +669,15 @@ def test_a_name_of_several_words_is_left_out_of_the_grade() -> None:
 
 def test_a_sentence_of_names_and_numbers_only_has_grade_0() -> None:
     assert reading_grade("Metformin 500.", names={"metformin"}) == 0.0
+
+
+@pytest.mark.parametrize(("name", "quote", "problems"), [
+    ("metformin", "Metformin  500 mg", []),
+    ("chronic kidney disease", "Chronic kidney\ndisease stage 3", []),
+    # A real answer from gpt-6.1-terra: the quote is right, the name is not.
+    ("Hyperglycemia acceptance testing.", "Hyperglycemia", ["The name is not in the quote."]),
+    ("", "Metformin 500 mg", []),  # check_fact reports a blank name
+    ("metformin", " ", []),
+])
+def test_a_name_must_be_in_its_own_quote(name: str, quote: str, problems: list[str]) -> None:
+    assert check_name(name, quote) == problems

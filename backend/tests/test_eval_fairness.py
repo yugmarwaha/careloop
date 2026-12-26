@@ -60,6 +60,13 @@ class Reader:
 
 
 @pytest.fixture(autouse=True)
+def names_need_no_quote(monkeypatch: pytest.MonkeyPatch) -> None:
+    """`Reader` quotes the patient's line for a drug the page does not name, so the
+    comparison has a name to see past. That fails `check_name`, which is not under test."""
+    monkeypatch.setattr("app.reading.check_name", lambda name, quote: [])
+
+
+@pytest.fixture(autouse=True)
 def upload_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("UPLOAD_DIR", str(tmp_path / "uploads"))
     get_settings.cache_clear()

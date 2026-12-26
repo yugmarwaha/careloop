@@ -59,7 +59,7 @@ from app.tables import (
     FactRow,
 )
 from app.uploads import path_of
-from app.validation import check_evidence, check_fact
+from app.validation import check_evidence, check_fact, check_name
 
 log = logging.getLogger(__name__)
 
@@ -186,6 +186,7 @@ def _checked(
     page_count = max(pages, default=1)
     problems = check_fact(extracted, page_count=page_count, today=today)
     problems += check_evidence(extracted.quote, extracted.page, pages)
+    problems += check_name(extracted.name, extracted.quote)
     return Fact(
         run_id=run_id,
         document_id=document.id,
