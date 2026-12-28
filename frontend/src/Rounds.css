@@ -1,0 +1,70 @@
+.app-shell--rounds {
+  --topbar-height: 66px;
+  --ocean: linear-gradient(105deg,#0c3136,#10484a);
+  --rounds-ink: light-dark(#11625e,#77d5c5);
+}
+.app-shell--rounds > .app-header {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto minmax(0,1fr);
+  padding: 0 max(3.5%, (100% - 1180px)/2);
+  background: var(--ocean);
+  border-color: #ffffff24;
+}
+.app-shell--rounds .sign-in-toast {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 4%;
+}
+.app-shell--rounds .app-header__user { justify-self: end; gap: 18px }
+.rounds-brand.app-brand, .rounds-brand.app-brand:hover { width: fit-content; color: white }
+.rounds-brand .app-brand__word { font-size: 21px; letter-spacing: -.8px }
+.rounds-brand .app-brand__word-loop { color: #8de7d7 }
+.rounds-brand .app-brand__mark { width: 30px; height: 30px; padding: 4px; background: white; border-radius: 9px }
+.rounds-nav, .rounds-nav a, .rounds-synthetic {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.rounds-nav { border-radius: 999px; background: #05252766; padding: 4px; gap: 2px }
+.rounds-nav a {
+  border-radius: inherit;
+  padding: 7px 16px;
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+  color: #cae5e2;
+}
+.rounds-nav a:hover, .app-shell--rounds .account__button:is(:hover,[aria-expanded=true]) { background: #ffffff15 }
+.rounds-nav a[aria-current] { background: #ecfaf6; color: #103b39 }
+.rounds-nav small { font-variant-numeric: tabular-nums }
+.rounds-synthetic { color: #c6e4df; white-space: nowrap; font-size: 13px }
+.app-shell--rounds .account__button { color: white }
+.app-shell--rounds .account__button-name { display: none }
+.app-shell--rounds .account__chevron { color: #c6e4df }
+.app-shell--rounds .account__button-avatar { width: 32px; height: 32px; background: #c5e9de; color: #144342; font-size: 14px }
+.rounds-account { display: block; padding: 8px 14px; font-size: 14px; color: var(--color-ink); text-decoration: none }
+.rounds-account:hover { text-decoration: underline }
+.save-patient {
+  display: inline-grid;
+  place-items: center;
+  border: 0;
+  width: 36px;
+  height: 36px;
+  background: none;
+  color: var(--color-ink-muted);
+  border-radius: 9px;
+  cursor: pointer;
+}
+.save-patient:hover, .save-patient[aria-pressed=true] { color: var(--rounds-ink); background: color-mix(in srgb,currentColor 9%,transparent) }
+@media(max-width: 860px) {
+  .rounds-synthetic { display: none }
+}
+@media(max-width: 740px) {
+  .app-shell--rounds { --topbar-height: 106px }
+  .app-shell--rounds > .app-header { grid-template-columns: 1fr auto; gap: 0; padding: 3px 12px 9px }
+  .rounds-nav { grid-row: 2; grid-column: 1 / -1; justify-self: center }
+  .rounds-nav a { padding: 7px clamp(6px,2.4vw,16px); font-size: 13px; gap: 4px }
+  .app-shell--rounds .account { position: static }
+  .app-shell--rounds .account__panel { right: 8px; max-width: calc(100vw - 16px); top: 48px }
+}
+@media(max-width: 370px) { .rounds-nav svg { display: none } }

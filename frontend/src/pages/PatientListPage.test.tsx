@@ -48,7 +48,7 @@ function fakeServer(patients: Patient[] = [DANIEL, AISHA], overrides: Record<str
 }
 
 function renderList() {
-  const router = createMemoryRouter(routes, { initialEntries: ['/patients'] })
+  const router = createMemoryRouter(routes, { initialEntries: ['/patients?view=all'] })
   render(<RouterProvider router={router} />)
   return router
 }
@@ -65,7 +65,7 @@ function pills(element: HTMLElement): (string | null)[] {
 }
 
 async function openForm() {
-  fireEvent.click(await screen.findByRole('button', { name: 'Create patient' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Add patient' }))
   return screen.getByRole('form', { name: 'Create patient' })
 }
 
@@ -135,7 +135,7 @@ describe('lane tiles', () => {
     await act(() => vi.advanceTimersByTimeAsync(POLL_MS))
     await waitFor(() => expect(listed()).toEqual(['Aisha Mensah', 'Daniel Reyes']))
     expect(tile('All')).toHaveAttribute('aria-pressed', 'true')
-    expect(tile('Reading')).toBeDisabled()
+    expect(screen.queryByRole('button', { name: /^Reading/ })).not.toBeInTheDocument()
     vi.useRealTimers()
   })
 })
@@ -173,7 +173,7 @@ describe('Create patient', () => {
     expect(dialog).toContainElement(form)
     fireEvent.keyDown(within(form).getByLabelText(/MRN/), { key: 'Escape' })
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Create patient' })).toHaveFocus())
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Add patient' })).toHaveFocus())
   })
 
   it('sends the date of birth and sex when given', async () => {
@@ -218,14 +218,14 @@ describe('in Spanish', () => {
     expect(await screen.findByText(
       'Pacientes asignados a usted. Queda 1 dato por revisar. 2 documentos no se pudieron leer. 1 documento se está leyendo todavía.',
     )).toBeInTheDocument()
-    expect(screen.getByText('1 paciente, ordenado por nombre, de la A a la Z.')).toBeInTheDocument()
+    expect(screen.getByRole('combobox', { name: 'Ordenar por' })).toHaveValue('newest')
     expect(screen.getByRole('link', { name: '2 documentos fallidos de Daniel Reyes' })).toBeInTheDocument()
   })
 
   it('asks for the patient in Spanish and announces the new one', async () => {
     const fetchMock = fakeServer()
     renderList()
-    fireEvent.click(await screen.findByRole('button', { name: 'Crear paciente' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Añadir paciente' }))
     const form = screen.getByRole('form', { name: 'Crear paciente' })
 
     expect(within(form).getByLabelText('MRN (obligatorio)')).toBeInTheDocument()
@@ -244,33 +244,88 @@ describe('in Spanish', () => {
   })
 })
 
-describe('lane tiles, search and Start here in Spanish', () => {
+describe('quick picks, search and brief in Spanish', () => {
   beforeEach(() => window.localStorage.setItem('careloop.language', 'es'))
   afterEach(() => window.localStorage.clear())
 
-  it('names each tile, the filter, the search and the strip in Spanish, agreeing with each count', async () => {
+  it('names each filter, the search and the brief in Spanish, agreeing with each count', async () => {
     fakeServer([DANIEL, AISHA], { 'GET /api/auth/me': () => Response.json(CLINICIAN) })
     renderList()
 
     await screen.findByRole('link', { name: 'Daniel Reyes' })
     const group = screen.getByRole('group', { name: 'Mostrar pacientes' })
     for (const name of [
-      'Todos 2', 'Datos 4 en 1 paciente', 'Conflictos 2 en 1 paciente', 'Fallidos 1 en 1 paciente', 'Leyendo 0 en 0 pacientes',
+      'Todos 2', 'Revisar datos 1', 'Conflictos 1', 'Cargas 1', 'Inquietudes 1',
     ]) {
       expect(within(group).getByRole('button', { name })).toBeInTheDocument()
     }
     fireEvent.click(within(group).getByRole('button', { name: /^Conflictos/ }))
-    expect(screen.getByText(
-      'Solo se muestran pacientes con posibles conflictos. 1 paciente, ordenado por nombre, de la A a la Z.',
-    )).toBeInTheDocument()
+    expect(listed()).toEqual(['Daniel Reyes'])
 
     fireEvent.change(screen.getByRole('searchbox', { name: 'Buscar por nombre o MRN' }), { target: { value: 'zzz' } })
     expect(screen.getByRole('status')).toHaveTextContent('Ningún paciente coincide.')
     fireEvent.click(screen.getByRole('button', { name: 'Borrar búsqueda' }))
 
-    const card = screen.getByRole('region', { name: 'Empiece aquí' })
-    expect(pills(card)).toEqual(['2 posibles conflictos', '4 datos por revisar', '1 documento fallido'])
-    expect(within(card).getByRole('link', { name: 'Ver los posibles conflictos' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Ver detalles de Daniel Reyes' }))
+    expect(pills(rowOf('Daniel Reyes'))).toContain('2 posibles conflictos')
+    expect(screen.getByRole('link', { name: 'Revisar historia' }))
       .toHaveAttribute('href', '/patients/5/conflicts')
+  })
+})
+
+describe('Rounds', () => {
+  it('disables quick picks without any patients to show', async () => {
+    fakeServer([AISHA])
+    renderList()
+    await screen.findByText('Aisha Mensah')
+    expect(tile('Conflicts')).toBeDisabled()
+    expect(tile('All')).toBeEnabled()
+  })
+
+  it('sorts uploads and limits Today to rows with an actual upload today', async () => {
+    const yesterday = new Date()
+    yesterday.setDate(yesterday.getDate() - 1)
+    fakeServer([
+      { ...DANIEL, latest_document_at: new Date().toISOString() },
+      { ...AISHA, latest_document_at: yesterday.toISOString() },
+      { ...AISHA, id: 7, full_name: 'Ada West', latest_document_at: null },
+    ])
+    renderList()
+    await screen.findByText('Daniel Reyes')
+    expect(listed()).toEqual(['Daniel Reyes','Aisha Mensah','Ada West'])
+    fireEvent.change(screen.getByRole('combobox', { name: 'Sort by' }), { target: { value: 'oldest' } })
+    expect(listed()).toEqual(['Aisha Mensah','Daniel Reyes','Ada West'])
+    fireEvent.change(screen.getByRole('combobox', { name: 'Received' }), { target: { value: 'today' } })
+    expect(listed()).toEqual(['Daniel Reyes'])
+  })
+
+  it('loads a brief only on expansion, retries, and orders quotes by record date with original page links', async () => {
+    let calls = 0
+    const fetch = fakeServer([DANIEL], {
+      'GET /api/patients/5/documents': () => Response.json([
+        { id: 7, document_date: '2026-01-03', created_at: '2026-02-01' },
+        { id: 8, document_date: '2026-01-01', created_at: '2026-02-02' },
+      ]),
+      'GET /api/patients/5/conflicts': () => ++calls === 1
+        ? Response.json({ detail: 'Temporary error' }, { status: 500 })
+        : Response.json({ conflicts: [{
+          status: 'open', reasons: ['Different allergy records'], facts: [
+            { id: 2, document_id: 8, document_filename: 'older.pdf', extracted: { quote: 'Allergy noted', page: 4 } },
+            { id: 1, document_id: 7, document_filename: 'newer.pdf', extracted: { quote: 'No known allergies', page: 2 } },
+          ],
+        }] }),
+    })
+    renderList()
+    const button = await screen.findByRole('button', { name: 'Show details for Daniel Reyes' })
+    expect(fetch.mock.calls.map(([url]) => url)).not.toContain('/api/patients/5/conflicts')
+    fireEvent.click(button)
+    fireEvent.click(await screen.findByRole('button', { name: 'Try again' }))
+    await screen.findByText('Different allergy records')
+    const quotes = screen.getAllByRole('link', { name: /\.pdf/ })
+    expect(quotes[0]).toHaveTextContent('No known allergies')
+    expect(quotes[0]).toHaveAttribute('href', '/api/documents/7/file#page=2')
+    expect(quotes[1]).toHaveAttribute('href', '/api/documents/8/file#page=4')
+    fireEvent.click(button)
+    expect(screen.queryByText('Different allergy records')).not.toBeInTheDocument()
   })
 })

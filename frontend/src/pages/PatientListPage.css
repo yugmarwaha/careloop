@@ -1,229 +1,3 @@
-/* The worklist at /patients: the title row, the Start here strip, the lane tiles that
-   filter the table, and the table card. Shared pieces (.card, .data-table, .search-box,
-   .dialog, StatusLabel) come from components.css; this file holds only the layout and
-   what is particular to this screen. Tokens only. */
-
-/* --- Title row: the heading on the left, Create patient on the right. --- */
-.worklist-title {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3) var(--space-4);
-  margin-bottom: var(--space-5);
-}
-
-.worklist-title .page-heading {
-  margin: 0;
-}
-
-
-/* --- Start here: one 52 px strip with an accent edge. --- */
-.start-here {
-  position: relative;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2) var(--space-3);
-  min-height: 3.25rem;
-  margin-bottom: var(--space-4);
-  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-5);
-  background: var(--color-surface);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-card);
-  overflow: hidden;
-}
-
-.start-here::before {
-  content: '';
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: 3px;
-  background: var(--color-accent);
-}
-
-.start-here__title {
-  margin: 0 var(--space-2) 0 0;
-  color: var(--color-accent);
-}
-
-.start-here__avatar,
-.patient-list__avatar {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: 1.75rem;
-  height: 1.75rem;
-  font-size: var(--text-12);
-  font-weight: var(--weight-semibold);
-  letter-spacing: 0.02em;
-  color: var(--color-accent);
-  background: var(--color-accent-tint);
-  border-radius: 50%;
-}
-
-.start-here__patient {
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-2);
-  min-width: 0;
-  margin: 0;
-}
-
-.start-here__name {
-  font-weight: var(--weight-semibold);
-  white-space: nowrap;
-}
-
-.start-here__mrn {
-  font-size: var(--text-13);
-  color: var(--color-ink-subtle);
-}
-
-.start-here__work {
-  margin-left: var(--space-2);
-}
-
-.start-here__open {
-  margin-left: auto;
-  text-decoration: none;
-}
-
-.start-here__open:hover {
-  color: var(--color-accent);
-  text-decoration: none;
-}
-
-/* --- Lane tiles: five toggle buttons, each its count over a label and a share bar. --- */
-.lane-tiles {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: var(--space-3);
-  margin-bottom: var(--space-4);
-}
-
-.lane-tile {
-  --tile-tone: var(--color-ink-subtle);
-  position: relative;
-  display: grid;
-  grid-template-columns: 1fr auto;
-  grid-template-areas:
-    'label label'
-    'count across'
-    'bar bar';
-  align-items: baseline;
-  gap: var(--space-1) var(--space-2);
-  min-width: 0;
-  padding: var(--space-3) var(--space-4) var(--space-3);
-  font: inherit;
-  text-align: left;
-  color: var(--color-ink);
-  background: var(--color-surface);
-  border: 0;
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-card);
-  cursor: pointer;
-  transition:
-    box-shadow var(--motion-fast),
-    background var(--motion-fast);
-}
-
-.lane-tile--neutral { --tile-tone: var(--color-border-control); }
-.lane-tile--ai { --tile-tone: var(--color-ai-border); }
-.lane-tile--caution { --tile-tone: var(--color-caution-border); }
-.lane-tile--risk { --tile-tone: var(--color-risk-border); }
-.lane-tile--info { --tile-tone: var(--color-accent); }
-
-.lane-tile:hover:not(:disabled) {
-  box-shadow: var(--shadow-card-raised);
-}
-
-.lane-tile[aria-pressed='true'] {
-  background: var(--color-accent-tint);
-  box-shadow: inset 0 0 0 1.5px var(--color-accent);
-}
-
-.lane-tile:focus-visible {
-  outline-offset: 2px;
-}
-
-.lane-tile:disabled {
-  cursor: default;
-  box-shadow: inset 0 0 0 1px var(--color-border);
-  background: var(--color-surface-subtle);
-}
-
-.lane-tile__label {
-  grid-area: label;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: var(--text-13);
-  font-weight: var(--weight-medium);
-  color: var(--color-ink-muted);
-}
-
-.lane-tile__icon {
-  color: var(--tile-tone);
-}
-
-.lane-tile__count {
-  grid-area: count;
-  font-size: var(--text-24);
-  font-weight: var(--weight-semibold);
-  line-height: 1.1;
-  letter-spacing: -0.02em;
-  font-variant-numeric: var(--font-numeric);
-}
-
-.lane-tile__across {
-  grid-area: across;
-  font-size: var(--text-12);
-  color: var(--color-ink-subtle);
-  white-space: nowrap;
-}
-
-.lane-tile:disabled .lane-tile__count {
-  color: var(--color-ink-subtle);
-}
-
-.lane-tile__bar {
-  grid-area: bar;
-  display: block;
-  height: 3px;
-  margin-top: var(--space-1);
-  overflow: hidden;
-  background: var(--color-neutral-bg);
-  border-radius: 2px;
-}
-
-.lane-tile__bar > span {
-  display: block;
-  height: 100%;
-  background: var(--tile-tone);
-  border-radius: 2px;
-}
-
-.lane-tile[aria-pressed='true'] .lane-tile__bar {
-  background: color-mix(in srgb, var(--color-accent) 14%, var(--color-surface));
-}
-
-/* --- The table card: a toolbar of search and the shown line, then the table. --- */
-.worklist__toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2) var(--space-4);
-  padding: var(--space-3) var(--space-4);
-  border-bottom: 1px solid var(--color-border);
-}
-
-.worklist__search {
-  flex: 0 1 20rem;
-}
-
 .worklist__search > input {
   padding-right: var(--space-8);
 }
@@ -253,73 +27,6 @@
   color: var(--color-ink);
   background: var(--color-border-strong);
 }
-
-.worklist__shown {
-  margin: 0;
-  font-size: var(--text-13);
-  color: var(--color-ink-subtle);
-}
-
-.worklist .data-table thead th {
-  top: var(--topbar-height);
-}
-
-.worklist .state-message--art {
-  padding: var(--space-8) var(--space-6);
-  border-top: 1px solid var(--color-border);
-}
-
-/* --- Rows. --- */
-.patient-list tbody th,
-.patient-list tbody td {
-  padding-top: 6px;
-  padding-bottom: 6px;
-}
-
-.patient-list thead th:first-child {
-  width: 42%;
-}
-
-.patient-list__name {
-  min-width: 16rem;
-}
-
-.patient-list__name,
-.patient-list tbody th.patient-list__name {
-  display: table-cell;
-}
-
-.patient-list__name > * {
-  vertical-align: middle;
-}
-
-.patient-list__avatar {
-  margin-right: var(--space-3);
-}
-
-.patient-list__who {
-  display: inline-flex;
-  flex-direction: column;
-  gap: 1px;
-  min-width: 0;
-}
-
-.patient-list__meta {
-  display: inline-flex;
-  gap: 6px;
-  font-size: var(--text-12);
-  color: var(--color-ink-subtle);
-}
-
-.patient-list__meta .mono {
-  font-size: var(--text-12);
-}
-
-.patient-list__summary {
-  width: 12rem;
-  white-space: nowrap;
-}
-
 /* The pills of what needs attention, wrapping if a row has them all. */
 .need-list {
   display: flex;
@@ -331,8 +38,7 @@
   color: var(--color-ink-subtle);
 }
 
-/* A pill: the count beside its icon, the words in the tip. On the Start here strip
-   (.need--full) the words stand in for the count. */
+/* Write out the primary issue and keep secondary counts compact. */
 .need {
   display: inline-flex;
   text-decoration: none;
@@ -353,32 +59,6 @@
 /* A Failed pill is a link: it takes an edge in its own colour under the pointer. */
 .need--link:hover .status-label {
   box-shadow: inset 0 0 0 1px currentColor;
-}
-
-/* The trailing chevron says the row opens; it takes the accent with the pointer. */
-.patient-list__go {
-  width: 2.5rem;
-  text-align: right;
-  color: var(--color-border-control);
-}
-
-.patient-list__go svg {
-  vertical-align: middle;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .patient-list__go svg {
-    transition: transform var(--motion-fast) var(--ease-out);
-  }
-}
-
-.patient-list tbody tr:hover .patient-list__go,
-.patient-list tbody tr:focus-within .patient-list__go {
-  color: var(--color-accent);
-}
-
-.patient-list tbody tr:hover .patient-list__go svg {
-  transform: translateX(2px);
 }
 
 /* --- Create patient dialog. --- */
@@ -404,111 +84,215 @@
   margin-top: var(--space-2);
 }
 
-/* --- Narrower screens. --- */
-@media (max-width: 47.9375rem) {
-  .lane-tiles {
-    grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
-  }
+.app-shell--rounds > main:has(.patient-list-page) {
+  padding: 0 0 48px;
+  background: light-dark(#eef4f2,var(--color-page));
+}
+.patient-list-page {
+  --tinted: color-mix(in srgb, var(--rounds-ink) 5%, var(--color-surface));
+  --line: light-dark(#dfe9e6,var(--color-border));
+}
+.rounds-hero {
+  position: relative;
+  overflow: hidden;
+  background: var(--ocean);
+  padding: 21px 0 83px;
+}
+.rounds-wave { position: absolute; width: 61%; height: 153px; top: -28px; right: 0; pointer-events: none }
+.rounds-hero > div, .rounds-sheet { width: min(1180px,93%); margin: auto; position: relative }
+.rounds-hero > div { display: flex; justify-content: space-between; align-items: center; gap: 12px }
+.rounds-hero h1 { font-size: clamp(29px,2.6vw,40px); color: white; line-height: 1.2; margin: 0; letter-spacing: -.04em }
+.rounds-hero .button {
+  background: #e1f8ef;
+  color: #103e39;
+  border: 0;
+  border-radius: 10px;
+  white-space: nowrap;
+  font-size: 14px;
+  min-height: 40px;
+}
+.rounds-hero .button:hover { background: white }
+.rounds-sheet {
+  background: var(--color-surface);
+  border-radius: 17px;
+  box-shadow: 0 8px 28px #1c39360a,0 1px 3px #10232110;
+  margin-top: -59px;
+}
+.rounds-controls, .rounds-picks { display: flex; align-items: center; gap: 10px; flex-wrap: wrap }
+.rounds-controls { padding: 18px 24px; font-size: 14px }
+.rounds-picks { gap: 2px; margin-right: auto }
+.rounds-picks button {
+  padding: 9px 10px;
+  color: var(--color-ink-muted);
+  background: none;
+  border: 0;
+  border-radius: 8px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.rounds-picks span, .worklist__search kbd {
+  font-size: 12px;
+  border-radius: 5px;
+  background: var(--tinted);
+  padding: 1px 6px;
+  margin-left: 4px;
+}
+.rounds-picks button:disabled { color: var(--color-ink-subtle); cursor: default }
+.rounds-picks button:enabled:hover { background: var(--tinted) }
+.rounds-picks button[aria-pressed=true] {
+  color: var(--rounds-ink);
+  background: color-mix(in srgb,var(--rounds-ink) 13%, var(--color-surface));
+  font-weight: 600;
+}
+.rounds-picks button[aria-pressed=true] span { background: var(--color-surface) }
+.worklist__search { flex: 1 1 245px; max-width: 340px }
+.worklist__search kbd { position: absolute; right: 10px; color: var(--color-ink-muted); pointer-events: none }
+.rounds-controls label { position: relative; display: flex; align-items: center }
+.rounds-controls label svg { position: absolute; left: 12px; pointer-events: none; color: var(--color-ink-muted) }
+.rounds-controls select, .rounds-controls input {
+  height: 40px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  color: var(--color-ink);
+  padding-left: 34px;
+  box-shadow: none;
+}
+.rounds-controls select { background: var(--color-surface); padding-right: 5px; cursor: pointer; font-size: 14px }
+.rounds-controls input { background: color-mix(in srgb,var(--rounds-ink) 3%,var(--color-surface)) }
+.rounds-compare { width: 100%; border-collapse: separate; border-spacing: 0; text-align: left; font-size: 14px }
+.rounds-compare th, .rounds-compare td { padding: 12px; border-top: 1px solid var(--line); height: 78px }
+.rounds-compare th { width: 32%; padding-left: 20px; font-weight: 500 }
+.rounds-compare td:last-child { width: 64px; padding-right: 20px }
+.rounds-compare tr:last-child > :first-child { border-bottom-left-radius: 17px }
+.rounds-compare tr:last-child > :last-child { border-bottom-right-radius: 17px }
+.rounds-person { display: grid; grid-template-columns: 24px 36px 1fr; gap: 12px; align-items: center }
+.rounds-person small, .rounds-summary, .rounds-compare time { display: block; color: var(--color-ink-muted); font-size: 13px }
+.rounds-person a { color: var(--color-ink); font-size: 16px; font-weight: 600; text-decoration: none; overflow-wrap: anywhere }
+.rounds-person a:hover { text-decoration: underline }
+.rounds-person small { overflow-wrap: anywhere }
+.rounds-initials { display: grid; place-items: center; height: 36px; border-radius: 50%; color: var(--rounds-ink); background: color-mix(in srgb,var(--rounds-ink) 11%,var(--color-surface)); font-weight: 600 }
+.rounds-reveal { display: grid; place-items: center; padding: 0; border: none; background: none; color: var(--color-ink-muted); cursor: pointer; height: 36px; width: 30px }
+.rounds-reveal[aria-expanded=true] svg { transform: rotate(90deg); color: var(--rounds-ink) }
+.rounds-compare tr:is(.rounds-open,.rounds-details) > *, .rounds-compare tr:has(.rounds-reveal):hover > * { background: var(--tinted) }
+.rounds-compare tr:is(.rounds-open,.rounds-details) > :first-child { box-shadow: inset 3px 0 var(--rounds-ink) }
+.rounds-compare .rounds-details td { border: 0; padding: 0 28px 22px 56px }
+.patient-brief { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,2fr); gap: 28px; align-items: center; overflow-wrap: anywhere }
+.patient-brief p { margin: 0; color: var(--color-ink-muted); font-size: 14px; line-height: 1.5 }
+.patient-brief > div:first-child a, .patient-brief button {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--rounds-ink);
+  color: var(--color-surface);
+  padding: 8px 14px;
+  font-size: 14px;
+  margin-top: 14px;
+  border-radius: 8px;
+  text-decoration: none;
+  font-weight: 500;
+  border: 0;
+  cursor: pointer;
+}
+.patient-brief > div:first-child p { font: 21px/1.35 Georgia,serif; color: var(--color-ink); letter-spacing: -.3px }
+.patient-brief > div:last-child:not(:empty) { border-left: 1px solid var(--line); padding-left: 6%; display: grid; gap: 12px }
+.patient-brief:has(> div:last-child:empty) { grid-template-columns: minmax(0,1fr) }
+.patient-brief > div:last-child p { padding: 12px }
+.patient-brief > div:last-child a {
+  display: grid;
+  grid-template-columns: auto minmax(0,1fr) 16px;
+  align-items: center;
+  gap: 4px 10px;
+  padding: 5px 8px;
+  color: var(--color-ink);
+  text-decoration: none;
+  font-size: 14px;
+}
+.patient-brief a > svg:last-child { grid-area: 1 / 3 / 3 / 4 }
+.patient-brief q { grid-area: 1 / 1 / 2 / 3; font-size: 16px; font-weight: 600 }
+.patient-brief > div:last-child a:hover { text-decoration: underline }
+.patient-brief small { color: var(--rounds-ink); font-size: 12px; font-weight: 600 }
+.patient-brief span { color: var(--color-ink-muted); font-size: 13px }
+.patient-brief span svg { vertical-align: middle; margin-right: 6px }
+.brief-loading { min-height: 96px; background: var(--tinted) }
+@media(max-width: 1130px) {
+  .rounds-picks { width: 100% }
+  .worklist__search { max-width: none }
+}
+@media(max-width: 840px) {
+  .rounds-compare, .rounds-compare tbody { display: block }
+  .rounds-compare tbody tr { display: grid; grid-template-columns: 1fr auto 52px; border-top: 1px solid var(--line); padding: 10px }
+  .rounds-compare th, .rounds-compare td, .rounds-compare td:last-child { width: auto; height: auto; border: 0; padding: 6px; align-self: center }
+  .rounds-compare tr:is(.rounds-open,.rounds-details) > :first-child { box-shadow: none }
+  .rounds-compare tbody tr:is(.rounds-open,.rounds-details), .rounds-compare tbody tr:has(.rounds-reveal):hover { background: var(--tinted) }
+  .rounds-compare tbody tr:is(.rounds-open,.rounds-details) { box-shadow: inset 3px 0 var(--rounds-ink) }
+  .rounds-compare tbody tr.rounds-details { display: block; border-top: 0 }
+  .rounds-compare .rounds-details td { display: block; padding: 0 6px 8px }
+  .rounds-compare td:nth-child(2) { grid-row: 2; grid-column: 1/-1 }
+  .rounds-compare td:nth-child(3) { display: none }
+  .patient-brief { grid-template-columns: minmax(0,1fr); gap: 12px }
+  .patient-brief > div:last-child:not(:empty) { border: 0; padding: 0 }
+}
+@media(max-width: 660px) {
+  .rounds-hero { padding-top: 14px; padding-bottom: 77px }
+  .rounds-hero h1 { font-size: 23px }
+  .rounds-hero .button { padding: 6px 10px; font-size: 13px }
+  .rounds-controls { padding: 12px; gap: 8px }
+  .rounds-controls label { flex: 1; min-width: 0 }
+  .rounds-controls select { width: 100%; font-size: 13px }
+  .rounds-picks button { padding: 7px; font-size: 13px }
+  .worklist__search { flex-basis: 100% }
+  .rounds-person { grid-template-columns: 24px 1fr; gap: 6px }
+  .rounds-initials { display: none }
+  .rounds-compare tbody tr { grid-template-columns: minmax(0,1fr) 46px }
+  .rounds-compare td:nth-child(4) { grid-column: 1; grid-row: 3 }
+  .rounds-compare td:last-child { grid-column: 2; grid-row: 1 }
+  .patient-brief > div:last-child a { grid-template-columns: 46px minmax(0,1fr) 16px }
+
+  .create-patient__pair { grid-template-columns: 1fr }
+}
+.rounds-compare th, .rounds-compare td { border-bottom: 0 }
+.rounds-compare th { background: none; text-transform: none; letter-spacing: normal }
+.rounds-compare thead th { height: 38px; padding-block: 7px; font-size: 13px; color: var(--color-ink-muted); background: var(--tinted); width: auto }
+.rounds-compare thead th:first-child { padding-left: 56px }
+.rounds-directory { border-radius: 9px; background: var(--rounds-ink); color: var(--color-surface); font-weight: 500; text-decoration: none; padding: 9px 16px; display: inline-flex }
+@media(max-width: 840px) {
+  .rounds-compare thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+}
+.create-patient.dialog {
+  width: min(480px,100%);
+  max-height: 90dvh;
+  overflow-y: auto;
+  border-radius: 20px;
+  --dialog-teal: light-dark(#105951,#a5e3d7);
+}
+.create-patient__actions { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px }
+.create-patient__actions > svg { background: color-mix(in srgb,var(--dialog-teal) 10%,transparent); padding: 7px; border-radius: 10px; color: var(--dialog-teal) }
+.create-patient__actions button { background: none; border: none; cursor: pointer; color: var(--color-ink-muted); padding: 8px }
+.create-patient.dialog h2 { font-size: 24px; margin-bottom: 20px }
+.create-patient .dialog__actions { align-items: center; flex-wrap: wrap }
+.create-patient .dialog__actions small { margin-right: auto; font-size: 12px; color: var(--color-ink-muted) }
+.create-patient .button--primary { background: var(--dialog-teal); border-color: var(--dialog-teal); color: var(--color-surface) }
+.rounds-issue { width: 31%; overflow-wrap: anywhere }
+.rounds-issue span, .rounds-issue small {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font-weight: 500;
+}
+.rounds-issue small { -webkit-line-clamp: 1; font-weight: 400; color: var(--color-ink-muted); font-size: 13px }
+@media(max-width: 840px) {
+  .rounds-compare td.rounds-issue:nth-child(3) { display: block; width: auto; grid-column: 1/-1; grid-row: 3 }
+}
+@media(max-width: 660px) {
+  .rounds-compare td:nth-child(4) { grid-row: 4 }
 }
 
-/* Five tiles stay on one row down to a tablet: the "in N patients" line gives way first. */
-@media (max-width: 71.9375rem) {
-  .lane-tile__across {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-  }
+/* Mobile rows have room for the full count and no reliable hover target. */
+@media (max-width: 840px), (hover: none) {
+  .need .tip, .need__count { display: none; }
+  .need__words { display: inline; }
+  .need .status-label { white-space: normal; overflow-wrap: anywhere; height: auto; min-height: 1.5rem; }
 }
 
-/* Under 640 px each row is a stacked card (name and chevron, then the pills, then the
-   summary), and the pills say their words, since there is no hover for a tip. */
-@media (max-width: 39.9375rem) {
-  .start-here__open {
-    flex: 1 1 100%;
-    margin-left: 0;
-  }
-
-  .worklist__search {
-    flex: 1 1 100%;
-  }
-
-  .create-patient__pair {
-    grid-template-columns: 1fr;
-  }
-
-  .patient-list-page .patient-list,
-  .patient-list-page .patient-list thead,
-  .patient-list-page .patient-list tbody {
-    display: block;
-  }
-
-  .patient-list-page .patient-list thead tr {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-1) var(--space-4);
-    padding: var(--space-1) var(--space-4);
-    background: var(--color-surface-subtle);
-    border-bottom: 1px solid var(--color-border);
-  }
-
-  .patient-list-page .patient-list thead th {
-    position: static;
-    width: auto;
-    height: auto;
-    padding: var(--space-2) 0;
-    border: 0;
-  }
-
-  .patient-list-page .patient-list thead th.patient-list__go {
-    display: none;
-  }
-
-  .patient-list-page .patient-list tbody tr {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas:
-      'name go'
-      'needs needs'
-      'summary summary';
-    gap: var(--space-2);
-    padding: var(--space-3) var(--space-4);
-    border-bottom: 1px solid var(--color-border);
-  }
-
-  .patient-list-page .patient-list tbody tr:last-child {
-    border-bottom: 0;
-  }
-
-  .patient-list-page .patient-list tbody th,
-  .patient-list-page .patient-list tbody td {
-    display: block;
-    width: auto;
-    height: auto;
-    min-width: 0;
-    padding: 0;
-    border: 0;
-  }
-
-  .patient-list-page .patient-list .patient-list__name { grid-area: name; }
-  .patient-list-page .patient-list .patient-list__needs { grid-area: needs; }
-  .patient-list-page .patient-list .patient-list__summary { grid-area: summary; }
-
-  .patient-list-page .patient-list .patient-list__go {
-    grid-area: go;
-    align-self: center;
-  }
-
-  .need__count {
-    display: none;
-  }
-
-  .need__words {
-    display: inline;
-  }
-
-  .need .tip {
-    display: none;
-  }
-}
+.rounds-reveal:active, .rounds-picks button:enabled:active { background: var(--tinted); }

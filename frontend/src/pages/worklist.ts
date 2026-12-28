@@ -95,9 +95,7 @@ function folded(words: string): string {
 }
 
 /** Whether `query` is part of the patient's name or MRN, ignoring case, accents and the
- * spaces around it. A blank query matches everyone. This is the rule of the rail's
- * patient search too (`RailPatients.tsx`, decision `ymarwaha/035`), which should call
- * this function instead of its own copy. */
+ * spaces around it. A blank query matches everyone. */
 export function matchesPatient(patient: Pick<Patient, 'full_name' | 'mrn'>, query: string): boolean {
   const wanted = folded(query.trim())
   return !wanted || folded(patient.full_name).includes(wanted) || folded(patient.mrn).includes(wanted)
