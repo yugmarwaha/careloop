@@ -163,6 +163,13 @@ frontend-tests:
   script:
     - npm test
 
+frontend-browser-tests:
+  extends: .frontend
+  stage: test
+  script:
+    - npx playwright install --with-deps --no-shell chromium
+    - npm run test:browser
+
 smoke-test:
   stage: test
   needs: []

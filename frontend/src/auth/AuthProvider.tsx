@@ -28,7 +28,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logIn = useCallback(async (email: string, password: string) => {
     const user = await api.logIn(email, password)
-    setSession({ status: 'signed-in', user })
+    setSession({ status: 'signed-in', user, justSignedIn: true })
+  }, [])
+
+  const dismissSignIn = useCallback(() => {
+    setSession(current => current.status === 'signed-in' && current.justSignedIn
+      ? { status: 'signed-in', user: current.user }
+      : current)
   }, [])
 
   const logOut = useCallback(async () => {
@@ -39,6 +45,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [])
 
-  const auth = useMemo<Auth>(() => ({ session, logIn, logOut }), [session, logIn, logOut])
+  const auth = useMemo<Auth>(() => ({ session, logIn, logOut, dismissSignIn }), [session, logIn, logOut, dismissSignIn])
   return <AuthContext.Provider value={auth}>{children}</AuthContext.Provider>
 }

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { describe, expect, it, vi } from 'vitest'
 import type { User } from '../api/client'
@@ -9,11 +9,6 @@ const NURSE: User = { id: 1, email: 'nokafor@clinic.example', full_name: 'Nkem O
 const CLINICIAN: User = { id: 2, email: 'pnair@clinic.example', full_name: 'Priya Nair', role: 'clinician' }
 const ADMIN: User = { id: 3, email: 'admin@clinic.example', full_name: 'Ada Admin', role: 'admin' }
 const PASSWORD = 'correct horse battery'
-
-// Accepted details hold the sign-in page for SUCCESS_PAUSE_MS (1300 ms) while the ticks
-// draw, before the next page shows. The shared 10 s wait (test-setup.ts, decision
-// ymarwaha/038) covers it; a shorter wait set here would override that for this file and
-// fail on a busy CI runner, as a 3 s one did.
 
 /** A fake backend that remembers who is signed in, as the real one does with its
  * cookie. `overrides` answers other paths, such as one that ends the session, or one
@@ -65,15 +60,63 @@ async function signIn(email: string, password = PASSWORD) {
 }
 
 describe('sign-in', () => {
-  it('returns to the page the visitor first asked for', async () => {
+  it.each(['/sign-in', '/sign-in/'])('omits the app header on %s', async (path) => {
+    fakeServer(null)
+    renderAt(path)
+    expect(await screen.findByRole('heading', { name: 'Sign in to CareLoop' })).toBeInTheDocument()
+    expect(screen.queryByRole('banner')).not.toBeInTheDocument()
+  })
+
+  it('reveals the password on request and masks it again after a refusal', async () => {
+    fakeServer(null)
+    renderAt('/sign-in')
+    const password = await screen.findByLabelText('Password')
+    expect(password).toHaveAttribute('type', 'password')
+    fireEvent.change(password, { target: { value: 'typo' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Show password' }))
+    expect(password).toHaveAttribute('type', 'text')
+    expect(password).toHaveValue('typo')
+    fireEvent.click(screen.getByRole('button', { name: 'Hide password' }))
+    expect(password).toHaveAttribute('type', 'password')
+    fireEvent.click(screen.getByRole('button', { name: 'Show password' }))
+    await signIn(NURSE.email, 'typo')
+    expect(await screen.findByRole('alert')).toHaveTextContent(/don't match/)
+    expect(screen.queryByText('Signed in')).not.toBeInTheDocument()
+    const email = screen.getByLabelText('Email')
+    expect(email).toHaveAttribute('aria-invalid', 'true')
+    expect(password).toHaveAttribute('aria-invalid', 'true')
+    expect(password).toHaveAttribute('type', 'password')
+    expect(password).toHaveValue('')
+    expect(password).toHaveFocus()
+
+    fireEvent.change(password, { target: { value: PASSWORD } })
+    expect(email).toBeValid()
+    expect(password).toBeValid()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('shows a dismissible confirmation after signing in', async () => {
+    fakeServer(null)
+    const router = renderAt('/sign-in')
+
+    await signIn(NURSE.email)
+
+    await expectPath(router, '/patients')
+    expect(await screen.findByText('Signed in')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Dismiss notification' }))
+    await waitFor(() => expect(screen.queryByText('Signed in')).not.toBeInTheDocument())
+  })
+
+  it('confirms sign-in on the page the visitor first asked for', async () => {
     fakeServer(null)
     const router = renderAt('/admin')
-    expect(await screen.findByRole('heading', { name: 'Welcome back' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Sign in to CareLoop' })).toBeInTheDocument()
 
     await signIn(ADMIN.email)
 
     expect(await screen.findByText('Ada Admin')).toBeInTheDocument()
     await expectPath(router, '/admin')
+    expect(await screen.findByText('Signed in')).toBeInTheDocument()
   })
 
   it('says the server is not answering when the API is down behind nginx', async () => {
@@ -87,7 +130,11 @@ describe('sign-in', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'The CareLoop server is not answering. Try again in a minute.',
     )
-    expect(screen.getByLabelText(/Password/)).toHaveValue('')
+    expect(screen.queryByText('Signed in')).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Email')).not.toHaveAttribute('aria-invalid', 'true')
+    const password = screen.getByLabelText('Password')
+    expect(password).toHaveValue('')
+    expect(password).not.toHaveAttribute('aria-invalid', 'true')
   })
 })
 
@@ -96,10 +143,12 @@ describe('the session', () => {
     const fetchMock = fakeServer(NURSE)
     const router = renderAt('/patients')
 
-    fireEvent.click(await screen.findByRole('button', { name: `${NURSE.full_name}, Nurse` }))
+    const account = await screen.findByRole('button', { name: `${NURSE.full_name}, Nurse` })
+    expect(screen.queryByText('Signed in')).not.toBeInTheDocument()
+    fireEvent.click(account)
     fireEvent.click(screen.getByRole('button', { name: 'Log out' }))
 
-    expect(await screen.findByRole('heading', { name: 'Welcome back' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Sign in to CareLoop' })).toBeInTheDocument()
     expect(fetchMock).toHaveBeenCalledWith('/api/auth/logout', { method: 'POST' })
     await expectPath(router, '/sign-in')
   })

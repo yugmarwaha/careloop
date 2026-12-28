@@ -32,14 +32,12 @@
   --color-on-chrome-muted: #aab6cc; /* secondary words on the chrome */
   --color-focus-on-chrome: #8fb3ff;
 
-  /* The sign-in screen: the same navy as the chrome, an illustration drawn in code. */
-  --color-sign-in-deep: #0b1426;
-  --color-sign-in-mid: #18325e;
-  --color-sign-in-light: #dfe8f8;
-  --color-sign-in-success: #067a43;
+  /* Sign-in backdrop and feedback. */
+  --color-sign-in-blue: #d2e4ff;
+  --color-sign-in-mint: #c9f3ee;
   --color-sign-in-error: #b42318;
 
-  /* Brand: a cyan-teal pulse on navy. Decorative; it never marks a state. */
+  /* Brand: teal wordmark accents. Decorative; it never marks a state. */
   --color-brand-loop: #4fd8cb;
   --color-brand-loop-light: #d6f7f3;
   --color-brand-loop-ink: #0b7068; /* the brand teal on a light surface */
@@ -177,7 +175,8 @@
   --color-disabled-bg: #1b273d;
   --color-chrome: #060c18;
   --color-chrome-tide: #0b1730;
-  --color-sign-in-success: #5fd08a;
+  --color-sign-in-blue: #18325e;
+  --color-sign-in-mint: #103b42;
   --color-sign-in-error: #ff9a8f;
   --color-brand-loop-ink: #5fdcd0;
   --color-brand-beat: #ffffff;

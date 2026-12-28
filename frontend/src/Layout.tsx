@@ -1,9 +1,9 @@
 import {
-  ChevronDown, ChevronsLeft, CircleUser, FileText, HeartPulse, History as HistoryIcon, House, MessageSquare, UserCog,
+  Check, X, ChevronDown, ChevronsLeft, CircleUser, FileText, HeartPulse, History as HistoryIcon, House, MessageSquare, UserCog,
   Users, type LucideIcon,
 } from 'lucide-react'
-import { useId, useState, type CSSProperties, type ReactNode } from 'react'
-import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
+import { useCallback, useEffect, useRef, useId, useState, type CSSProperties, type ReactNode } from 'react'
+import { Link, NavLink, Outlet, useMatch, useNavigate } from 'react-router'
 import { AccountMenu } from './AccountMenu'
 import type { Role } from './api/client'
 import { useAuth } from './auth/context'
@@ -54,18 +54,27 @@ const RAIL_LINKS: Record<Role, readonly RailLink[]> = {
 // focus to <main>, which is why <main> takes tabIndex -1.
 // The sidebar and top bar use no <ul>/<li>: screens' tests count every list item on the page.
 export default function Layout() {
-  const { session, logOut } = useAuth()
+  const { session, logOut, dismissSignIn } = useAuth()
   const { rail, setRail, railWidth, text } = usePreferences()
   const [resizing, setResizing] = useState(false)
   const navId = useId()
   const navigate = useNavigate()
-  const { pathname } = useLocation()
-  // Sign-in keeps the signed-out frame for the moment it shows its green ticks
-  // (decision ymarwaha/029), so the rail does not push the card aside before leaving.
-  // On sign-in the top bar turns clear so the backdrop runs to the top of the window
-  // (decision ymarwaha/030): there is no page content to scroll under it there.
-  const onSignIn = pathname === '/sign-in'
+  const onSignIn = useMatch('/sign-in') !== null
   const user = session.status === 'signed-in' && !onSignIn ? session.user : null
+  const showSignIn = !onSignIn && session.status === 'signed-in' && session.justSignedIn
+  const dismissButton = useRef<HTMLButtonElement>(null)
+  const main = useRef<HTMLElement>(null)
+  const closeToast = useCallback(() => {
+    if (dismissButton.current === document.activeElement) main.current?.focus({ preventScroll: true })
+    dismissSignIn()
+  }, [dismissSignIn])
+
+  useEffect(() => {
+    if (!showSignIn) return
+    const timer = window.setTimeout(closeToast, 3000)
+    return () => window.clearTimeout(timer)
+  }, [showSignIn, closeToast])
+
   const shellClass = [
     'app-shell',
     user && 'app-shell--with-rail',
@@ -88,6 +97,9 @@ export default function Layout() {
       <a className="skip-link" href="#main">
         {text.skipLink}
       </a>
+        <span className="visually-hidden" aria-live="polite" aria-atomic="true">
+          {showSignIn && user && `${text.signedInAs} ${user.full_name}`}
+        </span>
       {user && (
         // The rail (decisions ymarwaha/032, ymarwaha/035): the brand and the Sidebar
         // toggle at the top (side by side when expanded, the toggle under the mark when
@@ -137,19 +149,29 @@ export default function Layout() {
           <RailResizer onDragging={setResizing} />
         </div>
       )}
-      <header className="app-header">
-        {/* Signed out, the bar holds the brand alone on the sign-in backdrop (decision
-            ymarwaha/030); signed in, the brand is at the top of the rail. */}
-        {!user && <Brand className="app-header__brand" />}
-        {user && (
-          <div className="app-header__user">
-            <AccountMenu user={user} onLogOut={logOutAndLeave} />
-          </div>
+        {!onSignIn && (
+          <header className="app-header">
+            {showSignIn && (
+              <div className="sign-in-toast">
+                <Check aria-hidden="true" size={20} strokeWidth={3} />
+                <span>{text.signedIn}</span>
+                <button ref={dismissButton} type="button" aria-label={text.dismissNotification} onClick={closeToast}>
+                  <X aria-hidden="true" size={16} />
+                </button>
+              </div>
+            )}
+            {user ? (
+              <div className="app-header__user">
+                <AccountMenu user={user} onLogOut={logOutAndLeave} />
+              </div>
+            ) : (
+              <Brand className="app-header__brand" />
+            )}
+          </header>
         )}
-      </header>
-      <main id="main" tabIndex={-1}>
-        <Outlet />
-      </main>
+        <main ref={main} id="main" tabIndex={-1}>
+          <Outlet />
+        </main>
     </div>
   )
 }

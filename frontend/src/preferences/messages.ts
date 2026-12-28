@@ -76,6 +76,8 @@ const en = {
   // Every role's own account page.
   navAccount: 'Account',
   logOut: 'Log out',
+  signedIn: 'Signed in',
+  dismissNotification: 'Dismiss notification',
   signedInAs: 'Signed in as',
   roles: { nurse: 'Nurse', clinician: 'Clinician', admin: 'Admin', patient: 'Patient' } as Record<Role, string>,
   // The account panel's settings (decision ymarwaha/035): the Language choices name each
@@ -215,6 +217,8 @@ const es: Messages = {
   navMessages: 'Mensajes',
   navAccount: 'Cuenta',
   logOut: 'Cerrar sesión',
+  signedIn: 'Sesión iniciada',
+  dismissNotification: 'Cerrar notificación',
   signedInAs: 'Sesión iniciada como',
   roles: { nurse: 'Enfermería', clinician: 'Médico', admin: 'Administración', patient: 'Paciente' },
   language: 'Idioma',
