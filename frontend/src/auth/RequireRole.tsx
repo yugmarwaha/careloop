@@ -6,8 +6,8 @@ import { homeFor, useAuth } from './context'
 /** A route guard: the child routes render only for a signed-in user whose role is in
  * `roles`. Signed out, it goes to sign-in and remembers where the user was going.
  * A user whose role cannot use the screen goes to their own first screen. It only
- * hides screens: the backend checks every request again (docs/spec.md, Roles and
- * access control). */
+ * hides screens: the backend checks every request again (docs/specs/access.md,
+ * Roles). */
 export function RequireRole({ roles }: { roles: readonly Role[] }) {
   const { session } = useAuth()
   const location = useLocation()

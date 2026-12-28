@@ -12,7 +12,7 @@ The design tokens: every colour, type size, space, radius, shadow, focus ring an
 A clinical workstation: calm, dense, exact. Grey carries the screen, one blue says where to act, and colour beyond that always means something.
 
 - **Surfaces.** The page is `--color-page` (cool grey). Content sits on white cards (`.card`, `--radius-lg` 10 px, `--shadow-card`, a hairline ring rather than a heavy shadow). Insets and table headers use `--color-surface-subtle`. Hairlines are `--color-border`; card and input edges at rest `--color-border-strong`.
-- **Chrome.** The sidebar is deep navy (`--color-chrome` to `--color-chrome-tide`) in both themes, with `--color-on-chrome` / `--color-on-chrome-muted` words and the brand teal (`--color-brand-loop`) for the current item's bar only. The top bar is a translucent strip of the page. The patient banner is a white band, full bleed, sticky.
+- **Chrome.** The admin and patient rail is deep navy (`--color-chrome` to `--color-chrome-tide`) in both themes, with `--color-on-chrome` / `--color-on-chrome-muted` words and the brand teal (`--color-brand-loop`) for the current item's bar only. The top bar is a translucent strip of the page. Staff navigation is deep teal, with its own colours in `../Rounds.css`. The patient banner is a white band, full bleed, sticky.
 - **Accent.** `--color-accent` (clinical blue) for links, the current tab, selection, focus and the primary button (`--color-primary` is the same blue). One primary button per view.
 - **Meaning.** Each safety tone has one meaning and always comes with an icon and a word: `risk` red (allergy, harmful conflict), `caution` amber (check before trusting: Unverified, Failed, stale, a conflict to check), `human` green (verified by a named clinician), `ai` violet with a dashed edge (AI-suggested, unreviewed), `neutral` grey (decided or inert). Never use them decoratively.
 - **Type.** IBM Plex Sans; Plex Mono (`.mono`) only for MRNs, codes and IDs. Body in dense views is 14 px (`--text-14`), metadata 13, overlines and column labels 12 uppercase with `--tracking-label` (`.overline`). Page titles 24, the patient name 20, card titles 14 semibold. Numbers are tabular everywhere.
@@ -24,8 +24,8 @@ A clinical workstation: calm, dense, exact. Grey carries the screen, one blue sa
 
 ## Shared building blocks
 
-In `../index.css`: `.grid-12` with `.col-3` to `.col-12`, `.muted`, `.small`, `.mono`, `.num`, `.nowrap`, `.plain-list`, `.button-row`, `.overline`, `.visually-hidden`.
+In `../index.css`: `.grid-12` with `.col-4` and `.col-8`, `.muted`, `.small`, `.mono`, `.num`, `.nowrap`, `.plain-list`, `.button-row`, `.overline`, `.visually-hidden`.
 
-In `../components/components.css`: `.button` (`--primary`, `--quiet`, `--small`), `.card` (`--flush`, `--quiet`, `--raised`) and `.card__header`, `.page-heading`, `.field` (styles every input, select and textarea inside it), `.input`, `.notice`, `.tab-nav`, `.count-pill`, `.data-table` (`--interactive`, `__row-link`, `__num`), `.sort-header`, `.dialog`, `.tip`, `.segmented` (a filter control: buttons with `aria-pressed`), `.search-box` (an input with its icon), `.kv` (`__label` over `__value`), `.skeleton`, `.empty-art`.
+In `../components/components.css`: `.button` (`--primary`, `--quiet`, `--small`), `.card` (`--flush`, `--quiet`, `--raised`) and `.card__header`, `.page-heading`, `.field` (styles every input, select and textarea inside it), `.input`, `.notice`, `.tab-nav`, `.count-pill`, `.data-table` (`__num`), `.dialog`, `.tip`, `.segmented` (a filter control: buttons with `aria-pressed`), `.search-box` (an input with its icon), `.skeleton`, `.empty-art`.
 
 Dark mode (`data-theme="dark"` on `<html>`, set by `../preferences/`) changes colours only. The paper of a source page stays white in both themes.

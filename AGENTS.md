@@ -8,7 +8,7 @@
 
 - Use the ChatGPT in-app browser for CareLoop. Do not launch separate Chrome or Chromium instances locally, including automated browser tests, unless the user explicitly requests them. Leave standalone browser tests to CI.
 
-- Use short, descriptive, lowercase kebab-case branch names such as `redesign-sign-in`. Never include “codex” in any casing. After confirming all changes on a work branch have merged into `main`, delete the branch both locally and on GitHub.
+- Use short, descriptive, lowercase kebab-case branch names such as `redesign-sign-in`. Never include “codex” in any casing. After confirming all changes on a work branch have merged into `main`, delete the branch locally, and on GitHub if it was pushed.
 - After design review, close temporary preview tabs, stop their dedicated servers and delete disposable prototype files unless the user asks to keep them.
 - Show each option visually in context before asking the user to choose, using a diagram or comparison table for nonvisual decisions.
 - For frontend work, use [Emil’s local skills](docs/design-skills.md) for the relevant stage, including design engineering during implementation and stress testing before review.
@@ -17,6 +17,17 @@
 - Shift left on every bug fix. Identify the root cause, reproduce the bug with a failing regression test, fix it, show the same test failing before and passing after, and check related states for similar issues.
 - After implementation, use one independent verifier for behavior and tests. Fix and retest findings before one independent judge reviews the result against the agreed design. Address and retest the judge’s findings too.
 
+## Specs and decisions
+
+- `docs/specs/` says what CareLoop does now, one file per area. Read only the one for your area. `docs/decisions/` says why a big choice was made and what was rejected.
+- Before building a feature or changing how one behaves, update its spec or write `docs/specs/<feature>.md`, and agree on it with the user. Update it in the same commit as the code.
+- Record a decision only when the choice is hard to reverse, shapes several areas, affects security, privacy or clinical safety, or rejects an option someone is likely to suggest again. Layout, wording and color never need one. See [when to write which](docs/specs/README.md#spec-or-decision).
+- Tell the user which one you are making, before you write it, in one line:
+  - "**Spec:** `docs/specs/<file>.md`, because <what will behave differently>."
+  - "**Decision:** <the choice>, over <what is rejected>, because <why>." Wait for the user's agreement before recording it.
+  - "**No spec or decision needed:** <why>." Say this for a change in code that needs neither.
+- End the reply by listing any spec or decision file you added or changed.
+
 ## READMEs
 
 - The root `README.md` is for people: what CareLoop is and how to run it. Keep agent rules, file lists and design detail out of it.
@@ -24,13 +35,14 @@
 - In the same commit as a change, update the README of every folder where you add, rename, move, delete or repurpose a file. A new folder gets a README and a link from its parent's.
 - Update the root README when a change affects setup, commands, ports, environment variables, seeded accounts, the main workflow or the stack.
 - Describe only how things are now. Keep each fact in one place and link to it, and leave history to Git and `docs/decisions/`.
-- Before proposing a commit, run `git grep` for every name, path and command you renamed or removed, fix what is out of date, and run any command you changed. The independent verifier repeats this check.
+- Before committing, run `git grep` for every name, path and command you renamed or removed, fix what is out of date, and run any command you changed. The independent verifier repeats this check.
 
 ## Commits
 
-- Commit each working logical change with its tests and relevant README updates. Keep each commit green.
-- Show the files and message before each commit. Each commit needs its own approval unless the user already requested that change be committed.
-- Use a single imperative line under 72 characters with no body. Push only on explicit approval for that push. Merge into main through a merge request.
+- Commit each working logical change with its tests, spec and README updates. Keep each commit green.
+- Commit finished, verified work without asking. Then tell the user the files and the message.
+- Commit only files you changed for the task. Ask first if a file also holds someone else's changes.
+- Use a single imperative line under 72 characters with no body. Push only on explicit approval for that push. This is a personal project, so merge finished, verified branches into `main` locally, without a pull request.
 
 ## Local development
 

@@ -40,7 +40,7 @@ export { Field, type FieldControlProps, type FieldProps } from "./Field";
 export { Notice, type NoticeProps } from "./Notice";
 export { PageHeading, type PageHeadingProps } from "./PageHeading";
 export { PatientHeader, type PatientHeaderProps } from "./PatientHeader";
-export { summaryLabel, workCounts, type WorkCount } from "./patientWork";
+export { summaryLabel, unreadWords, workCounts, type WorkCount } from "./patientWork";
 export {
   ReviewActionBar,
   type ReviewActionBarProps,
@@ -52,10 +52,8 @@ export {
   useShortcutSetting,
   type ReviewAction,
 } from "./reviewShortcuts";
-export { SortHeader } from "./SortHeader";
 export { SourceViewer, type SourceViewerProps } from "./SourceViewer";
 export { StateMessage, type StateMessageProps } from "./StateMessage";
 export { StatusLabel, type Tone } from "./StatusLabel";
 export { TabNav, type Tab } from "./TabNav";
 export { Tip, type TipProps } from "./Tip";
-export { useSortedRows, type SortDirection, type SortState } from "./useSortedRows";

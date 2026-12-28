@@ -2,9 +2,9 @@ import type { ReactNode } from 'react'
 import { Circle, CircleCheck, CircleDashed, LoaderCircle, OctagonAlert, TriangleAlert, type LucideIcon } from 'lucide-react'
 import './StatusLabel.css'
 
-/** The meaning a status's colour carries (docs/ux-redesign.md, "Colour: one meaning per hue").
+/** The meaning a status's colour carries (`../styles/README.md`, Meaning).
  *
- * Semantic tones, each with a default icon (proposal section 2, "Icons"):
+ * Semantic tones, each with a default icon:
  * - `ai`: the model wrote this and nobody has confirmed it. Circle-dashed, on a dashed edge.
  * - `human`: a named person confirmed this. Circle-check.
  * - `caution`: look before you trust. Triangle-alert.

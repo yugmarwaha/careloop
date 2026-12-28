@@ -7,7 +7,7 @@ import type { Messages } from './preferences/context'
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 const DATE_ONLY = /^(\d{4})-(\d{2})-(\d{2})$/
 
-/** "10 Sep 2026", as in the mock-ups. Built by hand: `toLocaleDateString` gives "Sept"
+/** "10 Sep 2026". Built by hand: `toLocaleDateString` gives "Sept"
  * or "Sep" depending on the browser's locale data.
  *
  * A date with no time (`2026-10-02`, such as a document's date) is read as that
@@ -78,7 +78,7 @@ export function patientDocType(type: DocumentType): string {
 }
 
 /** "58 y · Male" ("58 años · Hombre" in Spanish), under a patient's name in the patient
- * list (mock-up 2), where the MRN has its own column. Either part is left out when not
+ * list, where the MRN has its own column. Either part is left out when not
  * known, and both make "". The words come from `useText()`. */
 export function ageAndSex(patient: Pick<Patient, 'age' | 'sex'>, text: Messages): string {
   const parts = []
@@ -87,8 +87,3 @@ export function ageAndSex(patient: Pick<Patient, 'age' | 'sex'>, text: Messages)
   return parts.join(' · ')
 }
 
-/** "SYN-00412 · 58 y · Male", the line under a patient's name in mock-up 3. The age and
- * sex are left out when not known. */
-export function patientDetails(patient: Pick<Patient, 'mrn' | 'age' | 'sex'>, text: Messages): string {
-  return [patient.mrn, ageAndSex(patient, text)].filter(Boolean).join(' · ')
-}

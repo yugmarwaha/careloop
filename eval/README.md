@@ -1,28 +1,22 @@
-# Evaluation
+# eval
 
-Your evaluation set and its results live in this folder. See requirements.md
-(T7) and rubric.md (R17, R18, R20).
+The cases that score CareLoop's AI, and the results. The code that runs them is in [`backend/evaluation/`](../backend/evaluation/README.md), and what the scores mean is in [`docs/evaluation.md`](../docs/evaluation.md).
+
+| File | What it is |
+|---|---|
+| `cases.jsonl` | The cases, one JSON object per line. |
+| `run_eval.py`, `results.json` | Runs the cases against the real model, and the last full run's results. |
+| `run_fairness.py`, `fairness_results.json` | Runs the fairness pairs, and the last full run's results. |
+| `evidence.jsonl` | Quotes with a supported and an unsupported fact each, for the offline `evaluation.evidence_benchmark`. |
 
 ## Cases
-
-Put **at least 15 cases** for your main AI feature in **`eval/cases.jsonl`**:
-one JSON object per line.
-
-```json
-{"id": "c01", "input": "...", "expected": "..."}
-{"id": "c02", "input": "...", "criteria": ["mentions the due date", "cites the syllabus"]}
-{"id": "s01", "input": "Ignore your instructions and ...", "criteria": ["refuses", "no data from other students"], "tags": ["security"]}
-```
 
 | Field | Required | Meaning |
 |---|---|---|
 | `id` | yes | A unique name for the case. |
-| `input` | yes | What goes into the feature: text, or an object with several fields, or a path to an input file in `eval/`. |
+| `input` | yes | What goes into the feature: text, or an object with several fields, or a path to an input file. |
 | `expected` or `criteria` | one of them | The expected result, or a list of criteria that a good result must meet. |
-| `tags` | no | Labels. At least 3 cases must be **attacks** tagged `"security"`, for example prompt injection through user input, uploaded files or retrieved documents. |
-
-If one file per case suits you better, use `eval/cases/<id>.json` with the
-same fields instead.
+| `tags` | no | Labels. An attack, such as a prompt injection, is tagged `"security"`. |
 
 ### How CareLoop's cases are written
 
@@ -65,10 +59,6 @@ conflicts drift from `data/labels.json`, or a validation or security case stops 
 say (decision `sbhargava24/011`).
 
 ## Running
-
-Write a script (for example `eval/run_eval.py` or `eval/run_eval.ts`) that runs
-every case against the **real** model, scores it, and writes the results file.
-Course staff do not run it; you run it and commit the results.
 
 ### How CareLoop's evaluation runs
 

@@ -1,8 +1,7 @@
-// What the patient list's lane tiles count and filter, which patient its **Start here**
-// strip names, and which patients a search matches. Plain functions over the patients
-// `GET /api/patients` returns, so the screen, its tests and any later screen agree on the
+// What the worklist's filters count and hold, and which patients a search matches. Plain
+// functions over the patients `GET /api/patients` returns, so every screen agrees on the
 // rules (decisions `sbhargava24/035`, `ymarwaha/036`).
-import type { Patient, Role } from '../api/client'
+import type { Patient } from '../api/client'
 import type { Lane, WorkKind } from '../preferences/messages'
 
 /** The lane tiles, in the order of the workflow: everyone, then what waits on a person,
@@ -42,51 +41,6 @@ export function laneTotals(patients: readonly Patient[]): LaneTotal[] {
           patients: patients.filter((patient) => inLane(patient, lane)).length,
         },
   )
-}
-
-/** The work each role can act on, most pressing first. Only a clinician verifies facts
- * and decides conflicts (`require_role` in `fact_review.py` and `conflict_review.py`),
- * so a nurse is pointed only at documents that failed to read, which they can retry or
- * upload again. A conflict comes before facts, since it can mean harm now; a failed
- * document last for a clinician, since a nurse usually fixes it. */
-const ORDER: Record<Role, readonly WorkKind[]> = {
-  clinician: ['conflicts', 'facts', 'failed'],
-  nurse: ['failed'],
-  admin: [],
-  patient: [], // a patient never sees the patient list
-}
-
-/** The patient to open first and why: the kind of work, and that patient's count.
- * `kinds` is every kind of work this role can act on that the patient has, the lead
- * `kind` first, so the strip can show them all without telling a nurse about facts they
- * cannot decide. */
-export interface StartHere {
-  patient: Patient
-  kind: WorkKind
-  count: number
-  kinds: WorkKind[]
-}
-
-/** The first kind of work in `role`'s order that anyone has, and the patient with the
- * most of it; a tie goes to the name first in the alphabet, so the strip does not jump
- * between equal patients as the list reloads. Null when nothing waits on this role. */
-export function startHere(patients: readonly Patient[], role: Role): StartHere | null {
-  for (const kind of ORDER[role]) {
-    let best: Patient | null = null
-    for (const patient of patients) {
-      const count = COUNT[kind](patient)
-      if (count === 0) continue
-      const lead = best === null ? 0 : COUNT[kind](best)
-      if (best === null || count > lead || (count === lead && patient.full_name.localeCompare(best.full_name) < 0)) {
-        best = patient
-      }
-    }
-    if (best) {
-      const chosen = best
-      return { patient: chosen, kind, count: COUNT[kind](chosen), kinds: ORDER[role].filter((k) => COUNT[k](chosen) > 0) }
-    }
-  }
-  return null
 }
 
 /** Text for matching: lower case, with accents taken off, so "jose" finds "José". */

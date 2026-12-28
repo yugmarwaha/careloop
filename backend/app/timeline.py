@@ -1,4 +1,4 @@
-"""The patient's timeline (mock-up 7): what each document established, in date order.
+"""The patient's timeline: what each document established, in date order.
 
 The timeline shows only accepted facts, the approved and corrected ones from
 `fact_review.accepted_facts`, the same facts the summary is built from. Each entry is
@@ -34,7 +34,7 @@ from app.users import User
 router = APIRouter(tags=["timeline"])
 PatientStaff = Annotated[User, Depends(require_patient_access)]
 
-# The order kinds are listed within an entry, as in mock-up 7: what the patient has,
+# The order kinds are listed within an entry: what the patient has,
 # then what they react to, then what they take, then what was measured.
 KIND_ORDER = [FactKind.diagnosis, FactKind.allergy, FactKind.medication, FactKind.lab_result]
 

@@ -12,10 +12,10 @@ import type { Tone } from './StatusLabel'
  * as one more reason to look, and never gates a decision (decision `ymarwaha/024`). */
 export const LOW_CONFIDENCE = 0.8
 
-/** Each status's tone, icon and word (proposal section 5, Facts tab, "Statuses"): the
+/** Each status's tone, icon and word: the
  * model's unconfirmed output is the AI tone, a failed check amber, a person's decision
  * green, a rejection neutral. The API's `approved` reads "Verified": the button stays
- * **Approve**, its result is a verified fact (proposal section 10, answer 1). Corrected
+ * **Approve**, its result is a verified fact. Corrected
  * and Rejected name their own icon, since the tone's default would make them look like
  * Verified and an inert neutral. */
 const LABELS: Record<FactStatus, { tone: Tone; icon: LucideIcon; words: string }> = {

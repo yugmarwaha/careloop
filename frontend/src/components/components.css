@@ -481,80 +481,6 @@ input[type='radio'] {
   white-space: nowrap;
 }
 
-.data-table--interactive tbody tr {
-  position: relative;
-  cursor: pointer;
-}
-
-.data-table--interactive tbody tr > * {
-  transition: background var(--motion-fast);
-}
-
-.data-table--interactive tbody tr:hover > * {
-  background: var(--color-row-hover);
-}
-
-.data-table--interactive tbody tr:focus-within > * {
-  background: var(--color-row-selected);
-}
-
-.data-table--interactive tbody tr:focus-within > :first-child {
-  box-shadow: inset 2px 0 0 var(--color-accent);
-}
-
-.data-table--interactive tbody a:focus-visible {
-  outline-offset: var(--focus-offset);
-}
-
-.data-table__row-link {
-  font-weight: var(--weight-semibold);
-  color: var(--color-ink);
-  text-decoration: none;
-}
-
-.data-table__row-link:hover,
-.data-table--interactive tbody tr:hover .data-table__row-link {
-  color: var(--color-accent);
-  text-decoration: none;
-}
-
-.data-table--interactive .data-table__row-link::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-}
-
-.data-table--interactive tbody :is(button, a:not(.data-table__row-link), input, select) {
-  position: relative;
-  z-index: 1;
-}
-
-.sort-header {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  padding: 0;
-  font: inherit;
-  font-weight: inherit;
-  letter-spacing: inherit;
-  text-transform: inherit;
-  color: inherit;
-  background: none;
-  border: 0;
-  cursor: pointer;
-}
-
-.sort-header:hover,
-[aria-sort] .sort-header {
-  color: var(--color-ink);
-}
-
-.sort-header__icon {
-  flex: none;
-  width: 14px;
-  height: 14px;
-}
-
 /* ---- Dialog ---------------------------------------------------------------------- */
 .dialog-backdrop {
   position: fixed;
@@ -752,26 +678,6 @@ input[type='radio'] {
   outline: none;
   border-color: var(--color-accent);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 18%, transparent);
-}
-
-/* A label-over-value pair in a key facts strip. */
-.kv {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
-.kv__label {
-  font-size: var(--text-12);
-  font-weight: var(--weight-medium);
-  color: var(--color-ink-subtle);
-}
-
-.kv__value {
-  font-size: var(--text-14);
-  font-weight: var(--weight-medium);
-  color: var(--color-ink);
 }
 
 /* A skeleton bar while something loads. */

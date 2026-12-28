@@ -1,7 +1,6 @@
 /* The admin console: users on 8 of 12 columns, patient access on the other 4, audit
    events full width under both (.grid-12 in index.css). Every card is flush with a
-   .card__header row; tables are the shared .data-table, read-only, so none is
-   .data-table--interactive. Tokens only. */
+   .card__header row; tables are the shared .data-table. Tokens only. */
 
 .admin-page > .notice {
   margin-bottom: var(--space-4);

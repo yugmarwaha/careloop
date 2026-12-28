@@ -39,7 +39,7 @@ function contrast(a: string, b: string): number {
 const TEXT = 4.5
 const UI = 3
 
-// Every pair the components draw (docs/mockups/redesign/proposal.md, section 2).
+// Every pair the components draw.
 // A new token pairing belongs here.
 const pairs: [foreground: string, background: string, minimum: number][] = [
   // Text on the neutral base.

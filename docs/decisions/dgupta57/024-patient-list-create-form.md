@@ -6,7 +6,7 @@
 
 ## Context
 
-The patient list (mock-up 2) lists the user's assigned patients and offers **Create patient** (`docs/spec.md`, Screens). The backend was already built (`POST /patients`, decision `014`): it assigns the creator, upper-cases the MRN and answers 409 when the MRN is taken. Three choices were left to the screen: where the form opens, where the user goes after a create, and how a refusal is shown. Decision `raggarwal24/010` asks that every action that removes its own control move focus to where the work continues and announce its result in a `role="status"` element that is on the page from the start.
+The patient list (mock-up 2) lists the user's assigned patients and offers **Create patient** (`docs/specs/patients.md`, Screens). The backend was already built (`POST /patients`, decision `014`): it assigns the creator, upper-cases the MRN and answers 409 when the MRN is taken. Three choices were left to the screen: where the form opens, where the user goes after a create, and how a refusal is shown. Decision `raggarwal24/010` asks that every action that removes its own control move focus to where the work continues and announce its result in a `role="status"` element that is on the page from the start.
 
 ## Decision
 

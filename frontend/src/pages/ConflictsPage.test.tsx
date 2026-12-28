@@ -1,9 +1,10 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { createMemoryRouter, RouterProvider } from 'react-router'
-import { describe, expect, it, vi } from 'vitest'
-import type { Conflict, ConflictsView, FactValues, ReviewFact, Role } from '../api/client'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import type { Conflict, ConflictsView, FactValues, Patient, ReviewFact, Role } from '../api/client'
 import { routes } from '../routes'
-import { answerWorkspace } from './workspace.testing'
+import { POLL_MS } from './DocumentsPage'
+import { answerWorkspace, TEST_PATIENT } from './workspace.testing'
 
 const NONE = {
   dose: null, dose_unit_text: null, frequency: null, route: null, active: null,
@@ -75,17 +76,19 @@ const ACTIONS = {
 
 /** A fake conflicts backend for patient 5. Every request is recorded in `calls` with
  * its JSON body. A blank note gets 422, as from the backend; `answer` replaces the next
- * action's answer, and `reload` the answer to every later load of the list. */
-function fakeServer(options: { role?: Role; view?: Partial<ConflictsView> | Response } = {}) {
+ * action's answer, and `reload` the answer to every later load of the list. `patient` is
+ * what the chart's header loads, which a test can change between polls. */
+function fakeServer(options: { role?: Role; view?: Partial<ConflictsView> | Response; patient?: Partial<Patient> | Response; documents?: object[] | Response } = {}) {
   const view = options.view instanceof Response ? null : { conflicts: conflicts(), unnormalized_count: 0, ...options.view }
+  const patient = { ...TEST_PATIENT, ...(options.patient instanceof Response ? {} : options.patient) }
   const calls: { call: string; body?: { note: string | null } }[] = []
-  const state: { answer: (() => Response) | null; reload: (() => Response) | null } = { answer: null, reload: null }
+  const state: { answer: (() => Response) | null; reload: (() => Response | Promise<Response>) | null } = { answer: null, reload: null }
 
   vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
     const method = init?.method ?? 'GET'
     const body = init?.body ? JSON.parse(String(init.body)) : undefined
     calls.push({ call: `${method} ${url}`, body })
-    const heading = answerWorkspace(url)
+    const heading = answerWorkspace(url, options.patient instanceof Response ? options.patient.clone() : patient)
     if (heading) return heading
     if (url === '/api/auth/me') {
       return Response.json({ id: 2, email: 'pnair@clinic.example', full_name: 'Priya Nair', role: options.role ?? 'clinician' })
@@ -94,9 +97,11 @@ function fakeServer(options: { role?: Role; view?: Partial<ConflictsView> | Resp
       if (state.reload) return state.reload()
       return options.view instanceof Response ? options.view : Response.json(view)
     }
-    if (url === '/api/patients/5/documents') return Response.json([
-      { id: 1, document_date: '2026-09-02' }, { id: 2, document_date: '2026-10-02' },
-    ])
+    if (url === '/api/patients/5/documents') {
+      return options.documents instanceof Response ? options.documents.clone() : Response.json(options.documents ?? [
+        { id: 1, document_date: '2026-09-02' }, { id: 2, document_date: '2026-10-02' },
+      ])
+    }
     const page = url.match(/^\/api\/documents\/(\d+)\/pages\/(\d+)$/)
     if (page && view) {
       // The page holds every quote the conflicts cite on it, between two lines of its own.
@@ -126,7 +131,7 @@ function fakeServer(options: { role?: Role; view?: Partial<ConflictsView> | Resp
     }
     return Response.json({ detail: 'Not found' }, { status: 404 })
   }))
-  return { calls, state, view }
+  return { calls, state, view, patient }
 }
 
 function openConflicts(query = '') {
@@ -156,6 +161,227 @@ describe('the Possible conflicts tab', () => {
     expect(await screen.findByText('No possible conflicts')).toBeInTheDocument()
     expect(screen.getByText(/The rules run again after each document is read/)).toBeInTheDocument()
     expect(screen.queryByText(/not normalized/)).not.toBeInTheDocument()
+  })
+
+  it.each([
+    ['with no conflicts', { conflicts: [] }, ''],
+    ['with none in the linked document', {}, '?document=99'],
+    ['with conflicts listed', {}, ''],
+  ])('warns that a conflict may be missing while drug names wait, %s', async (_, view, query) => {
+    fakeServer({ view: { ...view, unnormalized_count: 2 } })
+    openConflicts(query)
+    expect(await screen.findByText(/2 drug names are not normalized yet/)).toBeInTheDocument()
+  })
+
+  it.each([
+    ['a failed document', { failed_document_count: 1 }, /^1 document could not be read, so a conflict may be missing\./],
+    ['documents still being read', { reading_document_count: 2 }, /^2 documents are still being read, so a conflict may be missing\./],
+    ['both', { failed_document_count: 1, reading_document_count: 1 },
+      /^1 document could not be read and 1 is still being read, so a conflict may be missing\./],
+  ])('warns that a conflict may be missing with %s, whether or not any is listed', async (_, patient, words) => {
+    for (const view of [{ conflicts: [] }, {}]) {
+      fakeServer({ view, patient })
+      openConflicts()
+      const warning = await screen.findByText(words)
+      expect(within(warning).getByRole('link', { name: 'Go to Documents' })).toHaveAttribute('href', '/patients/5/documents')
+      cleanup()
+    }
+  })
+
+  it.each([
+    ['counts the documents itself', [{ id: 1, status: 'failed' }, { id: 2, status: 'queued' }, { id: 3, status: 'done' }],
+      /^1 document could not be read and 1 is still being read, so a conflict may be missing\./],
+    ['says their state is unknown', Response.json({ detail: 'Down.' }, { status: 503 }),
+      /^The state of the documents could not be loaded, so a conflict may be missing\./],
+  ])('still warns when the chart header cannot load: %s', async (_, documents, words) => {
+    fakeServer({ view: { conflicts: [] }, patient: Response.json({ detail: 'Down.' }, { status: 503 }), documents })
+    openConflicts()
+    expect(await screen.findByText(words)).toBeInTheDocument()
+  })
+
+  it('gives no such warning once every document is read', async () => {
+    fakeServer({ view: { conflicts: [] } })
+    openConflicts()
+    await screen.findByText('No possible conflicts')
+    await screen.findByText(TEST_PATIENT.mrn)
+    expect(screen.queryByText(/may be missing/)).not.toBeInTheDocument()
+  })
+
+  describe('while a document is being read', () => {
+    afterEach(() => {
+      vi.useRealTimers()
+    })
+
+    it('lists the conflicts it brings, keeping a note being written', async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true })
+      const all = conflicts()
+      const { view, patient } = fakeServer({ view: { conflicts: [all[1]] }, patient: { reading_document_count: 1 } })
+      openConflicts()
+      await screen.findByText(/1 document is still being read/)
+      const open = await card('potassium')
+      fireEvent.click(within(open).getByRole('button', { name: /^Conflict resolved/ }))
+      fireEvent.change(within(open).getByLabelText(/^Note/), { target: { value: 'Asked the lab' } })
+
+      view!.conflicts = all
+      patient.reading_document_count = 0
+      await act(() => vi.advanceTimersByTimeAsync(POLL_MS))
+
+      expect(await card('penicillin and Amoxil')).toBeInTheDocument()
+      expect(screen.queryByText(/still being read/)).not.toBeInTheDocument()
+      expect(within(await card('potassium')).getByLabelText(/^Note/)).toHaveValue('Asked the lab')
+    })
+
+    it('keeps a decision made before a late reload answers', async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true })
+      const { state, patient } = fakeServer({ view: { conflicts: [conflicts()[1]] }, patient: { reading_document_count: 1 } })
+      openConflicts()
+      const open = await card('potassium')
+      await screen.findByText(/1 document is still being read/)
+
+      // The first reload was answered by the server before the decision, and arrives after it.
+      let answer: (response: Response) => void = () => undefined
+      const late = Response.json({ conflicts: [conflicts()[1]], unnormalized_count: 0 })
+      state.reload = () => {
+        state.reload = null
+        return new Promise<Response>((resolve) => { answer = resolve })
+      }
+      patient.reading_document_count = 0
+      await act(() => vi.advanceTimersByTimeAsync(POLL_MS))
+      expect(state.reload).toBeNull()
+
+      fireEvent.click(within(open).getByRole('button', { name: /^Conflict resolved/ }))
+      fireEvent.change(within(open).getByLabelText(/^Note/), { target: { value: 'Asked the lab' } })
+      fireEvent.click(within(open).getByRole('button', { name: /^Mark resolved/ }))
+      await screen.findByText('Resolved: potassium.')
+      const history: string[] = []
+      const watch = new MutationObserver(() => {
+        history.push(within(open).queryByRole('button', { name: /^Reopen/ }) ? 'resolved' : 'open')
+      })
+      watch.observe(document.body, { childList: true, subtree: true })
+      await act(async () => {
+        answer(late)
+        await vi.advanceTimersByTimeAsync(50)
+      })
+      watch.disconnect()
+      expect(within(await card('potassium')).getByRole('button', { name: /^Reopen/ })).toBeInTheDocument()
+      expect(history).not.toContain('open')
+    })
+
+    it('says when that reload fails, keeps the list, and can try again', async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true })
+      const { state, patient, view } = fakeServer({ view: { conflicts: [] }, patient: { reading_document_count: 1 } })
+      openConflicts()
+      await screen.findByText(/1 document is still being read/)
+
+      state.reload = () => Response.json({ detail: 'The server is busy.' }, { status: 503 })
+      patient.reading_document_count = 0
+      await act(() => vi.advanceTimersByTimeAsync(POLL_MS))
+      const alert = await screen.findByText(/This list may be out of date\./)
+
+      state.reload = null
+      view!.conflicts = conflicts()
+      fireEvent.click(within(alert).getByRole('button', { name: 'Try again' }))
+      expect(await card('potassium')).toBeInTheDocument()
+      expect(screen.queryByText(/may be out of date/)).not.toBeInTheDocument()
+      // The button pressed is gone, so focus goes to the list and not to the page.
+      expect(screen.getByRole('region', { name: 'Possible conflicts' })).toHaveFocus()
+    })
+
+    it('ignores a slow first answer that arrives after the reload', async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true })
+      const { state, patient } = fakeServer({ patient: { reading_document_count: 1 } })
+      let answer: (response: Response) => void = () => undefined
+      state.reload = () => {
+        state.reload = null
+        return new Promise<Response>((resolve) => { answer = resolve })
+      }
+      openConflicts()
+      await screen.findByText(TEST_PATIENT.mrn)
+      patient.reading_document_count = 0
+      await act(() => vi.advanceTimersByTimeAsync(POLL_MS))
+      await card('potassium')
+      await act(async () => {
+        answer(Response.json({ conflicts: [], unnormalized_count: 0 }))
+        await vi.advanceTimersByTimeAsync(50)
+      })
+      expect(await card('potassium')).toBeInTheDocument()
+    })
+
+    describe('and a conflict is decided in the meantime', () => {
+      const potassium = conflicts()[1]
+      const decidedBy = (decided_by: number): Conflict => ({
+        ...potassium, status: 'resolved',
+        decision: { decided_by, decider_name: 'Sam Lee', decided_at: DECIDED_AT, note: 'Lab confirmed mmol/L.' },
+      })
+
+      /** Opens the tab with one open conflict while two documents are being read. */
+      async function reading() {
+        vi.useFakeTimers({ shouldAdvanceTime: true })
+        const server = fakeServer({ view: { conflicts: [potassium] }, patient: { reading_document_count: 2 } })
+        openConflicts()
+        await card('potassium')
+        await screen.findByText(/2 documents are still being read/)
+        /** One more document is read, and the list then holds `list`. */
+        const finish = async (...list: Conflict[]) => {
+          server.view!.conflicts = list
+          server.patient.reading_document_count -= 1
+          await act(() => vi.advanceTimersByTimeAsync(POLL_MS))
+          await waitFor(() => expect(server.calls.filter((c) => c.call === 'GET /api/patients/5/conflicts').length)
+            .toBe(3 - server.patient.reading_document_count))
+        }
+        return { ...server, finish }
+      }
+
+      it('is not listed under a filter it does not match', async () => {
+        const { finish } = await reading()
+        await show('Dismissed')
+        await finish(decidedBy(9))
+        expect(screen.queryByRole('region', { name: 'potassium' })).not.toBeInTheDocument()
+      })
+
+      it('moves focus from its note to its heading', async () => {
+        const { finish } = await reading()
+        const open = await card('potassium')
+        fireEvent.click(within(open).getByRole('button', { name: /^Conflict resolved/ }))
+        within(open).getByLabelText(/^Note/).focus()
+        await finish(decidedBy(9))
+        await waitFor(() => expect(screen.getByRole('heading', { name: 'potassium' })).toHaveFocus())
+      })
+
+      it('drops the message once the conflict is open again', async () => {
+        const { finish } = await reading()
+        await finish(decidedBy(9))
+        expect(await screen.findByText(/has already been decided/)).toBeInTheDocument()
+        await finish(potassium)
+        await waitFor(() => expect(screen.queryByText(/has already been decided/)).not.toBeInTheDocument())
+      })
+
+      it('says nothing when the decision is the reader’s own', async () => {
+        const { finish } = await reading()
+        await finish(decidedBy(2))
+        await within(await card('potassium')).findByRole('button', { name: /^Reopen/ })
+        expect(screen.queryByText(/has already been decided/)).not.toBeInTheDocument()
+      })
+    })
+
+    it('says so when someone else decided a conflict in the meantime', async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true })
+      const { patient, view } = fakeServer({ view: { conflicts: [conflicts()[1]] }, patient: { reading_document_count: 1 } })
+      openConflicts()
+      const open = await card('potassium')
+      await screen.findByText(/1 document is still being read/)
+      fireEvent.click(within(open).getByRole('button', { name: /^Conflict resolved/ }))
+      fireEvent.change(within(open).getByLabelText(/^Note/), { target: { value: 'Asked the lab' } })
+
+      view!.conflicts = [{ ...conflicts()[1], status: 'resolved', history: conflicts()[2].history,
+        decision: { ...conflicts()[2].decision!, decided_by: 9 } }]
+      patient.reading_document_count = 0
+      await act(() => vi.advanceTimersByTimeAsync(POLL_MS))
+
+      const decided = await card('potassium')
+      expect(await within(decided).findByRole('alert')).toHaveTextContent(
+        'This conflict has already been decided. A note being written here was not saved.')
+    })
   })
 
   it('shows the server’s message when the conflicts cannot be loaded', async () => {

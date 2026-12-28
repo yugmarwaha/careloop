@@ -11,7 +11,7 @@
 - **The rule is "never HTML", not "safe HTML".** CareLoop never needs markup from a person, a file or the model, so every such string is a React text node.
 - **ESLint enforces it for all of `frontend/src`.** `no-restricted-syntax` in `frontend/eslint.config.js` fails on `dangerouslySetInnerHTML`, on `innerHTML` and `outerHTML`, and on `insertAdjacentHTML`. Lint fails on any error in CI, so a new screen cannot bring raw HTML back.
 - **A test for each kind of text** puts markup in it and checks that it shows as text and builds no element. The tests cover the Facts tab (note, name, transcribed page), the conflicts tab (note, quote, reasons), the summary (sentence) and evidence search (passage).
-- **Where each output shows its source, and how a clinician overrides it, is one table** in `docs/spec.md`, **Human control**, instead of a line in each AI pipeline subsection only.
+- **Where each output shows its source, and how a clinician overrides it, is one table** in `docs/specs/ai-safety.md`, **Human control**, instead of a line in each AI pipeline subsection only.
 
 ## Rejected
 - **A sanitizer such as DOMPurify.** It would allow some HTML, and nothing in CareLoop needs any. It would also add a dependency whose settings decide what is safe.

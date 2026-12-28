@@ -90,7 +90,7 @@ The frontend is React and TypeScript, built with Vite. The backend is Python wit
 | [`backend/`](backend/README.md) | The API and worker, and how to run and test them on their own |
 | [`data/`](data/README.md) | The synthetic patients and documents, and the scripts that make them |
 | [`eval/`](eval/README.md) | The cases that score the AI, and the results |
-| [`docs/`](docs/README.md) | The [specification](docs/spec.md), [evaluation report](docs/evaluation.md), [threat model](docs/threat-model.md), [deployment guide](docs/deployment.md) and design decisions |
+| [`docs/`](docs/README.md) | The [specs](docs/specs/README.md), [evaluation report](docs/evaluation.md), [threat model](docs/threat-model.md), [deployment guide](docs/deployment.md) and design decisions |
 | [`AGENTS.md`](AGENTS.md) | The rules for contributing, for people and coding agents |
 
 To test the whole stack in a separate, temporary copy, run `sh smoke-test.sh`.

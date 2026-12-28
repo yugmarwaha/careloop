@@ -358,7 +358,7 @@ class ReviewOut(BaseModel):
 
 
 class FactOut(BaseModel):
-    """One fact as the review screen shows it (mock-up 4)."""
+    """One fact as the review screen shows it."""
 
     id: int
     patient_id: int

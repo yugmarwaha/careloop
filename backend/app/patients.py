@@ -7,7 +7,7 @@ database's unique constraint is the only check, so two creates of one MRN at onc
 end the same way as two in a row, with `PatientRefused` and nothing saved.
 
 `list_patients` and `get_patient` answer `PatientOut`, one shape for the patient list
-(mock-up 2) and the workspace heading. Each carries the patient's age, worked out here
+and the workspace heading. Each carries the patient's age, worked out here
 so every screen shows the same number; `waiting_count`, the patient's facts still
 Pending or Unverified (`fact_review.WAITING_STATUSES`); `open_conflict_count`
 (`conflicts.open_count`); `failed_document_count` and `reading_document_count`, its

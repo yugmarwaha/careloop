@@ -45,7 +45,7 @@ export interface WorkCount {
  * (ai), open conflicts (caution), documents that failed to read (caution, since the file
  * is saved and Retry works: decision `ymarwaha/020`), and the patient's open concerns
  * from the portal (caution: someone waits for an answer, answered on the Documents tab). A count is never red: red is only
- * for an allergy or a high-risk conflict itself (proposal section 10), and an open count
+ * for an allergy or a high-risk conflict itself, and an open count
  * mixes high-risk conflicts with missing details and the model's guesses. */
 export function workCounts(patient: Patient, text: Messages): WorkCount[] {
   const item = (kind: WorkCount['kind'], tab: WorkCount['tab'], count: number, tone: Tone): WorkCount => {
@@ -62,4 +62,15 @@ export function workCounts(patient: Patient, text: Messages): WorkCount[] {
     item('failed', 'documents', patient.failed_document_count, 'caution'),
     item('concerns', 'documents', patient.open_concern_count, 'caution'),
   ]
+}
+
+/** "3 documents could not be read and 1 is still being read", or null when every
+ * document was read. Said wherever an unread document could change what is shown. */
+export function unreadWords({ failed, reading }: { failed: number; reading: number }): string | null {
+  const documents = (count: number) => (count === 1 ? '1 document' : `${count} documents`)
+  const isBeingRead = (count: number) => (count === 1 ? 'is still being read' : 'are still being read')
+  if (failed > 0 && reading > 0) return `${documents(failed)} could not be read and ${reading} ${isBeingRead(reading)}`
+  if (failed > 0) return `${documents(failed)} could not be read`
+  if (reading > 0) return `${documents(reading)} ${isBeingRead(reading)}`
+  return null
 }

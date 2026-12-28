@@ -39,8 +39,7 @@ async function loadHome(): Promise<HomeData> {
   return { me, overview, record, documents }
 }
 
-/** The patient's Home page, at `/portal` (docs/plans/patient-portal.md, What the
- * patient sees): who they are, a way into each part of their record with a one-line
+/** The patient's Home page, at `/portal` (docs/specs/patient-portal.md): who they are, a way into each part of their record with a one-line
  * summary, the overview their clinician approved, their allergies, the newest
  * documents, and their care team. */
 export default function PortalHomePage() {

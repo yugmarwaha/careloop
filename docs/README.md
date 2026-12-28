@@ -1,26 +1,32 @@
 # docs
 
-The project's required documents. The code and the evaluation set live elsewhere.
-
-| File | What it is |
+| Path | What it is |
 |---|---|
-| `proposal.md` | The proposal. Due Wed Nov 18, 11:59 PM. |
-| `spec.md` | The specification. The optional first version is due Wed Nov 25, and the final version Tue Dec 8. |
-| `schedule.md` | Who does each checkpoint of each task, and on which day, to finish by Mon Nov 30. |
-| `workflow.md` | Every checkpoint in the order of work, with what each one needs first. |
-| `ux-redesign.md` | The frontend redesign: personas, workflows, the design system, the components to build in order, and the usability metrics. |
-| `deployment.md` | The Google Cloud VM, its service account and IP, how it calls the OpenAI API with its key, and the commands that rebuild it. |
-| `evaluation.md` | How the AI feature was scored, the scores, the failures found and what changed because of them, with the fairness results. Each teammate writes the section for their own cases. |
-| `expo.md` | What the team needs at the expo table on Dec 11: the demo plan, the demo inputs, the backup plan, and short answers on security, fairness and the evaluation. Each teammate writes the section for their own checkpoint. |
-| `accessibility.md` | The keyboard and screen-reader audit (`RT4CP9`) and the same pass on each screen built after it, the patient list (`DT4CP7`, `DT4CP9`) and the Possible conflicts tab (`DT4CP8`): how it was checked, what passes, what was fixed, and what is still unchecked. |
-| `threat-model.md` | How data moves through CareLoop, its trust boundaries, and each threat with how it is reduced or why it is accepted. Each teammate adds their slice's threats. |
+| [`specs/`](specs/README.md) | What CareLoop does now, one file per area, with how to write a spec. Start here before changing a feature. |
+| [`decisions/`](decisions/README.md) | Why the big choices were made and what was rejected. Read the ones for your area before you change it. |
+| [`deployment.md`](deployment.md) | The Google Cloud VM, how a merge reaches it, HTTPS, and the commands that rebuild it. |
+| [`threat-model.md`](threat-model.md) | How data moves through CareLoop, its trust boundaries, and each threat with how it is reduced or why it is accepted. |
+| [`evaluation.md`](evaluation.md) | How the AI was scored, the scores, the failures found, and the fairness results. |
+| [`accessibility.md`](accessibility.md) | The keyboard and screen-reader audit: what passes, what was fixed, and what is unchecked. |
+| [`performance/`](performance/README.md) | What was measured and changed to make the pipeline and the app faster. |
+| [`design-review.md`](design-review.md) | The direction approved for each redesigned staff screen. |
+| [`design-skills.md`](design-skills.md) | The design skills installed in this repository, and when to use each. |
 
+## Who built what
 
-Read a subfolder's `README.md` before you work in it:
+From the original project proposal. Every member also worked across the frontend, backend, database, AI and tests for their features.
 
-- [`performance/`](performance/README.md): what we measured and changed to make the pipeline and the app faster, with the times before and after.
-- [`plans/`](plans/README.md): implementation plans for agreed features not yet built, task by task, such as the patient portal.
-- [`decisions/`](decisions/README.md): one record per design decision, with the options we rejected and why. Read the ones for your area before you change it.
-- [`mockups/`](mockups/README.md): the mock-ups of the main screens, due with the proposal.
-- [`video/`](video/README.md): the 2-minute demo video, due Tue Dec 8.
-- [`images/`](images/README.md): images that the Markdown documents embed.
+| Name | NetID | Main area |
+|---|---|---|
+| Samarth Bhargava | sbhargava24 | Access, retrieval and safety: backend scaffold; sign-in, roles and patient access; sign-in and admin screens; model-output validation and prompt-injection guardrails; document chunks, embeddings and patient-scoped evidence search; backend CI jobs; Workload Identity Federation and the deploy job; access-control tests; threat model and fairness test |
+| Yug Marwaha | ymarwaha | Gemini model client; Docker Compose; shared `Fact` schema with the `documents` and `facts` tables; job queue and AI worker; document API and upload guardrails; document reading and extraction; patient workspace and timeline screens; model-detected contradictions (C5); smoke-test CI job; Compute Engine VM and Vertex AI access; root README; frontend scaffold; patients table |
+| Devansh Gupta | dgupta57 | Patients and conflicts: Synthea synthetic data with planted conflicts; recorded model responses for CI tests; patient API and patient list screen; drug-name normalization with the `drug_aliases` cache; `conflicts` table and conflict rules C1 to C4; conflict API and conflicts screen; seeding the deployed database; evaluation script, conflict cases and scorer, evaluation runs and `docs/evaluation.md`; normalization and conflict threats; SAST and secret-detection fixes |
+| Rishabh Aggarwal | raggarwal24 | Fact review, conflicts and timeline screens; review and audit APIs; summary generation and citation check; end-to-end tests; CI lint and test jobs; specification; video |
+
+## Removed course documents
+
+The proposal, schedule, workflow, expo notes, first redesign plan, portal build plan and mock-ups are only in Git history. Older decision records and docs still name them, and checkpoint IDs such as `RT4CP9` come from the schedule. To read one:
+
+```bash
+git show 2fb670f:docs/schedule.md
+```

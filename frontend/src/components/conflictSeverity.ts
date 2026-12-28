@@ -1,12 +1,11 @@
 // What each conflict rule means for the screen: its severity tier, its words, the one
 // sentence its alert says, and the order the Possible conflicts tab lists conflicts in.
 // Kept apart from ConflictComparison.tsx so that file exports only components (fast
-// refresh), and so the tiers live in one place (docs/ux-redesign.md, States; decision
-// ymarwaha/020).
+// refresh), and so the tiers live in one place (decision `ymarwaha/020`).
 import { Info, OctagonAlert, TriangleAlert, type LucideIcon } from 'lucide-react'
 import type { Conflict, ConflictRule } from '../api/client'
 
-/** How much harm a rule can mean (docs/ux-redesign.md, States; decision `ymarwaha/020`):
+/** How much harm a rule can mean (decision `ymarwaha/020`):
  * C1 to C3 can harm a patient, so they are the only red; C5 is the model's guess, so it
  * asks for a look; C4 is a gap, not a disagreement. */
 export type Tier = 'risk' | 'caution' | 'neutral'

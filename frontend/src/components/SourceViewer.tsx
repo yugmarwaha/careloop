@@ -35,7 +35,7 @@ const START_ZOOM = 1
 
 /** A fact's source page, as the evidence check read it: the text on a white sheet of
  * paper over a quiet desk, every quote on it marked in pale yellow and the selected
- * fact's quote in full yellow (proposal section 10). The text is rendered as text, never
+ * fact's quote in full yellow. The text is rendered as text, never
  * HTML: it came from an uploaded file. Fact review and conflicts share it.
  *
  * One toolbar row above the desk holds everything that moves the view (decision

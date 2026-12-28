@@ -5,7 +5,7 @@
 - **Checkpoint:** `ST11CP1`
 
 ## Context
-At the expo, any member may be asked about any part of the project (guidelines.md, "During the expo blocks"). Four checkpoints produce expo material: the demo plan (`RT11CP1`), the demo inputs (`DT11CP1`), the backup plan (`YT11CP1`) and the answers on security, fairness and evaluation (`ST11CP1`). The answers repeat numbers that already live in `docs/evaluation.md`, `docs/threat-model.md` and `docs/spec.md`, and those documents still change until Dec 8.
+At the expo, any member may be asked about any part of the project (guidelines.md, "During the expo blocks"). Four checkpoints produce expo material: the demo plan (`RT11CP1`), the demo inputs (`DT11CP1`), the backup plan (`YT11CP1`) and the answers on security, fairness and evaluation (`ST11CP1`). The answers repeat numbers that already live in `docs/evaluation.md`, `docs/threat-model.md` and `docs/specs/`, and those documents still change until Dec 8.
 
 ## Decision
 One file, `docs/expo.md`, with a section per checkpoint and its owner, in the same pattern as `evaluation.md` and `threat-model.md`. Samarth's section gives each answer in a few sentences to say aloud, then a "Show:" line naming the file, function, threat or screen to point at. Each number in an answer is copied from one of the three documents above, never measured anew, and the section says to change the answer when its source changes. Scores not measured yet (extraction and conflicts, from `DT7CP5`) are named as missing rather than guessed.

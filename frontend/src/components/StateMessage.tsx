@@ -5,7 +5,7 @@ import { Notice } from './Notice'
 import { useText } from '../preferences/context'
 
 /** How long a load must take before its skeleton shows. A load faster than this never
- * flashes a placeholder (docs/ux-redesign.md, StateMessage). */
+ * flashes a placeholder. */
 export const SKELETON_DELAY_MS = 300
 
 export type StateMessageProps =

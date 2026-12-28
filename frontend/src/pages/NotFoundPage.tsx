@@ -3,7 +3,7 @@ import { ArrowLeft } from 'lucide-react'
 import { PageHeading } from '../components'
 import './NotFoundPage.css'
 
-/** Any unknown path, and a patient the user cannot see (proposal section 5). One page
+/** Any unknown path, and a patient the user cannot see. One page
  * for both on purpose: saying which would tell a user that a patient they are not
  * assigned to exists. Centred: a picture drawn in code, the title, one sentence and the
  * way back to the start page. */

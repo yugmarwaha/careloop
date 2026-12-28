@@ -126,7 +126,7 @@
 }
 
 /* The words on the source page: the document's own text on a white sheet, upright,
-   in the one sans (proposal section 10). */
+   in the one sans. */
 .citation-chip__quote {
   padding: var(--space-2) var(--space-3);
   font-family: var(--font-sans);

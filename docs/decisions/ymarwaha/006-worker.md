@@ -5,7 +5,7 @@
 - **Checkpoint:** YT4CP2
 
 ## Context
-Reading takes 10 to 60 seconds, so it runs in an RQ worker. A document must never get stuck, and the user must see why a reading failed without seeing internals (`docs/spec.md`, Acceptance criteria).
+Reading takes 10 to 60 seconds, so it runs in an RQ worker. A document must never get stuck, and the user must see why a reading failed without seeing internals (`docs/specs/documents.md`, Done when).
 
 ## Decision
 - `run_reading` claims the document with one `UPDATE … WHERE status = 'queued'`; a second job for it finds nothing to do.

@@ -6,6 +6,11 @@
   gap: var(--space-3);
 }
 
+/* Focused only from code, after Try again; a ring around the whole list would say nothing. */
+.conflicts:focus {
+  outline: none;
+}
+
 .conflicts__toolbar {
   display: flex;
   flex-wrap: wrap;

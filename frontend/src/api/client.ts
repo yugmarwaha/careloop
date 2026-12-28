@@ -70,10 +70,6 @@ function post<T>(path: string, body?: unknown): Promise<T> {
   })
 }
 
-export interface Health {
-  status: 'ok'
-}
-
 /** `patient` is a portal account: it reads its own record through `/portal` only. */
 export type Role = 'nurse' | 'clinician' | 'admin' | 'patient'
 
@@ -597,7 +593,6 @@ export function portalFileUrl(documentId: number, page?: number): string {
 }
 
 export const api = {
-  health: () => request<Health>('/health'),
   /** Starts a session; the backend sets its HttpOnly cookie, which scripts never see. */
   logIn: (email: string, password: string) => post<User>('/auth/login', { email, password }),
   logOut: () => post<void>('/auth/logout'),
@@ -656,12 +651,6 @@ export const api = {
   // Fact review: staff read; only an assigned clinician decides (others get 403).
   /** Every fact of the patient, by document and then in extraction order. */
   facts: (patientId: number) => request<ReviewFact[]>(`/patients/${patientId}/facts`),
-  /** The patient's allergies for the banner: every allergy fact that is not Rejected,
-   * the AI-suggested ones included, since hiding an unreviewed penicillin allergy is
-   * the worse failure. Read from the facts list today; if `GET /patients/{id}` gains
-   * an allergy list, this is the one place to change. */
-  allergies: async (patientId: number) =>
-    (await api.facts(patientId)).filter((fact) => fact.current.kind === 'allergy' && fact.status !== 'rejected'),
   /** `acknowledgeUnverified` is the clinician's "I checked the original", which a fact
    * that `needs_acknowledgement` must carry (decision `ymarwaha/022`). */
   approveFact: (factId: number, note: string | null = null, acknowledgeUnverified = false) =>
