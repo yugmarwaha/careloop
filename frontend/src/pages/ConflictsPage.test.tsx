@@ -158,6 +158,16 @@ describe('the Possible conflicts tab', () => {
     expect(screen.queryByText(/not normalized/)).not.toBeInTheDocument()
   })
 
+  it.each([
+    ['with no conflicts', { conflicts: [] }, ''],
+    ['with none in the linked document', {}, '?document=99'],
+    ['with conflicts listed', {}, ''],
+  ])('warns that a conflict may be missing while drug names wait, %s', async (_, view, query) => {
+    fakeServer({ view: { ...view, unnormalized_count: 2 } })
+    openConflicts(query)
+    expect(await screen.findByText(/2 drug names are not normalized yet/)).toBeInTheDocument()
+  })
+
   it('shows the server’s message when the conflicts cannot be loaded', async () => {
     fakeServer({ view: Response.json({ detail: 'The database is not answering.' }, { status: 503 }) })
     openConflicts()

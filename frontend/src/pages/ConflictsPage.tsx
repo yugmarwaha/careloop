@@ -160,6 +160,13 @@ export default function ConflictsPage() {
           }}>Show all documents</button>
         </div>
       )}
+      {/* Outside the list's branches: an empty list is when a missing conflict matters most. */}
+      {waiting > 0 && (
+        <Notice tone="warn">
+          {waiting === 1 ? '1 drug name is' : `${waiting} drug names are`} not normalized yet, so a
+          conflict between two names for one drug may be missing.
+        </Notice>
+      )}
       {conflicts.length === 0 ? (
         <div className="card">
           <StateMessage variant="empty" art="conflicts" title="No possible conflicts">
@@ -192,12 +199,6 @@ export default function ConflictsPage() {
               </p>
             )}
           </div>
-          {waiting > 0 && (
-            <Notice tone="warn">
-              {waiting === 1 ? '1 drug name is' : `${waiting} drug names are`} not normalized yet, so a
-              conflict between two names for one drug may be missing.
-            </Notice>
-          )}
           {shown.length === 0 ? (
             <div className="card">
               <StateMessage variant="empty" art="done" title={`No ${current.label.toLowerCase()} conflicts`} />
