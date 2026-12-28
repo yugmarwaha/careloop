@@ -26,6 +26,21 @@ test('search stays usable in the responsive directory with legacy rail preferenc
   await expect(input).toBeFocused()
   await input.fill('SYN-00001')
   await expect(page.getByRole('rowheader')).toContainText('Demo Patient')
+
+  await page.setViewportSize({ width: 1280, height: 800 })
+  const rail = page.getByRole('banner')
+  const worklist = await rail.getByRole('link', { name: 'Worklist' }).boundingBox()
+  const patients = await rail.getByRole('link', { name: 'Patients' }).boundingBox()
+  expect(patients!.y).toBeGreaterThanOrEqual(worklist!.y + worklist!.height)
+  const title = await page.getByRole('heading', { level: 1 }).boundingBox()
+  expect(worklist!.x + worklist!.width).toBeLessThan(title!.x)
+  const search = await input.boundingBox()
+  const add = await page.getByRole('button', { name: 'Add patient' }).boundingBox()
+  expect(search!.x).toBeGreaterThan(title!.x + title!.width)
+  expect(search!.x + search!.width).toBeLessThan(add!.x)
+  expect(Math.abs(search!.y + search!.height / 2 - title!.y - title!.height / 2)).toBeLessThan(2)
+  await rail.getByRole('button', { name: /Demo Clinician/ }).click()
+  await expect(page.getByRole('button', { name: 'Log out' })).toBeInViewport()
 })
 
 test('secondary counts stay readable without horizontal scrolling at double text size', async ({ page }) => {

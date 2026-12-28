@@ -144,6 +144,18 @@ describe('search', () => {
   const JOSE: Patient = { ...AISHA, id: 8, mrn: 'SYN-00099', full_name: 'José Álvarez' }
   const search = () => screen.getByRole('searchbox', { name: 'Search by name or MRN' })
 
+  it('keeps search in the patient header and focuses it with the slash shortcut', async () => {
+    fakeServer([DANIEL, AISHA])
+    renderList()
+    await screen.findByRole('link', { name: 'Daniel Reyes' })
+
+    const header = screen.getByRole('heading', { level: 1 }).closest('header')
+    expect(header).toContainElement(search())
+    expect(header).toContainElement(screen.getByRole('button', { name: 'Add patient' }))
+    fireEvent.keyDown(document, { key: '/' })
+    expect(search()).toHaveFocus()
+  })
+
   it('clears with the clear button, giving the field focus, and with Escape', async () => {
     fakeServer([DANIEL, AISHA, JOSE])
     renderList()

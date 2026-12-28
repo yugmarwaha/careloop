@@ -1,6 +1,22 @@
-.worklist__search > input {
-  padding-right: var(--space-8);
+.rounds-hero .worklist__search > input {
+  height: 46px;
+  padding: 0 45px 0 42px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  font-size: 15px;
+  color: var(--color-ink);
+  background: var(--color-surface);
+  box-shadow: none;
 }
+
+.rounds-hero .worklist__search > input:focus {
+  outline: 3px solid #50c7b960;
+  outline-offset: 2px;
+  border-color: #138477;
+}
+
+.worklist__search > svg { width: 19px; height: 19px; left: 14px }
+.worklist__search:focus-within kbd { visibility: hidden }
 
 /* The browser's own clear button is hidden: the field draws its own. */
 .worklist__search > input::-webkit-search-cancel-button {
@@ -96,12 +112,12 @@
   position: relative;
   overflow: hidden;
   background: var(--ocean);
-  padding: 21px 0 83px;
+  padding: 26px 0 85px;
 }
-.rounds-wave { position: absolute; width: 61%; height: 153px; top: -28px; right: 0; pointer-events: none }
+.rounds-wave { opacity: .42; position: absolute; width: 61%; height: 153px; top: -28px; right: 0; pointer-events: none }
 .rounds-hero > div, .rounds-sheet { width: min(1180px,93%); margin: auto; position: relative }
-.rounds-hero > div { display: flex; justify-content: space-between; align-items: center; gap: 12px }
-.rounds-hero h1 { font-size: clamp(29px,2.6vw,40px); color: white; line-height: 1.2; margin: 0; letter-spacing: -.04em }
+.rounds-hero > div { display: grid; grid-template-columns: 1fr 39% .87fr; align-items: center; gap: 12px; min-height: 46px }
+.rounds-hero h1 { font-size: 30px; color: white; line-height: 1.2; margin: 0; letter-spacing: -.04em }
 .rounds-hero .button {
   background: #e1f8ef;
   color: #103e39;
@@ -109,7 +125,9 @@
   border-radius: 10px;
   white-space: nowrap;
   font-size: 14px;
-  min-height: 40px;
+  min-height: 44px;
+  grid-column: -2;
+  justify-self: end;
 }
 .rounds-hero .button:hover { background: white }
 .rounds-sheet {
@@ -145,20 +163,21 @@
   font-weight: 600;
 }
 .rounds-picks button[aria-pressed=true] span { background: var(--color-surface) }
-.worklist__search { flex: 1 1 245px; max-width: 340px }
 .worklist__search kbd { position: absolute; right: 10px; color: var(--color-ink-muted); pointer-events: none }
 .rounds-controls label { position: relative; display: flex; align-items: center }
 .rounds-controls label svg { position: absolute; left: 12px; pointer-events: none; color: var(--color-ink-muted) }
-.rounds-controls select, .rounds-controls input {
+.rounds-controls select {
   height: 40px;
   border-radius: 9px;
   border: 1px solid var(--line);
   color: var(--color-ink);
   padding-left: 34px;
   box-shadow: none;
+  background: var(--color-surface);
+  padding-right: 5px;
+  cursor: pointer;
+  font-size: 14px;
 }
-.rounds-controls select { background: var(--color-surface); padding-right: 5px; cursor: pointer; font-size: 14px }
-.rounds-controls input { background: color-mix(in srgb,var(--rounds-ink) 3%,var(--color-surface)) }
 .rounds-compare { width: 100%; border-collapse: separate; border-spacing: 0; text-align: left; font-size: 14px }
 .rounds-compare th, .rounds-compare td { padding: 12px; border-top: 1px solid var(--line); height: 78px }
 .rounds-compare th { width: 32%; padding-left: 20px; font-weight: 500 }
@@ -216,7 +235,10 @@
 .brief-loading { min-height: 96px; background: var(--tinted) }
 @media(max-width: 1130px) {
   .rounds-picks { width: 100% }
-  .worklist__search { max-width: none }
+}
+@media(max-width: 919px) {
+  .rounds-hero > div { grid-template-columns: minmax(0,1fr) auto }
+  .worklist__search { grid-column: 1/-1; grid-row: 2 }
 }
 @media(max-width: 840px) {
   .rounds-compare, .rounds-compare tbody { display: block }
@@ -240,7 +262,6 @@
   .rounds-controls label { flex: 1; min-width: 0 }
   .rounds-controls select { width: 100%; font-size: 13px }
   .rounds-picks button { padding: 7px; font-size: 13px }
-  .worklist__search { flex-basis: 100% }
   .rounds-person { grid-template-columns: 24px 1fr; gap: 6px }
   .rounds-initials { display: none }
   .rounds-compare tbody tr { grid-template-columns: minmax(0,1fr) 46px }

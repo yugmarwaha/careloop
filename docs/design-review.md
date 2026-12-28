@@ -2,7 +2,7 @@
 
 | Screen | Chosen direction | Status |
 | --- | --- | --- |
-| Staff dashboard | Rounds | Compact header, Compare table, Brief expanded row, Quick picks and Rail navigation with inline profile preferences approved |
+| Staff dashboard | Rounds | Inline header with patient search, Compare table, Brief expanded row, Quick picks and Rail navigation with inline profile preferences approved |
 | Add patient | Single form | Approved. MRN and full name required. Date of birth and sex optional. |
 | Individual patient chart | Evidence | Chronology approved. Show dated source excerpts newest first. |
 | Patient identity | Profile | Approved. Initials, name, labeled date of birth with age, sex, MRN and a link to compare conflicting allergy sources. |

@@ -185,15 +185,14 @@ export default function PatientListPage() {
 
   return (
     <div className="patient-list-page">
-      <div className="rounds-hero">
+      <header className="rounds-hero">
         <Wave />
         <div>
-          <div>
-            <h1>{title}</h1>
-          </div>
+          <h1>{title}</h1>
+          {queue.length > 0 && <SearchBox value={query} onChange={setQuery} />}
           {!empty && createPatient}
         </div>
-      </div>
+      </header>
       <div className="rounds-sheet">
         {/* The page's one status region: tests and screen readers rely on there being one. */}
         <p className="visually-hidden" role="status">
@@ -250,7 +249,6 @@ export default function PatientListPage() {
                   </button>
                 })}
               </div>
-              <SearchBox value={query} onChange={setQuery} />
               <label>
                 <CalendarDays aria-hidden="true" size={15} />
                 <select value={period} aria-label={labels.received} onChange={e => setPeriod(e.target.value)}>
