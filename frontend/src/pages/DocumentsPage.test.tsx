@@ -153,6 +153,7 @@ const PDF = () => new File(['%PDF-1.7 fake'], 'rx_northside.pdf', { type: 'appli
 
 afterEach(() => {
   vi.useRealTimers()
+  vi.restoreAllMocks()
 })
 
 function nextStep() {
@@ -200,6 +201,33 @@ describe('the Documents tab', () => {
     expect(screen.queryByText('Sodium')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Clear search' }))
     expect(rowOf('referral_letter.pdf')).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it.each([
+    ['before a file is chosen', ''],
+    ['after a file is chosen', ''],
+    ['when a link opened the form', '?upload=true'],
+  ])('closes the upload form on Cancel %s, sending nothing', async (when, query) => {
+    // Browsers ignore focus() on a hidden element, and jsdom does not.
+    const focus = HTMLElement.prototype.focus
+    vi.spyOn(HTMLElement.prototype, 'focus').mockImplementation(function (this: HTMLElement, options) {
+      if (!this.closest('[hidden]')) focus.call(this, options)
+    })
+    const { calls } = fakeServer()
+    openDocuments(query)
+    if (!query) fireEvent.click(await screen.findByRole('button', { name: 'Upload document' }))
+    const form = await screen.findByRole('form', { name: 'Upload a document' })
+    if (when.startsWith('after')) {
+      fireEvent.change(within(form).getByLabelText(/^File/), {
+        target: { files: [new File(['%PDF-1.7'], 'labs.pdf', { type: 'application/pdf' })] },
+      })
+    }
+
+    fireEvent.click(within(form).getByRole('button', { name: 'Cancel' }))
+
+    await waitFor(() => expect(screen.queryByRole('form', { name: 'Upload a document' })).not.toBeInTheDocument())
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Upload document' })).toHaveFocus())
+    expect(calls.filter((call) => call.startsWith('POST'))).toEqual([])
   })
 
   it('refuses multiple files and lets the user recheck their selection before uploading', async () => {

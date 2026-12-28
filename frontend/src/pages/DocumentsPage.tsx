@@ -77,12 +77,15 @@ export default function DocumentsPage() {
   const [file, setFile] = useState<File | null>(null)
   const [copyOf, setCopyOf] = useState<PatientDocument | null>(null)
   const openButton = useRef<HTMLButtonElement>(null)
-  // Counts closings of the form. The button that opened it is hidden while it is open,
-  // so each closing puts keyboard focus back there.
-  const [closings, setClosings] = useState(0)
+  // Closing the form puts keyboard focus back on the button that opened it. The button is
+  // hidden while the form is open, and a form a link opened (`?upload=true`) closes only
+  // once the URL changes, so this waits for `formOpen`: a hidden button cannot take focus.
+  const focusOnClose = useRef(false)
   useEffect(() => {
-    if (closings > 0) openButton.current?.focus()
-  }, [closings])
+    if (formOpen || !focusOnClose.current) return
+    focusOnClose.current = false
+    openButton.current?.focus()
+  }, [formOpen])
 
   const load = useCallback(
     () =>
@@ -144,7 +147,7 @@ export default function DocumentsPage() {
     setFormOpen(false)
     setFile(null)
     setCopyOf(null)
-    if (returnFocus) setClosings((count) => count + 1)
+    focusOnClose.current = returnFocus
   }, [params, setParams, select])
 
   const uploaded = useCallback(
@@ -529,7 +532,7 @@ function UploadForm({
         </div>
       )}
       <div className="upload-form__actions">
-        <Button onClick={() => details ? check(null) : onCancel} disabled={sending}>
+        <Button onClick={() => details ? check(null) : onCancel()} disabled={sending}>
           {details ? 'Back' : 'Cancel'}
         </Button>
         <Button ref={uploadButton} type="submit" variant="primary" icon={details ? Upload : ArrowRight}
