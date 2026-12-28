@@ -40,7 +40,7 @@ export { Field, type FieldControlProps, type FieldProps } from "./Field";
 export { Notice, type NoticeProps } from "./Notice";
 export { PageHeading, type PageHeadingProps } from "./PageHeading";
 export { PatientHeader, type PatientHeaderProps } from "./PatientHeader";
-export { summaryLabel, workCounts, type WorkCount } from "./patientWork";
+export { summaryLabel, unreadWords, workCounts, type WorkCount } from "./patientWork";
 export {
   ReviewActionBar,
   type ReviewActionBarProps,

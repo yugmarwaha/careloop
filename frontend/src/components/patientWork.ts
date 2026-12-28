@@ -63,3 +63,14 @@ export function workCounts(patient: Patient, text: Messages): WorkCount[] {
     item('concerns', 'documents', patient.open_concern_count, 'caution'),
   ]
 }
+
+/** "3 documents could not be read and 1 is still being read", or null when every
+ * document was read. Said wherever an unread document could change what is shown. */
+export function unreadWords({ failed, reading }: { failed: number; reading: number }): string | null {
+  const documents = (count: number) => (count === 1 ? '1 document' : `${count} documents`)
+  const isBeingRead = (count: number) => (count === 1 ? 'is still being read' : 'are still being read')
+  if (failed > 0 && reading > 0) return `${documents(failed)} could not be read and ${reading} ${isBeingRead(reading)}`
+  if (failed > 0) return `${documents(failed)} could not be read`
+  if (reading > 0) return `${documents(reading)} ${isBeingRead(reading)}`
+  return null
+}

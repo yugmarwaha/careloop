@@ -2,6 +2,7 @@ import { CircleDashed, LoaderCircle, OctagonAlert, ShieldQuestionMark, TriangleA
 import { Link } from 'react-router'
 import { documentPageUrl, type ReviewFact } from '../api/client'
 import { formatDate } from '../format'
+import { unreadWords } from './patientWork'
 import './AllergyBand.css'
 
 /** What the banner knows about the patient's allergies. */
@@ -18,17 +19,6 @@ export interface AllergyBandProps {
   /** The patient's documents not read yet: Failed, and Queued or Reading. Either can hold
    * an allergy the band cannot show, so the band says it may be incomplete. */
   unreadDocuments?: { failed: number; reading: number }
-}
-
-/** "3 documents could not be read and 1 is still being read", or null when every
- * document was read. */
-function unreadWords({ failed, reading }: { failed: number; reading: number }): string | null {
-  const documents = (count: number) => (count === 1 ? '1 document' : `${count} documents`)
-  const isBeingRead = (count: number) => (count === 1 ? 'is still being read' : 'are still being read')
-  if (failed > 0 && reading > 0) return `${documents(failed)} could not be read and ${reading} ${isBeingRead(reading)}`
-  if (failed > 0) return `${documents(failed)} could not be read`
-  if (reading > 0) return `${documents(reading)} ${isBeingRead(reading)}`
-  return null
 }
 
 /** The allergy band under the patient's name, on every tab, in one of the four states
