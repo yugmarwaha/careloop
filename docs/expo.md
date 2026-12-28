@@ -78,7 +78,7 @@ To be added.
 
 ## Questions and answers (Samarth, `ST11CP1`)
 
-Short answers to the questions evaluators and judges are likely to ask about security, fairness and the evaluation. Each answer is a few sentences to say aloud, then where to point if they want to see it. Every number comes from `docs/evaluation.md`, `docs/threat-model.md` or `docs/spec.md`; when one of those changes, change the answer here too.
+Short answers to the questions evaluators and judges are likely to ask about security, fairness and the evaluation. Each answer is a few sentences to say aloud, then where to point if they want to see it. Every number comes from `docs/evaluation.md`, `docs/threat-model.md` or `docs/specs/`; when one of those changes, change the answer here too.
 
 ### Privacy and security
 
@@ -88,7 +88,7 @@ Show: `data/README.md`; `docs/threat-model.md`, U6.
 
 **Who can see a patient's record?**
 Only the nurses and clinicians an admin has assigned to that patient. A nurse uploads and reads; only a clinician approves, corrects or rejects a fact or writes a summary. The admin manages users and assignments but never sees clinical content: every clinical route answers an admin with 403.
-Show: `docs/spec.md`, "Roles and access control"; sign in as the admin and open a patient.
+Show: `docs/specs/access.md`, "Roles"; sign in as the admin and open a patient.
 
 **What if someone changes the patient id in the URL?**
 They get 404, the same answer as for an id that does not exist, so they cannot even tell the patient is there. The server checks access on every request, in one module, `backend/app/auth.py`. A test lists every route from the app itself and fails if a new one is not checked.
@@ -124,7 +124,7 @@ Show: `docs/deployment.md`.
 
 **What happens when the model is slow or down?**
 Each call has a 60-second timeout and up to three retries. Then the document is marked Failed with a reason in plain words, the file stays saved, and Retry reads it again. A failed summary leaves the last good one on screen, and the rest of the app keeps working because the model runs in a separate worker.
-Show: `docs/spec.md`, "When the model is slow or unavailable".
+Show: `docs/specs/documents.md`, "When the model is slow or unavailable".
 
 **What are the weaknesses you know about?**
 The deployed app serves plain HTTP, so the cookie travels unencrypted (A10). There is no limit on sign-in attempts (A8) and no daily cap on summaries (H9). Text hidden in a PDF, such as white text, can pass the evidence check, so the reviewer must compare the quote with the page (I1). The threat model lists each of these as accepted, with its fix.

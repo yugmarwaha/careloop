@@ -1,6 +1,6 @@
 # decisions
 
-One file per design decision: what we chose, what we rejected, and why. Before you change an area, read the records for it, so you don't bring back an option the team already rejected. If a reason no longer holds, write a new record that supersedes the old one instead of editing it.
+One file per big design decision: what we chose, what we rejected, and why. What CareLoop does now is in [`../specs/`](../specs/README.md); where a record and a spec disagree, the spec is current. Before you change an area, read the records for it, so you don't bring back an option the team already rejected. If a reason no longer holds, write a new record that supersedes the old one instead of editing it.
 
 Each teammate has a folder named by NetID, the part of `git config user.email` before `@`. Records inside are numbered in order, `NNN-short-name.md`, so two people never take the same number.
 
@@ -8,6 +8,18 @@ Each teammate has a folder named by NetID, the part of `git config user.email` b
 - [`sbhargava24/`](sbhargava24/README.md): Samarth
 - [`dgupta57/`](dgupta57/README.md): Devansh
 - [`raggarwal24/`](raggarwal24/README.md): Rishabh
+
+[`changes-from-proposal.md`](changes-from-proposal.md) lists where the build departs from the original proposal.
+
+## When to write one
+
+Write a record only when a choice:
+
+- is hard or costly to reverse, such as the stack, the model provider or the data model
+- shapes several areas, or affects security, privacy or clinical safety
+- rejects an option someone is likely to suggest again
+
+Anything else, such as a layout, a label or a color, goes in the spec. The older records are more detailed than this and stay as they are.
 
 ## Write a record
 

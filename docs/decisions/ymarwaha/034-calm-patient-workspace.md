@@ -102,7 +102,6 @@ After the declutter, the Facts tab still looked unorganised: the source card ope
 - `SourceViewer.tsx` renders its own `<section class="card">` with a hidden heading instead of `Card title`, and the file name or `leading` as its title. Page total is `pageCount` or the highest listed page.
 - `EvidenceSearch.test.tsx` covers focus on open, Close and Escape and the stand-alone panel; `FactReviewPage.test.tsx` opens the search from its button and checks it closes with focus returning, that the review keys stay out of it, and the header row; `SourceViewer.test.tsx` covers the title, the "/ N" total and the three groups.
 - The Spanish messages in `preferences/messages.ts` are not touched: the Facts tab still says its words inline in English, like the other screens not yet moved there.
-- `docs/spec.md` still says Evidence search sits "under the fact list" and that the viewer is "on the right"; it needs a pass.
 
 ## Merged with sbhargava24/036
 

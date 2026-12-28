@@ -12,7 +12,7 @@ Load the frontend-design skill before you design anything.
 
 CareLoop is clinical record reconciliation. A physician, nurse practitioner or intake nurse opens a patient, uploads scattered outside records (prescriptions, lab reports, discharge summaries), and the AI extracts facts with the exact source quote. The clinician approves or corrects every fact, resolves conflicts between documents (dose mismatch, a drug the patient is allergic to, a lab with no unit), and gets a cited summary to copy into their own chart. The user is busy, tired and legally accountable. Every screen must answer, in under two seconds: what still needs my attention, and where did this come from?
 
-Read: docs/proposal.md, docs/spec.md, docs/accessibility.md, frontend/README.md, frontend/src/pages/README.md, frontend/src/components/README.md, frontend/src/styles/README.md, and the design records in docs/decisions/.
+Read: docs/proposal.md, docs/specs/, docs/accessibility.md, frontend/README.md, frontend/src/pages/README.md, frontend/src/components/README.md, frontend/src/styles/README.md, and the design records in docs/decisions/.
 
 Screens (keep every route, behaviour and API call): SignInPage, PatientListPage, PatientWorkspace with its tabs (Documents, Facts with EvidenceSearch, Possible conflicts, Timeline, Summary), AdminPage, NotFoundPage. Shared parts: Button, Card, Field, Notice, PageHeading, TabNav, StatusLabel, StateMessage, CitationChip, SourceViewer, DocumentPipeline, AuditTrailStrip, Layout.tsx.
 

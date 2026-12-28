@@ -12,7 +12,8 @@ The CareLoop API and its worker, in Python. The API (FastAPI, `app/main.py`) ans
 
 | File | What it is |
 |---|---|
-| `requirements.txt` | The Python packages. CI installs them before it runs the tests. |
+| `requirements.txt` | The Python packages for development. CI installs them before it runs the tests. |
+| `requirements-runtime.txt` | The packages the app needs to run, which the Docker image installs. `requirements.txt` adds the test tools to it. |
 | `pyproject.toml` | Settings for pytest (import path, test folder), mypy (which folders, module names from `backend/`, the pydantic plugin) and ruff, which also refuses `assert` outside the tests (rule `S101`, decision `raggarwal24/016`). |
 | `Dockerfile` | One image for the API and the worker; `docker-compose.yml` picks the command. `.dockerignore` leaves out the virtual environment, caches and `evaluation/`. |
 | `alembic.ini` | Alembic's settings. The database URL is left empty: `migrations/env.py` takes it from `DATABASE_URL`. |

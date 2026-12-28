@@ -10,7 +10,7 @@ The admin screen's recent audit events showed "Gave a user access", "Removed a u
 ## Decision
 - `AdminAuditEntryOut` gains `user_name`: the name of the user a `user.*` action changed, and null for every other action. `recent_audit` looks the names up in one query for the page, by `target_type == "user"`, so a fact's or conflict's target is never read.
 - The admin screen writes those four actions with the name: "Gave Priya Nair access", "Removed Nkem Okafor's access", "Added Lars Berg as a user", "Deactivated Nkem Okafor". An entry without a name keeps the general words.
-- `docs/spec.md` and threat H4 say what the admin view now includes. `test_the_admins_view_holds_no_clinical_content` and `test_no_admin_screen_shows_clinical_content` still pass, and the second now checks that a fact's entry names no user.
+- `docs/specs/access.md` and threat H4 say what the admin view now includes. `test_the_admins_view_holds_no_clinical_content` and `test_no_admin_screen_shows_clinical_content` still pass, and the second now checks that a fact's entry names no user.
 
 ## Rejected
 - **Returning `target_type` and `target_id` for every entry.** The admin would get fact and conflict ids, which lead to clinical content, and the screen would need a second lookup to show a name.

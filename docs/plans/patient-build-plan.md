@@ -1,5 +1,7 @@
 # Patient portal build plan: tasks PP1 to PP15
 
+> Built, and kept as a record. Where it names `docs/spec.md`, see [`../specs/`](../specs/README.md).
+
 This file splits the patient portal into 15 tasks, PP1 to PP15. Build them in order, one commit per task. It is written for someone starting with no context: what to build, where, how to test it, and when it is done.
 
 The design these tasks build is in two files. Read both in full before PP1:

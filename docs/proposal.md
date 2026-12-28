@@ -1,5 +1,7 @@
 # Project proposal: CareLoop
 
+> Kept as a record of the course project. Where it names `docs/spec.md`, see [`specs/`](specs/README.md).
+
 CareLoop reads a patient's scattered medical documents, extracts the facts with their source evidence, flags where documents disagree, and lets a clinician approve every finding before it reaches a patient summary.
 
 ## Team

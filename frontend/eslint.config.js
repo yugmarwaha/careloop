@@ -25,7 +25,7 @@ export default tseslint.config(
       ],
       // Notes, page text, quotes and the model's sentences are untrusted, and the app
       // never needs HTML from them, so nothing may render a string as HTML
-      // (docs/spec.md, Human control; decision raggarwal24/011).
+      // (docs/specs/ai-safety.md, Human control; decision raggarwal24/011).
       'no-restricted-syntax': [
         'error',
         ...[

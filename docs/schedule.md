@@ -1,5 +1,7 @@
 # Schedule
 
+> Kept as a record of the course project. Where it names `docs/spec.md`, see [`specs/`](specs/README.md).
+
 This schedule finishes every task in `requirements.md` by Mon Nov 30, 11:59 PM, ahead of the course deadlines. Each task is split into checkpoints, and each teammate owns one slice of the app through every layer: screens, API, tables, AI, tests, and documents. The order in which to do the checkpoints is in [`workflow.md`](workflow.md).
 
 ## Read a checkpoint ID

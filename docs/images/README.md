@@ -1,7 +1,7 @@
 # images
 
-Images that the Markdown documents embed.
+Images for the Markdown documents.
 
 | File | What it is |
 |---|---|
-| `education-technology-landscape.jpg` | The map of education technology that `guidelines.md`, `handout.md` and `handout.html` embed. |
+| `education-technology-landscape.jpg` | A map of education technology from the course handouts. No document here uses it. |

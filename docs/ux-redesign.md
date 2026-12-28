@@ -22,7 +22,7 @@ Open questions for the build, from `mockups/redesign/proposal.md`:
 
 ## Who uses CareLoop
 
-Each persona maps to one role in `docs/spec.md` (Roles and access control). The covering clinician is an assumption, since the docs don't name that persona.
+Each persona maps to one role in `docs/specs/access.md` (Roles). The covering clinician is an assumption, since the docs don't name that persona.
 
 | Persona | Role | Goal | What they fear getting wrong | What they need to trust the app |
 |---|---|---|---|---|

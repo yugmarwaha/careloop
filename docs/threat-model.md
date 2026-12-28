@@ -80,7 +80,7 @@ Status: **Done** means the reduction is on `main`, with the test or check named;
 
 ### Model boundary: what goes in and what comes out (Samarth)
 
-Every path that reaches the model, and its guard, is listed in `docs/spec.md` under **AI pipeline → Validation and guardrails**.
+Every path that reaches the model, and its guard, is listed in `docs/specs/ai-safety.md` under **Validation and guardrails**.
 
 | ID | Threat | How it is reduced, or why it is accepted | Status and check |
 |---|---|---|---|

@@ -28,5 +28,5 @@ The suite went from 1,074 tests to 923. Statement and branch coverage of `app/` 
 
 ## Consequences
 - A new patient route gets its access tested by adding one line to `PATIENT_ROUTES`, and one to `CLINICIAN_ONLY` if nurses may not call it. Its feature tests need no refusal cases.
-- `docs/spec.md` and `docs/threat-model.md` (A1, A2, A3, A6, N10) now cite `test_access_api.py` for access.
+- `docs/specs/access.md` and `docs/threat-model.md` (A1, A2, A3, A6, N10) now cite `test_access_api.py` for access.
 - Kept on purpose, though they look like duplicates: `test_search.py`'s endpoint check that another patient's text never reaches the answer, the only check that the route passes its own patient to the search; and `test_timeline.py`'s empty timeline, the only test of the early return that keeps an empty `IN ()` query from running.

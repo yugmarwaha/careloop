@@ -1,5 +1,7 @@
 # Patient portal design
 
+> Built, and kept as a record. Where it names `docs/spec.md`, see [`../specs/`](../specs/README.md).
+
 **Goal:** A patient signs in and sees their own record. That means every document the clinic uploaded, what CareLoop read from each one, and their history over time. Every item is labelled **Not yet verified** or **Verified by clinician**. The patient can tell the clinic when something looks wrong and read the answer. On the Home page, a short **patient overview** in plain words, written by Gemini and approved by a clinician, explains what the verified records say.
 
 **Design:** `docs/decisions/raggarwal24/015-patient-portal.md` gives the design and the options rejected. It supersedes the printed patient sheet (`sbhargava24/031`) and keeps that record's AI overview as the patient overview. Read both first, then `sbhargava24/004` (sign-in and access), `sbhargava24/015` (route access tests), `sbhargava24/028` (empty is not "none"), and `raggarwal24/001` and `002` (audit log and fact review). Before PP7 to PP9, also read `raggarwal24/003`, `012`, `013` and `014` (the summary).

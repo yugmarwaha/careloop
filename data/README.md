@@ -80,15 +80,15 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 BASE_URL=http://localhost:8080/api .venv/bin/python seed_app.py
 ```
 
-The nurse creates each patient, the admin assigns the nurse and the clinician, and the nurse uploads its three documents. Point `BASE_URL` at `http://136.119.111.84/api` to seed the deployed app (`docs/deployment.md`). It exits with 1 if a document ends Failed or is still being read after 30 minutes.
+The nurse creates each patient, the admin assigns the nurse and the clinician, and the nurse uploads its three documents. Point `BASE_URL` at `https://<deployed host>/api` to seed the deployed app (`docs/deployment.md`). It exits with 1 if a document ends Failed or is still being read after 30 minutes.
 
 ## Ready the demo
 
 The expo demo shows one copy of SYN-00006 per round (decisions `dgupta57/028`, `029` and `030`). After `python -m app.seed`, from `data/`, with `SEED_PASSWORD` set as for the seed:
 
 ```bash
-BASE_URL=http://136.119.111.84/api .venv/bin/python demo.py prepare --count 10
-BASE_URL=http://136.119.111.84/api .venv/bin/python demo.py next
+BASE_URL=http://localhost:8080/api .venv/bin/python demo.py prepare --count 10
+BASE_URL=http://localhost:8080/api .venv/bin/python demo.py next
 ```
 
 `prepare` makes the copies up to `DEMO-10`, uploads each one's discharge summary and lab report, and waits until the worker has read them. It then lists each copy as ready or not and leaves only the first ready one on the nurse's and the clinician's lists. A copy is ready when both documents are Done with facts and the discharge summary has the amlodipine and levothyroxine facts the live C1 needs (decision `dgupta57/030`). The model can read the scan as Done with 0 facts (Gemini sometimes did), and Retry can't read a Done document again, so prepare a few spares. Run it the day before: each copy costs 2 of the nurse's 50 uploads a day. `next`, between rounds, puts the following ready copy on both lists, skipping any that are not ready, and takes the one just shown off them. Each prints the copy to show and the prescription to upload live, from `demo/`, with the type and date the upload form asks for. Both are safe to run again; `docs/expo.md` gives the order on the day.

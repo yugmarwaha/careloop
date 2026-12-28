@@ -6,7 +6,7 @@
 
 ## Context
 
-Clinicians need to list a patient's conflicts, resolve one with a note, and dismiss one, and each decision goes in the audit log (`docs/spec.md`, API). Fact review (`RT4CP4`) already solves most of the same problems: refusing a repeated decision, cleaning a note, capping its length, and showing a fact the way the review screen does. Four questions came up: where the code lives, what it shares with fact review, which decisions can be made, and how its locks fit the ones `detect_conflicts` already takes.
+Clinicians need to list a patient's conflicts, resolve one with a note, and dismiss one, and each decision goes in the audit log (`docs/specs/conflicts.md`, API). Fact review (`RT4CP4`) already solves most of the same problems: refusing a repeated decision, cleaning a note, capping its length, and showing a fact the way the review screen does. Four questions came up: where the code lives, what it shares with fact review, which decisions can be made, and how its locks fit the ones `detect_conflicts` already takes.
 
 ## Decision
 

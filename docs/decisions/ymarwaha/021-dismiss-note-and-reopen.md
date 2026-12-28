@@ -25,7 +25,7 @@ On the Possible conflicts tab, Dismiss needed no note and was final: a second ac
 - **Keeping the old decision on the row after reopening, or a new `reopened` status.** Every reader of "open" (counts, filters, detection, the form) would need a second case. The audit log already keeps the decision.
 - **A `conflict_events` table for the history.** It would copy what the audit log records, and two records of one action can disagree.
 - **Running `detect_conflicts` inside reopen, to refresh the reasons at once.** Reopen holds the conflict lock; detection then takes the patient lock, while a running detection holds the patient and waits for that conflict, a deadlock (`dgupta57/023`, Locks). The stored reasons show until the next run, which is what the clinician last saw.
-- **Letting nurses reopen.** Reopening is a clinical judgment like resolving, and nurses decide no conflict (`docs/spec.md`, Roles).
+- **Letting nurses reopen.** Reopening is a clinical judgment like resolving, and nurses decide no conflict (`docs/specs/access.md`, Roles).
 
 ## Consequences
 

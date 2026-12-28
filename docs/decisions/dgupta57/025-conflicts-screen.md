@@ -6,7 +6,7 @@
 
 ## Context
 
-The Possible conflicts tab (mock-up 5) shows each conflict the rules found and lets a clinician resolve it with a note or dismiss it (`docs/spec.md`, Screens). The API was already built (`conflict_review.py`, decision `023`): resolve needs a note and answers 422 in plain words without one, a decision is final and a second one gets 409, and each conflict comes with its one or two facts in the fact review screen's shape. The screen had to choose how a conflict is laid out, who checks the note, what happens when two clinicians decide one conflict at once, and where focus goes after a decision (decision `raggarwal24/010`).
+The Possible conflicts tab (mock-up 5) shows each conflict the rules found and lets a clinician resolve it with a note or dismiss it (`docs/specs/conflicts.md`, Screens). The API was already built (`conflict_review.py`, decision `023`): resolve needs a note and answers 422 in plain words without one, a decision is final and a second one gets 409, and each conflict comes with its one or two facts in the fact review screen's shape. The screen had to choose how a conflict is laid out, who checks the note, what happens when two clinicians decide one conflict at once, and where focus goes after a decision (decision `raggarwal24/010`).
 
 ## Decision
 

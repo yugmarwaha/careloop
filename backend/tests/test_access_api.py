@@ -142,7 +142,7 @@ PORTAL_REQUESTS: dict[tuple[str, str], dict[str, Any]] = {
 }
 
 # The patient routes that only a clinician may call: deciding what is true of a patient.
-# Nurses read and upload; the assigned nurse gets 403 on these (docs/spec.md).
+# Nurses read and upload; the assigned nurse gets 403 on these (docs/specs/access.md).
 CLINICIAN_ONLY = {
     ("POST", "/facts/{fact_id}/approve"), ("POST", "/facts/{fact_id}/correct"),
     ("POST", "/facts/{fact_id}/reject"), ("POST", "/facts/{fact_id}/reopen"),
@@ -343,8 +343,8 @@ def check_patient_route(
         response = send(client_as(user_id), route, unknown=unknown)
         # 404 for staff, the same as a patient that does not exist, so ids cannot be
         # probed. An admin always gets 403, even for an id that does not exist: admins
-        # never open patient records, so there is nothing to probe (docs/spec.md,
-        # Patient access: admin). A nurse gets the role check's 403 on a clinician-only
+        # never open patient records, so there is nothing to probe
+        # (docs/specs/access.md, Patient access: admin). A nurse gets the role check's 403 on a clinician-only
         # route, assigned or not. The patient's own portal account gets 403 too, even
         # on their own record: staff routes carry review notes and AI values.
         who = (route, user_id, "unknown ids" if unknown else "")

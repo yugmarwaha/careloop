@@ -5,7 +5,7 @@
 - **Checkpoint:** ST4CP7
 
 ## Context
-Retrieval (`docs/spec.md`, **Retrieval**) needs every page's text split into chunks and embedded, so the evidence search (`ST4CP9`) and the contradiction check (`YT4CP9`) can find related passages for one patient. The embedding model is a second Vertex AI model, so it needs credentials, retries and error handling like Gemini, and its vectors are model output that must be checked before they are stored.
+Retrieval (`docs/specs/search.md`, **Retrieval**) needs every page's text split into chunks and embedded, so the evidence search (`ST4CP9`) and the contradiction check (`YT4CP9`) can find related passages for one patient. The embedding model is a second Vertex AI model, so it needs credentials, retries and error handling like Gemini, and its vectors are model output that must be checked before they are stored.
 
 ## Decision
 - **The model client embeds.** `ModelClient.embed(texts, purpose=)` sits beside `generate` in `app/model_client.py`, so the SDK, credentials, retries and error sorting stay in one module. Its embedder is a one-method protocol, separate from the generation `Backend`, so existing fakes that only generate still fit. `VertexBackend.embed` shares the SDK client and the error sorting (`_sorted_sdk_errors`) with generation.

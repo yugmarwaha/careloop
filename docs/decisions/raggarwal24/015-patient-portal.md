@@ -53,5 +53,5 @@ Two things make this harder than a staff screen. A patient cannot judge whether 
 - The access model gains a role that reaches clinical content outside `require_patient_access`. `portal.py` is the one module that decides what a patient sees; a new staff feature stays invisible to patients until it is added there on purpose.
 - The threat model gains a Patient portal section: another patient's data by a changed document id, a misfiled document, a staff route reached by a patient, a wrong dose read as fact, staff notes leaking, concern text as an injection or as markup, concern spam, an overview that gives advice or carries an injection, a stale or unapproved overview, and a hidden document leaking through the overview. The injection-path table gains the overview's call.
 - The summary module gains an audience, so a change to the summary must keep both audiences working.
-- The rubric's counts grow by one role, a table, the portal screens and their endpoints. `docs/spec.md` gains them in the commits that build them.
+- The rubric's counts grow by one role, a table, the portal screens and their endpoints. `docs/specs/patient-portal.md` gains them in the commits that build them.
 - The demo gains a portal account per seeded patient (`data/seed_app.py`), using the same `SEED_PASSWORD`.
