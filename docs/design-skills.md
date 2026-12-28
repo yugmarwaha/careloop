@@ -1,6 +1,6 @@
 # CareLoop design skills
 
-Mention a skill by name in Codex. Try “$ui-research the sign-in page before we change anything.”
+In Codex, mention a skill by name. Try “$ui-research the sign-in page before we change anything.”
 
 | Skill | When to use it |
 | --- | --- |
@@ -15,6 +15,6 @@ Mention a skill by name in Codex. Try “$ui-research the sign-in page before we
 
 [Local skill files](../.agents/skills/) · [Emil Kowalski’s original library](https://github.com/emilkowalski/skills)
 
-In Claude Code, start `claude --plugin-dir .agents` from this repository to load the same skills for that session. Check `/skills` for their plugin names. [Claude Code plugin layout](https://code.claude.com/docs/en/plugins-reference).
+Claude Code loads the same skills when you open this repository, through the [`.claude/skills`](../.claude/README.md) link. Type `/ui-research` instead of `$ui-research`. `/prototype` and `/pick-ui-library` run only when you type them.
 
 Claude Code 2.1.277 and later can [read AGENTS.md directly](https://code.claude.com/docs/en/memory#agentsmd) in supported sessions. Our one-line CLAUDE.md import preserves compatibility.
