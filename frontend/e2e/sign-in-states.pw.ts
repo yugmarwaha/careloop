@@ -10,6 +10,11 @@ test.beforeEach(async ({ page }) => {
 
 for (const reducedMotion of ['reduce', 'no-preference'] as const) {
   test(`accepted credentials open the dashboard without a timer (motion: ${reducedMotion})`, async ({ page }, info) => {
+    await page.route('**/api/patients', route => route.fulfill({ json: [{
+      id: 1, full_name: 'Demo Patient', mrn: 'SYN-00001', age: null, sex: null, date_of_birth: null,
+      waiting_count: 1, open_conflict_count: 0, failed_document_count: 0, reading_document_count: 0,
+      open_concern_count: 0, summary_status: 'none',
+    }] }))
     await page.emulateMedia({ reducedMotion })
     await page.clock.install({ time: new Date('2026-01-01T00:00:00Z') })
     await page.goto('/sign-in')
@@ -35,6 +40,10 @@ for (const reducedMotion of ['reduce', 'no-preference'] as const) {
       await page.screenshot({ path: info.outputPath('accepted.png'), animations: 'disabled' })
     }
     const toast = page.getByText('Signed in', { exact: true })
+    await expect(page.getByRole('rowheader')).toContainText('Demo Patient')
+    const add = await page.getByRole('button', { name: 'Add patient' }).boundingBox()
+    const notice = await page.locator('.sign-in-toast').boundingBox()
+    expect(notice!.y).toBeGreaterThan(add!.y + add!.height)
     await page.setViewportSize({ width: 320, height: 640 })
     const dismiss = page.getByRole('button', { name: 'Dismiss notification' })
     await expect(dismiss).toBeInViewport({ ratio: 1 })
