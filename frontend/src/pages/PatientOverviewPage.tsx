@@ -1,3 +1,4 @@
+import { Link } from 'react-router'
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { CircleCheck, CircleDashed, LoaderCircle, RefreshCw, TriangleAlert } from 'lucide-react'
 import {
@@ -12,19 +13,9 @@ import { Button, Card, CitationChip, Notice, StateMessage, StatusLabel } from '.
 import { formatDate, formatDateTime } from '../format'
 import { citedFacts, numbersFor, sourcesOf } from './summarySources'
 import { POLL_MS } from './SummaryPage'
-import { usePatientId, useReloadPatient } from './workspace'
+import { useChartEvidence, usePatientId, useReloadPatient } from './workspace'
 import './PatientOverviewPage.css'
 
-/** The Patient overview tab (decision raggarwal24/015): the few plain sentences the model
- * writes to the patient from the facts on documents they can see, which a clinician
- * makes, checks and approves for the patient's portal. In the Summary tab's document
- * language: the overview on paper as the patient will read it (its card header holds
- * **Make patient overview** for a clinician, disabled while one is written, with the tab
- * asking again every `POLL_MS`), each sentence's sources for staff under it, and an
- * Approval rail beside it: what blocks approval (not Ready, out of date, open
- * conflicts), **Approve for patient** for a clinician when nothing does, and then who
- * approved it and when. A failed attempt's reason shows above. The patient sees it only
- * while it is approved and current. */
 export default function PatientOverviewPage() {
   const patientId = usePatientId()
   const reloadPatient = useReloadPatient()
@@ -152,7 +143,7 @@ export default function PatientOverviewPage() {
           overview={current}
           makeButton={makeButton}
           canApprove={isClinician}
-          busy={busy}
+          busy={busy || generating}
           onApprove={() => void approve(current)}
           approvedLine={approvedLine}
         />
@@ -178,11 +169,16 @@ function Overview({ overview, makeButton, canApprove, busy, onApprove, approvedL
   approvedLine: RefObject<HTMLParagraphElement | null>
 }) {
   const { sources, numberOf } = sourcesOf(overview)
+  const facts = useChartEvidence()
+  const patientId = usePatientId()
   const dropped = overview.dropped_count
   const readId = useId()
   const sourcesId = useId()
   const approvalId = useId()
-  const blocked = overview.approval_blockers.length > 0
+  const blockers = overview.out_of_date && !overview.approval_blockers.length
+    ? ['This overview is out of date. Make a new overview before approval.']
+    : overview.approval_blockers
+  const blocked = blockers.length > 0
   return (
     <div className="overview-doc">
       <div className="overview-doc__main">
@@ -202,32 +198,38 @@ function Overview({ overview, makeButton, canApprove, busy, onApprove, approvedL
               <CircleDashed aria-hidden="true" focusable="false" size={14} />
               AI-written in plain language
             </p>
-            <p className="patient-overview-page__patient-view">
-              {overview.sentences.map((sentence) => sentence.text).join(' ')}
-            </p>
           </div>
-        </section>
-        <section className="card overview-doc__card" aria-labelledby={sourcesId}>
-          <header className="card__header overview-doc__header">
-            <h2 id={sourcesId}>Sources, for staff</h2>
-            <span className="overview-doc__meta">
+          <section aria-labelledby={sourcesId}>
+            <div className="overview-doc__labels">
+              <span aria-hidden="true">Patient wording</span>
+              <h3 id={sourcesId}>Sources, for staff</h3>
+            </div>
+            <ol className="overview-doc__sentences">
+              {overview.sentences.map((sentence, index) => (
+                <li key={index}>
+                  <p className="patient-overview-page__patient-view">{sentence.text}</p>
+                  <div className="overview-doc__sources">
+                    <strong className="overview-doc__mobile-label">Staff source</strong>
+                    {numbersFor(sentence, numberOf).map((number) => {
+                      const source = sources[number - 1]
+                      const evidence = citedFacts(sentence, source, facts)
+                      return (
+                        <div key={number}>
+                          {evidence.map(fact => fact.quote && <blockquote key={fact.id}>{fact.quote}</blockquote>)}
+                          <span>{source.filename} · p. {source.page}</span>
+                          <CitationChip number={number} filename={source.filename} page={source.page}
+                            href={documentPageUrl(source.documentId, source.page)} facts={evidence} />
+                        </div>
+                      )
+                    })}
+                  </div>
+                </li>
+              ))}
+            </ol>
+            <p className="overview-doc__checks">
               {dropped === 1 ? '1 sentence was' : `${dropped} sentences were`} removed by the checks
-            </span>
-          </header>
-          <ol className="overview-doc__sentences">
-            {overview.sentences.map((sentence, index) => (
-              <li key={index}>
-                {sentence.text}
-                {numbersFor(sentence, numberOf).map((number) => {
-                  const source = sources[number - 1]
-                  return (
-                    <CitationChip key={number} number={number} filename={source.filename} page={source.page}
-                      href={documentPageUrl(source.documentId, source.page)} facts={citedFacts(sentence, source)} />
-                  )
-                })}
-              </li>
-            ))}
-          </ol>
+            </p>
+          </section>
         </section>
       </div>
       <section className="card overview-doc__rail" aria-labelledby={approvalId}>
@@ -251,13 +253,15 @@ function Overview({ overview, makeButton, canApprove, busy, onApprove, approvedL
             <div className="overview-doc__blockers">
               <p>It cannot be approved yet:</p>
               <ul>
-                {overview.approval_blockers.map((blocker) => (
+                {blockers.map((blocker) => (
                   <li key={blocker}>
                     <TriangleAlert aria-hidden="true" focusable="false" size={14} />
                     <span>{blocker}</span>
                   </li>
                 ))}
               </ul>
+              {blockers.some(reason => /possible conflicts?\b/i.test(reason)) &&
+                <Link to={`/patients/${patientId}/conflicts`}>Review conflicts</Link>}
             </div>
           ) : (
             <p>Nothing blocks it. Read it as the patient will, then approve it.</p>

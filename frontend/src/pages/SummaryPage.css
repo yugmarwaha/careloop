@@ -1,6 +1,4 @@
-/* The Summary tab: a clinical document. The summary card (header with the actions, then a
-   paper-like reading column) beside a slim Sources rail; the rail drops under it on a
-   narrow screen. Values come from styles/tokens.css. */
+/* Clinical sections with per-sentence sources and a printable source index. */
 .summary-page {
   display: grid;
   gap: var(--space-3);
@@ -20,7 +18,7 @@
 
 .summary-doc {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 18rem;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-4);
   align-items: start;
 }
@@ -77,9 +75,8 @@
 
 /* The paper: one column at reading width, generous margins, 16/1.6. */
 .summary-doc__paper {
-  max-width: calc(var(--measure) + 2 * var(--space-10));
   margin: 0 auto;
-  padding: var(--space-8) var(--space-10) var(--space-8);
+  padding: var(--space-5);
 }
 
 /* The AI marker: violet on a dashed edge, as every piece of model output is. */
@@ -109,8 +106,12 @@
    at, so a claim and its citations read as one. */
 .summary-page__sentence {
   border-radius: var(--radius-sm);
-  box-decoration-break: clone;
-  -webkit-box-decoration-break: clone;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 8rem auto;
+  align-items: center;
+  gap: .25rem .75rem;
+  padding: .65rem 0;
+  overflow-wrap: anywhere;
 }
 
 .summary-page__sentence:hover,
@@ -196,24 +197,6 @@
 }
 
 /* The sources stay beside the sentences while a long summary scrolls. */
-@media (min-width: 64rem) {
-  .summary-doc__rail {
-    position: sticky;
-    top: calc(var(--sticky-top, var(--topbar-height)) + var(--space-4));
-  }
-}
-
-@media (max-width: 63.9375rem) {
-  .summary-doc {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .summary-doc__paper {
-    padding: var(--space-6) var(--space-5);
-  }
-}
-
-/* Writing: the notice's loader turns, only for users who have not asked for less motion. */
 @media (prefers-reduced-motion: no-preference) {
   .summary-page__writing .notice__icon {
     animation: summary-page-spin 2s linear infinite;
@@ -272,4 +255,17 @@
   .summary-doc__rail-header {
     padding: 0 0 var(--space-2);
   }
+}
+
+.summary-group { display: grid; grid-template-columns: 22% minmax(0, 1fr); gap: 1rem; border-top: 1px solid var(--color-border); padding: .75rem 0; }
+.summary-group h3 { margin: .65rem 0 0; font-size: var(--text-16); color: var(--color-accent); }
+.summary-page__when { grid-area: 1 / 2; color: var(--color-ink-muted); font-size: var(--text-13); text-align: right; }
+.summary-page__citations { grid-area: 1 / 3; display: flex; gap: .2rem; flex-wrap: wrap; justify-content: end; max-width: 8rem; }
+.summary-page__citations .citation-chip__popover:not([hidden]) { right: 0; left: auto; }
+@media (max-width: 48rem) {
+  .summary-group { display: block; }
+  .summary-page__sentence { grid-template-columns: 1fr auto; }
+  .summary-page__sentence > :first-child { grid-column: 1 / -1; }
+  .summary-page__when { grid-area: 2 / 1; text-align: left; }
+  .summary-page__citations { grid-area: 2 / 2; }
 }
