@@ -8,7 +8,7 @@
 
 - Use the ChatGPT in-app browser for CareLoop. Do not launch separate Chrome or Chromium instances locally, including automated browser tests, unless the user explicitly requests them. Leave standalone browser tests to CI.
 
-- Use short, descriptive, lowercase kebab-case branch names such as `redesign-sign-in`. Never include “codex” in any casing. After confirming all changes on a work branch have merged into `main`, delete the branch both locally and on GitHub.
+- Use short, descriptive, lowercase kebab-case branch names such as `redesign-sign-in`. Never include “codex” in any casing. After confirming all changes on a work branch have merged into `main`, delete the branch locally, and on GitHub if it was pushed.
 - After design review, close temporary preview tabs, stop their dedicated servers and delete disposable prototype files unless the user asks to keep them.
 - Show each option visually in context before asking the user to choose, using a diagram or comparison table for nonvisual decisions.
 - For frontend work, use [Emil’s local skills](docs/design-skills.md) for the relevant stage, including design engineering during implementation and stress testing before review.
@@ -42,7 +42,7 @@
 - Commit each working logical change with its tests, spec and README updates. Keep each commit green.
 - Commit finished, verified work without asking. Then tell the user the files and the message.
 - Commit only files you changed for the task. Ask first if a file also holds someone else's changes.
-- Use a single imperative line under 72 characters with no body. Push only on explicit approval for that push. Merge into main through a merge request.
+- Use a single imperative line under 72 characters with no body. Push only on explicit approval for that push. This is a personal project, so merge finished, verified branches into `main` locally, without a pull request.
 
 ## Local development
 
