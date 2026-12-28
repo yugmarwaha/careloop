@@ -12,7 +12,7 @@ import './SummaryPage.css'
  * to 60 seconds, so 2 seconds shows it soon after without loading the API. */
 export const POLL_MS = 2000
 
-/** The Summary tab (proposal section 5): a summary the model wrote from the verified
+/** The Summary tab: a summary the model wrote from the verified
  * (approved) and corrected facts only, laid out as a clinical document: a card whose
  * header holds the title, when and by whom, and the actions, then a paper-like reading
  * column marked as the AI's, every sentence cited to the page its facts came from, and

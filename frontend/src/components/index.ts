@@ -52,10 +52,8 @@ export {
   useShortcutSetting,
   type ReviewAction,
 } from "./reviewShortcuts";
-export { SortHeader } from "./SortHeader";
 export { SourceViewer, type SourceViewerProps } from "./SourceViewer";
 export { StateMessage, type StateMessageProps } from "./StateMessage";
 export { StatusLabel, type Tone } from "./StatusLabel";
 export { TabNav, type Tab } from "./TabNav";
 export { Tip, type TipProps } from "./Tip";
-export { useSortedRows, type SortDirection, type SortState } from "./useSortedRows";

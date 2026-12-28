@@ -47,8 +47,8 @@ function Key({ shortcut }: { shortcut?: string }) {
   ) : null
 }
 
-/** The decisions for the selected fact, the footer of its open panel on the Facts tab
- * (proposal section 5): Approve (the one primary), Correct and Reject at the start;
+/** The decisions for the selected fact, the footer of its open panel on the Facts tab:
+ * Approve (the one primary), Correct and Reject at the start;
  * "Fact N of M", Previous, Next and the shortcut list (with the switch that turns the
  * keys off) at the end. The last decision floats as a pill with **Undo** at the foot of
  * the window until the next one or until dismissed. A decision already made is not

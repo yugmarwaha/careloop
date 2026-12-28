@@ -9,7 +9,7 @@ Each teammate has a folder named by NetID, the part of `git config user.email` b
 - [`dgupta57/`](dgupta57/README.md): Devansh
 - [`raggarwal24/`](raggarwal24/README.md): Rishabh
 
-[`changes-from-proposal.md`](changes-from-proposal.md) lists where the build departs from the original proposal.
+[`changes-from-proposal.md`](changes-from-proposal.md) lists where the build departs from the original proposal. Some records name course documents that are now only in Git history; [`../README.md`](../README.md#removed-course-documents) says how to read them.
 
 ## When to write one
 
@@ -45,4 +45,4 @@ What we chose, and how it works.
 What this makes easy, what it makes harder, and what to watch.
 ```
 
-Team-wide stack choices from before these records (PostgreSQL with pgvector, Redis with RQ, Gemini on Vertex AI) are in `docs/proposal.md`, under **Stack and why**. The model provider has since moved to the OpenAI API (`ymarwaha/039`).
+Team-wide stack choices from before these records (PostgreSQL with pgvector, Redis with RQ, Gemini on Vertex AI) were in the proposal, under **Stack and why** (`git show 2fb670f:docs/proposal.md`). The model provider has since moved to the OpenAI API (`ymarwaha/039`).

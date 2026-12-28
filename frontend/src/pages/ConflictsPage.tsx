@@ -27,7 +27,7 @@ const FILTERS: { status: Filter; label: string }[] = [
 const NO_DOCUMENTS: ReadonlyMap<number, PatientDocument> = new Map()
 const DECIDED_MEANWHILE = 'This conflict has already been decided. A note being written here was not saved.'
 
-/** The Possible conflicts tab (proposal section 5), a review queue: a toolbar with the
+/** The Possible conflicts tab, a review queue: a toolbar with the
  * Open / Resolved / Dismissed filter and their counts, a one-line warning when drug names
  * wait for a generic name or a document is unread or failed, then one
  * `ConflictComparison` row per conflict of the chosen status, open high risk first. A conflict decided or reopened here stays in the list it

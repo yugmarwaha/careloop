@@ -1,5 +1,5 @@
-"""Synthetic users for a new database: one nurse, one clinician and one admin, named
-as in the mock-ups. Every address is at clinic.example, a domain reserved for
+"""Synthetic users for a new database: one nurse, one clinician and one admin.
+Every address is at clinic.example, a domain reserved for
 examples, so no real person's data is stored.
 
 Run after the migrations: `python -m app.seed` with `SEED_PASSWORD` set. All three

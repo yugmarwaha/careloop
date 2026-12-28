@@ -45,7 +45,7 @@ export interface WorkCount {
  * (ai), open conflicts (caution), documents that failed to read (caution, since the file
  * is saved and Retry works: decision `ymarwaha/020`), and the patient's open concerns
  * from the portal (caution: someone waits for an answer, answered on the Documents tab). A count is never red: red is only
- * for an allergy or a high-risk conflict itself (proposal section 10), and an open count
+ * for an allergy or a high-risk conflict itself, and an open count
  * mixes high-risk conflicts with missing details and the model's guesses. */
 export function workCounts(patient: Patient, text: Messages): WorkCount[] {
   const item = (kind: WorkCount['kind'], tab: WorkCount['tab'], count: number, tone: Tone): WorkCount => {

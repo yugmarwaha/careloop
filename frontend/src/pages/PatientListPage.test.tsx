@@ -156,6 +156,17 @@ describe('search', () => {
     expect(search()).toHaveFocus()
   })
 
+  it('finds part of a name or MRN whatever the case or accents', async () => {
+    fakeServer([DANIEL, AISHA, JOSE])
+    renderList()
+    await screen.findByRole('link', { name: 'Daniel Reyes' })
+
+    for (const query of ['jose alv', 'JOSÉ', ' syn-00099 ']) {
+      fireEvent.change(search(), { target: { value: query } })
+      expect(listed()).toEqual(['José Álvarez'])
+    }
+  })
+
   it('clears with the clear button, giving the field focus, and with Escape', async () => {
     fakeServer([DANIEL, AISHA, JOSE])
     renderList()

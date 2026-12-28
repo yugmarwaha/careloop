@@ -25,7 +25,7 @@ import {
 import { formatDate, initials } from '../format'
 import './AdminPage.css'
 
-/** Mock-up 8 (proposal section 5, "Admin"), at `/admin`: an admin console. The users
+/** Admin, at `/admin`: an admin console. The users
  * table on 8 of 12 columns, patient access on the other 4, and recent audit events full
  * width under both. Everything here comes from the `/admin` endpoints and `GET /audit`,
  * which carry no clinical content. Each change the admin makes is audited by the backend,
@@ -565,8 +565,7 @@ function actionWords(event: AuditEvent): string | null {
   return ACTION_WORDS[event.action] ?? null
 }
 
-/** The last ten events, newest first. A read-only table, so its rows take no hover tint
- * (proposal section 10). */
+/** The last ten events, newest first. A read-only table, so its rows take no hover tint. */
 function AuditCard({ version }: { version: number }) {
   const [events, setEvents] = useState<AuditEvent[] | null>(null)
   const [error, setError] = useState<string | null>(null)

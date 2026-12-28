@@ -66,7 +66,7 @@ PatientStaff = Annotated[User, Depends(require_patient_access)]
 
 
 class DocumentOut(BaseModel):
-    """One row of the patient's document list (mock-up 3)."""
+    """One row of the patient's document list."""
 
     id: int
     patient_id: int
@@ -238,7 +238,7 @@ def _visible_document(db: Session, user: User, document_id: int) -> Document:
 
 def _check_upload_limit(db: Session, user: User) -> None:
     """Each user may upload `UPLOAD_LIMIT_PER_DAY` documents in any 24 hours, which
-    caps what one account can spend on the model (docs/proposal.md, threats)."""
+    caps what one account can spend on the model."""
     limit = get_settings().upload_limit_per_day
     since = datetime.now(UTC) - timedelta(hours=24)
     # Two uploads at the same moment can both pass at limit - 1. That is accepted: the

@@ -1,6 +1,6 @@
 # pages/portal
 
-The patient portal: what a patient sees of their own record after signing in (decision `raggarwal24/015`, design in `docs/plans/patient-portal.md`). Every page sits under `RequireRole roles={['patient']}` in `../../routes.tsx` and calls only `api.portal` in `../../api/client.ts`, whose URLs hold no patient id: the backend takes the patient from the session (`backend/app/portal.py`).
+The patient portal: what a patient sees of their own record after signing in (decision `raggarwal24/015`, behavior in `docs/specs/patient-portal.md`). Every page sits under `RequireRole roles={['patient']}` in `../../routes.tsx` and calls only `api.portal` in `../../api/client.ts`, whose URLs hold no patient id: the backend takes the patient from the session (`backend/app/portal.py`).
 
 Every word a patient reads is fixed here, the document's own text, or a fact's values, except the overview's sentences, which a clinician approved. The portal gives no advice, no reference ranges and no "high" or "low". An empty list says what the records hold ("No allergies are listed in the records your clinic has."), never "None" (decision `sbhargava24/028`). Text from people and documents is rendered as text, never HTML (decision `raggarwal24/011`), and each page's test feeds it markup. After an action, focus moves to where the work continues and a status region on the page from the start announces it (decision `raggarwal24/010`). The pages are in English only for now; Spanish portal text is under **Later** in the design.
 

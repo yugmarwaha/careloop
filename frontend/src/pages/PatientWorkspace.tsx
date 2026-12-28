@@ -11,7 +11,7 @@ import NotFoundPage from './NotFoundPage'
 import type { WorkspaceContext } from './workspace'
 import './PatientWorkspace.css'
 
-/** The frame of mock-up 3 and the screens beside it: the `PatientHeader`, the tabs, and
+/** The frame around every chart tab: the `PatientHeader`, the tabs, and
  * the current tab under them. Each tab is its own route under `/patients/:patientId`,
  * so the back button and bookmarks work.
  *

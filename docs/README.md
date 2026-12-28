@@ -11,15 +11,22 @@
 | [`performance/`](performance/README.md) | What was measured and changed to make the pipeline and the app faster. |
 | [`design-review.md`](design-review.md) | The direction approved for each redesigned staff screen. |
 | [`design-skills.md`](design-skills.md) | The design skills installed in this repository, and when to use each. |
-| [`mockups/`](mockups/README.md) | Mock-ups from the proposal and the redesign. The current screens differ. |
-| [`images/`](images/README.md), [`video/`](video/README.md) | Images for documents, and where a demo video would go. |
 
-Records of the finished course project, not kept up to date:
+## Who built what
 
-| Path | What it is |
-|---|---|
-| [`proposal.md`](proposal.md) | The original proposal. |
-| [`schedule.md`](schedule.md), [`workflow.md`](workflow.md) | Who did each checkpoint and when, and the order of work. Checkpoint IDs such as `RT4CP9` are defined here. |
-| [`expo.md`](expo.md) | The expo demo plan and short answers to likely questions. |
-| [`ux-redesign.md`](ux-redesign.md) | The first frontend redesign: personas, workflows and usability metrics. |
-| [`plans/`](plans/README.md) | The patient portal's design and build plan. |
+From the original project proposal. Every member also worked across the frontend, backend, database, AI and tests for their features.
+
+| Name | NetID | Main area |
+|---|---|---|
+| Samarth Bhargava | sbhargava24 | Access, retrieval and safety: backend scaffold; sign-in, roles and patient access; sign-in and admin screens; model-output validation and prompt-injection guardrails; document chunks, embeddings and patient-scoped evidence search; backend CI jobs; Workload Identity Federation and the deploy job; access-control tests; threat model and fairness test |
+| Yug Marwaha | ymarwaha | Gemini model client; Docker Compose; shared `Fact` schema with the `documents` and `facts` tables; job queue and AI worker; document API and upload guardrails; document reading and extraction; patient workspace and timeline screens; model-detected contradictions (C5); smoke-test CI job; Compute Engine VM and Vertex AI access; root README; frontend scaffold; patients table |
+| Devansh Gupta | dgupta57 | Patients and conflicts: Synthea synthetic data with planted conflicts; recorded model responses for CI tests; patient API and patient list screen; drug-name normalization with the `drug_aliases` cache; `conflicts` table and conflict rules C1 to C4; conflict API and conflicts screen; seeding the deployed database; evaluation script, conflict cases and scorer, evaluation runs and `docs/evaluation.md`; normalization and conflict threats; SAST and secret-detection fixes |
+| Rishabh Aggarwal | raggarwal24 | Fact review, conflicts and timeline screens; review and audit APIs; summary generation and citation check; end-to-end tests; CI lint and test jobs; specification; video |
+
+## Removed course documents
+
+The proposal, schedule, workflow, expo notes, first redesign plan, portal build plan and mock-ups are only in Git history. Older decision records and docs still name them, and checkpoint IDs such as `RT4CP9` come from the schedule. To read one:
+
+```bash
+git show 2fb670f:docs/schedule.md
+```

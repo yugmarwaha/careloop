@@ -50,16 +50,16 @@ describe('api client', () => {
     const handler = vi.fn()
     const remove = setUnauthorizedHandler(handler)
     stubFetch(Response.json({ detail: 'Not found' }, { status: 404 }))
-    await expect(api.health()).rejects.toBeInstanceOf(ApiError)
+    await expect(api.assignedPatients()).rejects.toBeInstanceOf(ApiError)
     expect(handler).not.toHaveBeenCalled()
 
     stubFetch(Response.json({ detail: 'Sign in to continue.' }, { status: 401 }))
-    await expect(api.health()).rejects.toEqual(new ApiError(401, 'Sign in to continue.'))
+    await expect(api.assignedPatients()).rejects.toEqual(new ApiError(401, 'Sign in to continue.'))
     expect(handler).toHaveBeenCalledOnce()
 
     remove()
     stubFetch(Response.json({ detail: 'Sign in to continue.' }, { status: 401 }))
-    await expect(api.health()).rejects.toBeInstanceOf(ApiError)
+    await expect(api.assignedPatients()).rejects.toBeInstanceOf(ApiError)
     expect(handler).toHaveBeenCalledOnce()
   })
 
@@ -76,7 +76,7 @@ describe('api client', () => {
       ['no words on another refusal', new Response(null, { status: 409, statusText: 'Conflict' }), 409, 'Conflict'],
     ] as const) {
       stubFetch(answer)
-      await expect(api.health()).rejects.toEqual(new ApiError(status, message))
+      await expect(api.assignedPatients()).rejects.toEqual(new ApiError(status, message))
     }
   })
 })

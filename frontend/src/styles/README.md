@@ -24,8 +24,8 @@ A clinical workstation: calm, dense, exact. Grey carries the screen, one blue sa
 
 ## Shared building blocks
 
-In `../index.css`: `.grid-12` with `.col-3` to `.col-12`, `.muted`, `.small`, `.mono`, `.num`, `.nowrap`, `.plain-list`, `.button-row`, `.overline`, `.visually-hidden`.
+In `../index.css`: `.grid-12` with `.col-4` and `.col-8`, `.muted`, `.small`, `.mono`, `.num`, `.nowrap`, `.plain-list`, `.button-row`, `.overline`, `.visually-hidden`.
 
-In `../components/components.css`: `.button` (`--primary`, `--quiet`, `--small`), `.card` (`--flush`, `--quiet`, `--raised`) and `.card__header`, `.page-heading`, `.field` (styles every input, select and textarea inside it), `.input`, `.notice`, `.tab-nav`, `.count-pill`, `.data-table` (`--interactive`, `__row-link`, `__num`), `.sort-header`, `.dialog`, `.tip`, `.segmented` (a filter control: buttons with `aria-pressed`), `.search-box` (an input with its icon), `.kv` (`__label` over `__value`), `.skeleton`, `.empty-art`.
+In `../components/components.css`: `.button` (`--primary`, `--quiet`, `--small`), `.card` (`--flush`, `--quiet`, `--raised`) and `.card__header`, `.page-heading`, `.field` (styles every input, select and textarea inside it), `.input`, `.notice`, `.tab-nav`, `.count-pill`, `.data-table` (`__num`), `.dialog`, `.tip`, `.segmented` (a filter control: buttons with `aria-pressed`), `.search-box` (an input with its icon), `.skeleton`, `.empty-art`.
 
 Dark mode (`data-theme="dark"` on `<html>`, set by `../preferences/`) changes colours only. The paper of a source page stays white in both themes.

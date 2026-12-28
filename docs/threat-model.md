@@ -182,7 +182,7 @@ A clinician's correction and note cross TB1 as free text that other staff read l
 
 ### Patient portal (Rishabh, PP1 to PP15)
 
-A patient's portal account crosses TB2: it reads one patient's record, through `/portal` only, and sends concerns that staff read. The patient overview crosses TB3 like the summary, and reaches someone who cannot judge a sentence. Decision `raggarwal24/015` gives the design; `docs/plans/patient-portal.md` the rules every portal answer follows.
+A patient's portal account crosses TB2: it reads one patient's record, through `/portal` only, and sends concerns that staff read. The patient overview crosses TB3 like the summary, and reaches someone who cannot judge a sentence. Decision `raggarwal24/015` gives the design; `docs/specs/patient-portal.md` the rules every portal answer follows.
 
 | ID | Threat | How it is reduced, or why it is accepted | Status and check |
 |---|---|---|---|

@@ -151,7 +151,7 @@ class ConflictEventOut(BaseModel):
 
 
 class ConflictOut(BaseModel):
-    """One conflict as the conflicts screen shows it (mock-up 5)."""
+    """One conflict as the conflicts screen shows it."""
 
     id: int
     patient_id: int

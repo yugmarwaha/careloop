@@ -12,11 +12,7 @@ export interface OpenWork {
  * patient's own "Something looks wrong" messages from the portal. */
 export type WorkKind = 'facts' | 'conflicts' | 'failed' | 'concerns'
 
-/** The patient list's sortable columns (decision ymarwaha/036). */
-export type PatientColumn = 'name' | 'needs' | 'summary'
-
-/** The patient list's filter chips, each a filter on the table (`pages/worklist.ts`).
- * Patient concerns show in the Needs attention cell and have no chip. */
+/** The kinds of work `pages/worklist.ts` counts across the list. */
 export type Lane = 'all' | 'facts' | 'conflicts' | 'failed' | 'reading'
 
 /** A count's words: the short name over it ("Facts to review") and what follows the
@@ -34,7 +30,6 @@ const enWork: Record<WorkKind, WorkWords> = {
   failed: { term: 'Failed documents', unit: () => 'failed' },
   concerns: { term: 'Patient concerns', unit: () => 'open' },
 }
-const enCounts = { ascending: 'fewest first', descending: 'most first' }
 
 /** Every word the interface says, in English. A screen reads its words with `useText()`
  * instead of writing them inline, so a language is one more object of this shape.
@@ -82,8 +77,7 @@ const en = {
     uploaded: 'Uploaded',
   },
   workRail: {
-    count: (n: number) => plural(n, '1 patient', `${n} patients`),
-    inbox: 'Inbox', concerns: 'Concerns', failed: 'Uploads', reading: 'Reading', facts: 'Facts', conflicts: 'Conflicts',
+    concerns: 'Concerns', failed: 'Uploads', reading: 'Reading', facts: 'Facts', conflicts: 'Conflicts',
   },
   navUsers: 'Users and access',
   // The button that widens the rail to show each link's words, or narrows it to icons.
@@ -132,7 +126,6 @@ const en = {
   work: enWork,
 
   patientList: {
-    heading: 'My patients',
     assigned: 'Patients assigned to you.',
     /** The one visible line under the heading (decision ymarwaha/036). */
     assignedCount: (count: number) => `${plural(count, '1 patient', `${count} patients`)} assigned to you`,
@@ -140,8 +133,6 @@ const en = {
     search: 'Search by name or MRN',
     noWork: 'No pending work in this queue.',
     noMatch: 'No patient matches.',
-    /** In the table's foot while a search is typed: "Matching “jose”." */
-    matching: (query: string) => `Matching “${query}”.`,
     /** In the Needs attention cell of a patient with no work. */
     nothingWaiting: 'Nothing waiting',
     /** One kind of work with its count, as a pill says it and a tip shows it. */
@@ -160,13 +151,10 @@ const en = {
     /** The Failed link's whole name, for screen readers: "1 failed document for Ravi Shah". */
     failedFor: (count: number, name: string) => `${count} failed ${plural(count, 'document', 'documents')} for ${name}`,
     columns: {
-      name: { label: 'Patient', by: 'name', ascending: 'A to Z', descending: 'Z to A' },
-      needs: { label: 'Needs attention', by: 'work waiting', ...enCounts },
-      summary: { label: 'Summary', by: 'summary', ascending: 'needing attention first', descending: 'up to date first' },
-    } as Record<PatientColumn, { label: string; by: string; ascending: string; descending: string }>,
-    /** The table's foot: "4 patients, sorted by name, A to Z." */
-    sortedBy: (count: number, by: string, order: string) =>
-      `${plural(count, '1 patient', `${count} patients`)}, sorted by ${by}, ${order}.`,
+      name: { label: 'Patient' },
+      needs: { label: 'Needs attention' },
+      summary: { label: 'Summary' },
+    },
     /** Under the heading: "59 facts to review and 6 possible conflicts are open. 1 document
      * could not be read." Failed and unread documents are named too, since no facts to
      * review means little while some are unread; only when every count is zero is
@@ -182,30 +170,7 @@ const en = {
       if (reading > 0) sentences.push(`${documents(reading)} ${plural(reading, 'is', 'are')} still being read.`)
       return sentences.length > 0 ? sentences.join(' ') : 'Nothing is waiting for review.'
     },
-    /** The work tiles over the table: each one's name, and the line under its count. */
-    lanes: {
-      label: 'Show patients',
-      names: { all: 'All patients', facts: enWork.facts.term, conflicts: enWork.conflicts.term,
-        failed: enWork.failed.term, reading: 'Reading now' } as Record<Lane, string>,
-      /** The chip's visible word; `names` is the full name, in its tip. */
-      short: { all: 'All', facts: 'Facts', conflicts: 'Conflicts', failed: 'Failed', reading: 'Reading' } as Record<Lane, string>,
-      assigned: 'assigned to you',
-      across: (patients: number) => `in ${plural(patients, '1 patient', `${patients} patients`)}`,
-    },
-    /** Before the table's foot while a tile other than All is pressed. */
-    onlyWith: {
-      inbox: 'Showing only patients who need attention.',
-      concerns: 'Showing only patients with open concerns.',
-      facts: 'Showing only patients with facts to review.',
-      conflicts: 'Showing only patients with possible conflicts.',
-      failed: 'Showing only patients with failed documents.',
-      reading: 'Showing only patients with documents being read.',
-    },
-    /** The card that names the patient to open first and why (`startHere`). */
-    startHere: {
-      title: 'Start here',
-      open: { conflicts: 'Open possible conflicts', facts: 'Open facts', failed: 'Open documents', concerns: 'Open documents' } as Record<WorkKind, string>,
-    },
+    lanes: { label: 'Show patients' },
     form: {
       mrn: 'MRN',
       fullName: 'Full name',
@@ -225,7 +190,6 @@ const esWork: Record<WorkKind, WorkWords> = {
   failed: { term: 'Documentos fallidos', unit: (count) => plural(count, 'fallido', 'fallidos') },
   concerns: { term: 'Inquietudes del paciente', unit: (count) => plural(count, 'abierta', 'abiertas') },
 }
-const esCounts = { ascending: 'menos primero', descending: 'más primero' }
 
 const es: Messages = {
   skipLink: 'Saltar al contenido principal',
@@ -264,8 +228,7 @@ const es: Messages = {
     uploaded: 'Cargado',
   },
   workRail: {
-    count: (n) => plural(n, '1 paciente', `${n} pacientes`),
-    inbox: 'Bandeja', concerns: 'Inquietudes', failed: 'Cargas', reading: 'Leyendo', facts: 'Datos', conflicts: 'Conflictos',
+    concerns: 'Inquietudes', failed: 'Cargas', reading: 'Leyendo', facts: 'Datos', conflicts: 'Conflictos',
   },
   navUsers: 'Usuarios y accesos',
   railToggle: 'Barra lateral',
@@ -304,13 +267,11 @@ const es: Messages = {
   work: esWork,
 
   patientList: {
-    heading: 'Mis pacientes',
     assigned: 'Pacientes asignados a usted.',
     assignedCount: (count) => `${plural(count, '1 paciente asignado', `${count} pacientes asignados`)} a usted`,
     search: 'Buscar por nombre o MRN',
     noWork: 'No hay trabajo pendiente en esta cola.',
     noMatch: 'Ningún paciente coincide.',
-    matching: (query) => `Coinciden con “${query}”.`,
     nothingWaiting: 'Nada pendiente',
     need: {
       facts: (count) => `${count} ${plural(count, 'dato', 'datos')} por revisar`,
@@ -327,12 +288,10 @@ const es: Messages = {
     failedFor: (count, name) =>
       `${count} ${plural(count, 'documento fallido', 'documentos fallidos')} de ${name}`,
     columns: {
-      name: { label: 'Paciente', by: 'nombre', ascending: 'de la A a la Z', descending: 'de la Z a la A' },
-      needs: { label: 'Requiere atención', by: 'trabajo pendiente', ...esCounts },
-      summary: { label: 'Resumen', by: 'resumen', ascending: 'los que piden atención primero', descending: 'los al día primero' },
+      name: { label: 'Paciente' },
+      needs: { label: 'Requiere atención' },
+      summary: { label: 'Resumen' },
     },
-    sortedBy: (count, by, order) =>
-      `${plural(count, '1 paciente, ordenado', `${count} pacientes, ordenados`)} por ${by}, ${order}.`,
     openWork: ({ facts, conflicts, failed, reading }) => {
       const parts: string[] = []
       if (facts > 0) parts.push(`${facts} ${plural(facts, 'dato', 'datos')} por revisar`)
@@ -349,27 +308,7 @@ const es: Messages = {
       }
       return sentences.length > 0 ? sentences.join(' ') : 'No hay nada pendiente de revisión.'
     },
-    lanes: {
-      label: 'Mostrar pacientes',
-      names: { all: 'Todos los pacientes', facts: esWork.facts.term, conflicts: esWork.conflicts.term,
-        failed: esWork.failed.term, reading: 'Leyéndose ahora' },
-      short: { all: 'Todos', facts: 'Datos', conflicts: 'Conflictos', failed: 'Fallidos', reading: 'Leyendo' },
-      assigned: 'asignados a usted',
-      across: (patients) => `en ${plural(patients, '1 paciente', `${patients} pacientes`)}`,
-    },
-    onlyWith: {
-      inbox: 'Solo se muestran pacientes que requieren atención.',
-      concerns: 'Solo se muestran pacientes con inquietudes abiertas.',
-      facts: 'Solo se muestran pacientes con datos por revisar.',
-      conflicts: 'Solo se muestran pacientes con posibles conflictos.',
-      failed: 'Solo se muestran pacientes con documentos fallidos.',
-      reading: 'Solo se muestran pacientes con documentos que se están leyendo.',
-    },
-    startHere: {
-      title: 'Empiece aquí',
-      // The workspace's tabs still read in English, so these describe the work, not the tab.
-      open: { conflicts: 'Ver los posibles conflictos', facts: 'Revisar los datos', failed: 'Ver los documentos', concerns: 'Ver los documentos' },
-    },
+    lanes: { label: 'Mostrar pacientes' },
     form: {
       mrn: 'MRN',
       fullName: 'Nombre completo',
