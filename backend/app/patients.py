@@ -27,24 +27,24 @@ three and lists patients through `/admin/patients` instead:
   else on staff gets 404, as for a patient that does not exist.
 """
 
-from datetime import date
+from datetime import date, datetime
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field, field_validator
-from sqlalchemy import Row, Select, func, select
+from sqlalchemy import Row, Select, case, func, literal, select, union_all
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app import concerns
 from app.audit import AuditAction, record_audit
 from app.auth import require_patient_access, require_role
-from app.conflicts import open_count
+from app.conflicts import Conflict, ConflictStatus, open_count
 from app.database import DbSession
 from app.documents import READING_STATUSES, status_count
 from app.fact_review import WAITING_STATUSES
 from app.summary import SummaryState, summary_status
-from app.tables import DocumentStatus, FactRow, Patient
+from app.tables import Document, DocumentStatus, FactRow, Patient
 from app.users import PatientAssignment, Role, User
 
 # The values `patients.sex` holds, as in the synthetic data's labels.
@@ -54,6 +54,11 @@ Sex = Literal["female", "male", "other"]
 class PatientRefused(Exception):
     """A patient that cannot be created. `str(error)` is a plain-words message that
     names no other patient."""
+
+
+class WorkPreview(BaseModel):
+    issue: str | None
+    source: str
 
 
 class PatientOut(BaseModel):
@@ -71,6 +76,8 @@ class PatientOut(BaseModel):
     failed_document_count: int  # documents whose reading failed, waiting for Retry
     reading_document_count: int  # documents still Queued or Reading
     summary_status: SummaryState
+    latest_document_at: datetime | None = None
+    work_previews: dict[str, WorkPreview] = Field(default_factory=dict)
 
 
 def age_on(date_of_birth: date | None, today: date) -> int | None:
@@ -121,7 +128,47 @@ def list_patients(db: Session, user: User, *, today: date | None = None) -> list
         .where(PatientAssignment.user_id == user.id)
         .order_by(Patient.full_name, Patient.id)
     )
-    return [_out(db, row, today) for row in db.execute(query).all()]
+    patients = [_out(db, row, today) for row in db.execute(query).all()]
+    if patients:
+        _work_previews(db, {patient.id: patient for patient in patients})
+    return patients
+
+
+def _work_previews(db: Session, patients: dict[int, PatientOut]) -> None:
+    """One bounded list query. Return at most one short preview per patient and filter."""
+    concern = concerns.Concern
+    ids = list(patients)
+    candidates = union_all(
+        select(Conflict.patient_id.label("patient"), literal("conflicts").label("kind"),
+               Conflict.reasons[0].as_string().label("issue"), FactRow.document_id.label("doc"),
+               Conflict.created_at.label("stamp"), Conflict.id.label("item"))
+        .join(FactRow, FactRow.id == Conflict.fact_a_id)
+        .where(Conflict.patient_id.in_(ids), Conflict.status == ConflictStatus.open),
+        select(FactRow.patient_id, literal("facts"), FactRow.extracted["name"].as_string(),
+               FactRow.document_id, Document.created_at, FactRow.id)
+        .join(Document, Document.id == FactRow.document_id)
+        .where(FactRow.patient_id.in_(ids), FactRow.status.in_(WAITING_STATUSES)),
+        select(concern.patient_id, literal("concerns"), concern.message, concern.document_id,
+               concern.created_at, concern.id)
+        .where(concern.patient_id.in_(ids), concern.status == concerns.ConcernStatus.open),
+        select(Document.patient_id,
+               case((Document.status == DocumentStatus.failed, "failed"), else_="reading"),
+               Document.failure_reason, Document.id, Document.created_at, Document.id)
+        .where(Document.patient_id.in_(ids),
+               Document.status.in_((*READING_STATUSES, DocumentStatus.failed))),
+    ).subquery()
+    c = candidates.c
+    rank = func.row_number().over(
+        partition_by=(c.patient, c.kind), order_by=(c.stamp.desc(), c.item.desc())
+    )
+    rows = select(c.patient, c.kind, c.doc, c.issue, rank.label("position")).subquery().c
+    previews = (
+        select(rows.patient, rows.kind, func.substr(rows.issue, 1, 120), Document.filename)
+        .join(Document, Document.id == rows.doc)
+        .where(rows.position == 1, Document.patient_id == rows.patient)
+    )
+    for patient_id, kind, issue, filename in db.execute(previews):
+        patients[patient_id].work_previews[kind] = WorkPreview(issue=issue, source=filename)
 
 
 def get_patient(db: Session, patient_id: int, *, today: date | None = None) -> PatientOut | None:
@@ -130,7 +177,7 @@ def get_patient(db: Session, patient_id: int, *, today: date | None = None) -> P
     return None if row is None else _out(db, row, today)
 
 
-def _patients_query() -> Select[Patient, int, int, int, int, int]:
+def _patients_query() -> Select[Patient, int, int, int, int, int, datetime | None]:
     # The counts are subqueries per patient row, so the rows are one query however
     # many patients there are.
     waiting = (
@@ -146,14 +193,18 @@ def _patients_query() -> Select[Patient, int, int, int, int, int]:
         concerns.open_count(Patient.id),
         status_count(Patient.id, (DocumentStatus.failed,)),
         status_count(Patient.id, READING_STATUSES),
+        select(func.max(Document.created_at))
+        .where(Document.patient_id == Patient.id)
+        .correlate(Patient)
+        .scalar_subquery(),
     )
 
 
 def _out(
-    db: Session, row: Row[Patient, int, int, int, int, int], today: date | None
+    db: Session, row: Row[Patient, int, int, int, int, int, datetime | None], today: date | None
 ) -> PatientOut:
     (patient, waiting_count, open_conflict_count, open_concern_count, failed_count,
-     reading_count) = row
+     reading_count, latest_document_at) = row
     return PatientOut(
         id=patient.id,
         mrn=patient.mrn,
@@ -166,6 +217,7 @@ def _out(
         open_concern_count=open_concern_count,
         failed_document_count=failed_count,
         reading_document_count=reading_count,
+        latest_document_at=latest_document_at,
         # A few queries per patient, after the rows: whether a summary is out of date
         # needs the patient's accepted facts (decision `dgupta57/026`).
         summary_status=summary_status(db, patient.id),
