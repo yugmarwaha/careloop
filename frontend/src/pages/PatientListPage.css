@@ -39,6 +39,14 @@
   cursor: pointer;
 }
 
+/* Expand the hit area without enlarging the icon or covering search text. */
+.worklist__clear::after {
+  content: '';
+  position: absolute;
+  width: max(100%, 32px);
+  height: max(100%, 40px);
+}
+
 .worklist__clear:hover {
   color: var(--color-ink);
   background: var(--color-border-strong);

@@ -34,7 +34,14 @@
   text-decoration: none;
   color: #cae5e2;
 }
-.rounds-nav a:hover, .app-shell--rounds .account__button:is(:hover,[aria-expanded=true]) { background: #ffffff15 }
+.app-shell--rounds .account__button:hover { background: none; border-color: transparent }
+@media (hover: hover) and (pointer: fine) {
+  .rounds-nav a:hover, .app-shell--rounds .account__button:hover { background: #ffffff15 }
+}
+.app-shell--rounds .account__button[aria-expanded=true] { background: #ffffff15 }
+.app-shell--rounds :is(.rounds-brand, .rounds-nav a, .account__button):focus-visible {
+  outline-color: var(--color-focus-on-chrome);
+}
 .rounds-nav a[aria-current] { background: #ecfaf6; color: #103b39 }
 .rounds-nav small { font-variant-numeric: tabular-nums }
 .rounds-synthetic { color: #c6e4df; white-space: nowrap; font-size: 13px }
@@ -112,6 +119,7 @@
   .app-shell--rounds .account__panel {
     position: fixed;
     inset: auto auto 14px calc(var(--staff-rail) + 6px);
+    transform-origin: bottom left;
     max-height: calc(100dvh - 28px);
     overflow-y: auto;
   }
