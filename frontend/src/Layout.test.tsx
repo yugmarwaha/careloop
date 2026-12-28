@@ -212,3 +212,33 @@ describe('the app shell', () => {
     expect(screen.queryByRole('button', { name: 'Barra lateral' })).not.toBeInTheDocument()
   })
 })
+
+it('shows issue and source in the worklist and restores the directory origin in a chart', async () => {
+  renderAt('/patients', CLINICIAN, [patient(7, 'Maria Lopez', {
+    failed_document_count: 1, work_previews: { failed: { issue: 'Unreadable scan', source: 'Referral.pdf' } },
+  })])
+  await screen.findByText('Maria Lopez')
+  fireEvent.click(screen.getByRole('button', { name: 'Show details for Maria Lopez' }))
+  expect(screen.getByText('Unreadable scan')).toBeVisible()
+  expect(screen.getByText('Referral.pdf')).toBeVisible()
+  fireEvent.click(screen.getByRole('link', { name: 'Patients' }))
+  await screen.findByText('All patients')
+  expect(screen.queryByText('Unreadable scan')).not.toBeInTheDocument()
+  fireEvent.click(screen.getByRole('link', { name: 'Maria Lopez' }))
+  await screen.findByRole('link', { name: 'Back to all patients' })
+  expect(screen.getByRole('link', { name: 'Patients' })).toHaveAttribute('aria-current', 'page')
+})
+
+it('keeps Saved active across chart tabs and returns there from the identity header', async () => {
+  renderAt('/patients?view=all', CLINICIAN, PATIENTS)
+  fireEvent.click(await screen.findByRole('button', { name: 'Save Maria Lopez' }))
+  fireEvent.click(screen.getByRole('link', { name: 'Saved' }))
+  await screen.findByRole('heading', { name: 'Saved charts' })
+  fireEvent.click(screen.getByRole('link', { name: 'Maria Lopez' }))
+  await screen.findByRole('link', { name: 'Back to saved charts' })
+  fireEvent.click(screen.getByRole('link', { name: /^Facts/ }))
+  expect(screen.getByRole('link', { name: 'Saved' })).toHaveAttribute('aria-current', 'page')
+  fireEvent.click(screen.getByRole('link', { name: 'Back to saved charts' }))
+  await screen.findByRole('heading', { name: 'Saved charts' })
+  expect(await screen.findByRole('rowheader')).toHaveTextContent('Maria Lopez')
+})

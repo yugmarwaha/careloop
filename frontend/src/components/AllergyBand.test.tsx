@@ -51,6 +51,17 @@ describe('AllergyBand', () => {
     expect(screen.queryByRole('link')).not.toBeInTheDocument()
   })
 
+  it('compares separate allergy sources and keeps each review status visible', () => {
+    renderBand({ state: 'ready', allergies: [
+      fact(1, { reaction: 'rash' }, { status: 'approved', review: REVIEW }),
+      fact(2, { reaction: 'hives' }, { document_id: 2, document_filename: 'history.pdf' }),
+    ] })
+    screen.getByText('Compare sources').click()
+    expect(screen.getByText('penicillin · pending')).toBeVisible()
+    expect(screen.getByText('penicillin · approved')).toBeVisible()
+    expect(screen.getByRole('link', { name: /history.pdf/ })).toHaveAttribute('href', expect.stringContaining('/2/file#page=1'))
+  })
+
   it('shows an allergy nobody has reviewed, marked AI-suggested, with where it came from', () => {
     renderBand({ state: 'ready', allergies: [fact(1, { reaction: 'rash' })] }, '/patients/5/facts')
 

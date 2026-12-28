@@ -1,6 +1,6 @@
 import { CircleDashed, LoaderCircle, OctagonAlert, ShieldQuestionMark, TriangleAlert } from 'lucide-react'
 import { Link } from 'react-router'
-import type { ReviewFact } from '../api/client'
+import { documentPageUrl, type ReviewFact } from '../api/client'
 import { formatDate } from '../format'
 import './AllergyBand.css'
 
@@ -126,6 +126,20 @@ export function AllergyBand({
           {unreviewed[0].document_filename}
           {unreviewed[0].extracted.fact_date && `, ${formatDate(unreviewed[0].extracted.fact_date)}`}; not yet verified.
         </span>
+      )}
+      {new Set(list.map(fact => `${fact.document_id}:${fact.extracted.page}`)).size > 1 && (
+        <details className="allergy-sources">
+          <summary>Compare sources</summary>
+          {list.map(fact => (
+            <div key={fact.id}>
+              <strong>{fact.current.name} · {fact.status}</strong>
+              <p>{fact.extracted.quote}</p>
+              <a href={documentPageUrl(fact.document_id, fact.extracted.page)} target="_blank" rel="noreferrer">
+                {fact.document_filename} · p. {fact.extracted.page}
+              </a>
+            </div>
+          ))}
+        </details>
       )}
       {unread && <span className="allergy-band__meta">{`${unread}, so this may be incomplete.`}</span>}
       {reviewHref && unreviewed.length > 0 && (
