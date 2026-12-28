@@ -8,7 +8,7 @@
 
 - Use the ChatGPT in-app browser for CareLoop. Do not launch separate Chrome or Chromium instances locally, including automated browser tests, unless the user explicitly requests them. Leave standalone browser tests to CI.
 
-- Use short, descriptive, lowercase kebab-case branch names such as `redesign-sign-in`, never include “codex” in any casing, and delete each local work branch after confirming its changes have merged into `main`.
+- Use short, descriptive, lowercase kebab-case branch names such as `redesign-sign-in`. Never include “codex” in any casing. After confirming all changes on a work branch have merged into `main`, delete the branch both locally and on GitHub.
 - After design review, close temporary preview tabs, stop their dedicated servers and delete disposable prototype files unless the user asks to keep them.
 - Show each option visually in context before asking the user to choose, using a diagram or comparison table for nonvisual decisions.
 - For frontend work, use [Emil’s local skills](docs/design-skills.md) for the relevant stage, including design engineering during implementation and stress testing before review.
@@ -16,6 +16,15 @@
 - Review interactive screens in their idle, focus, browser autofill (where applicable), loading, success, validation, failure and retry states. Capture brief states with controlled browser tests.
 - Shift left on every bug fix. Identify the root cause, reproduce the bug with a failing regression test, fix it, show the same test failing before and passing after, and check related states for similar issues.
 - After implementation, use one independent verifier for behavior and tests. Fix and retest findings before one independent judge reviews the result against the agreed design. Address and retest the judge’s findings too.
+
+## READMEs
+
+- The root `README.md` is for people: what CareLoop is and how to run it. Keep agent rules, file lists and design detail out of it.
+- Every other `README.md` is for agents: a short map of its folder. Read it before working there, then open only the files you need.
+- In the same commit as a change, update the README of every folder where you add, rename, move, delete or repurpose a file. A new folder gets a README and a link from its parent's.
+- Update the root README when a change affects setup, commands, ports, environment variables, seeded accounts, the main workflow or the stack.
+- Describe only how things are now. Keep each fact in one place and link to it, and leave history to Git and `docs/decisions/`.
+- Before proposing a commit, run `git grep` for every name, path and command you renamed or removed, fix what is out of date, and run any command you changed. The independent verifier repeats this check.
 
 ## Commits
 
