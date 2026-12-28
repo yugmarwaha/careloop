@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useSearchParams } from 'react-router'
 import { Lock } from 'lucide-react'
-import { api, errorMessage, type Conflict, type ConflictStatus, type ConflictsView } from '../api/client'
+import { api, errorMessage, type Conflict, type ConflictStatus, type ConflictsView, type PatientDocument } from '../api/client'
 import { useAuth } from '../auth/context'
 import {
   ConflictComparison,
@@ -37,6 +38,12 @@ export default function ConflictsPage() {
   const { session } = useAuth()
   const canDecide = session.status === 'signed-in' && session.user.role === 'clinician'
 
+  const [params, setParams] = useSearchParams()
+  // A malformed or duplicate document parameter must never reveal the whole queue.
+  const raw = params.getAll('document').join(',')
+  const linkedDocument = !params.has('document') ? null
+    : /^[1-9]\d*$/.test(raw) && Number.isSafeInteger(Number(raw)) ? Number(raw) : NaN
+  const [documents, setDocuments] = useState<ReadonlyMap<number, PatientDocument>>(new Map())
   const [view, setView] = useState<ConflictsView | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [filter, setFilter] = useState<Filter>('open')
@@ -54,6 +61,11 @@ export default function ConflictsPage() {
 
   useEffect(() => {
     let live = true
+    // Missing metadata must never block clinical review. Undated rows say so.
+    api.documents(patientId).then(
+      (files) => live && setDocuments(new Map(files.map((file) => [file.id, file]))),
+      () => live && setDocuments(new Map()),
+    )
     api.conflicts(patientId).then(
       (loaded) => live && setView(loaded),
       (caught: unknown) => live && setError(errorMessage(caught)),
@@ -76,7 +88,9 @@ export default function ConflictsPage() {
   if (error) return <StateMessage variant="error" onRetry={retry}>{error}</StateMessage>
   if (view === null) return <StateMessage variant="loading" label="Loading the conflicts" rows={3} />
 
-  const conflicts = view.conflicts
+  const conflicts = linkedDocument !== null
+    ? view.conflicts.filter((item) => item.facts.some((fact) => fact.document_id === linkedDocument))
+    : view.conflicts
   const ordered = orderConflicts(conflicts)
   const shown = ordered.filter((conflict) => conflict.status === filter || kept.has(conflict.id))
   const focus = (id: number) => setFocusOn((old) => ({ id, request: (old?.request ?? 0) + 1 }))
@@ -88,7 +102,7 @@ export default function ConflictsPage() {
   }
 
   function replace(changed: Conflict, words: string) {
-    const next = conflicts.map((conflict) => (conflict.id === changed.id ? changed : conflict))
+    const next = view!.conflicts.map((conflict) => (conflict.id === changed.id ? changed : conflict))
     setView({ ...view!, conflicts: next })
     keep(changed.id)
     setAnnouncement(`${words}: ${conflictSubject(changed)}.`)
@@ -136,6 +150,16 @@ export default function ConflictsPage() {
       <p className="visually-hidden" role="status">
         {announcement}
       </p>
+      {linkedDocument !== null && (
+        <div className="conflicts__toolbar">
+          <strong>{documents.get(linkedDocument)?.filename ?? 'Linked document'}</strong>
+          <button type="button" className="conflicts__clear" onClick={() => {
+            const next = new URLSearchParams(params)
+            next.delete('document')
+            setParams(next)
+          }}>Show all documents</button>
+        </div>
+      )}
       {conflicts.length === 0 ? (
         <div className="card">
           <StateMessage variant="empty" art="conflicts" title="No possible conflicts">
@@ -180,10 +204,13 @@ export default function ConflictsPage() {
             </div>
           ) : (
             <div className="conflicts__list">
-              {shown.map((conflict) => (
+              {shown.map((conflict, index) => (
                 <ConflictComparison
                   key={conflict.id}
                   conflict={conflict}
+                  documents={documents}
+                  linkedDocument={linkedDocument}
+                  initialDock={index === 0}
                   canDecide={canDecide}
                   refusal={refusals[conflict.id] ?? null}
                   headingRef={(heading) => {

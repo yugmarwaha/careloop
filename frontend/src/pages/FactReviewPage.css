@@ -1,21 +1,20 @@
-/* The Facts tab: a two-pane verification workstation. The source page on the left, the
-   facts on the right, each a card that fills the height under the sticky chart banner
-   (--sticky-top, set by PatientWorkspace) and scrolls on its own. Under 1024 px the
-   panes stack, source first. FactCard, ReviewActionBar, SourceViewer and EvidenceSearch
-   style their own parts; tokens only (styles/README.md). */
-
+/* Compact list beside the inspector. Both keep their own scroll position. */
 .fact-review {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 0.88fr) minmax(0, 1.12fr);
   gap: var(--space-4);
+  align-items: start;
 }
 
 .fact-review__source,
 .fact-review__work {
-  display: flex;
-  flex-direction: column;
   min-width: 0;
-  min-height: 0;
+}
+
+.fact-review__source {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
 }
 
 .fact-review__source > .card,
@@ -23,68 +22,39 @@
   margin: 0;
 }
 
-/* Not clipped, so the toolbar's tips can leave the card; the list clips its own
-   corners instead. */
 .fact-review__facts.card--flush {
   overflow: visible;
 }
 
 .fact-review__scroll {
+  max-height: max(22rem, calc(100dvh - var(--sticky-top, var(--topbar-height)) - 10rem));
+  overflow-y: auto;
+  scrollbar-width: thin;
   border-radius: 0 0 var(--radius-lg) var(--radius-lg);
 }
 
-@media (min-width: 64rem) {
-  /* The window under the banner, less the gap above and below. The negative margin
-     takes back the rest of main's bottom padding, so the window itself does not
-     scroll; never so short that a few rows and lines do not fit. */
-  .fact-review {
-    height: calc(100dvh - var(--sticky-top, var(--topbar-height)) - 2 * var(--space-6));
-    min-height: 30rem;
-    margin-bottom: calc(var(--space-6) - var(--space-12));
+@media (min-width: 62rem) {
+  .fact-review__work {
+    position: sticky;
+    top: calc(var(--sticky-top, var(--topbar-height)) + var(--space-4));
   }
 
-  .fact-review__source > .card,
-  .fact-review__source .source-viewer,
-  .fact-review__source .source-viewer__desk {
-    display: flex;
-    flex: 1;
-    flex-direction: column;
-    min-height: 0;
-  }
-
-  .fact-review__source .source-viewer__page {
-    flex: 1;
-    max-height: none;
-  }
-
-  .fact-review__facts {
-    display: flex;
-    flex: 1;
-    flex-direction: column;
-    min-height: 0;
-  }
-
-  .fact-review__scroll {
-    flex: 1;
-    overflow-x: hidden;
-    min-height: 0;
-    overflow-y: auto;
-    scrollbar-width: thin;
+  .fact-review__work:has(.fact-review__search) {
+    position: static;
   }
 }
 
-@media (max-width: 63.9375rem) {
+@media (max-width: 61.9375rem) {
   .fact-review {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .fact-review__source .source-viewer__page {
-    max-height: 55vh;
+  .fact-review__scroll {
+    max-height: 36dvh;
   }
 }
 
-/* ---- The document picker: the source's title ------------------------------------- */
-
+/* Document picker */
 .fact-review__picker {
   position: relative;
   display: flex;
@@ -95,12 +65,13 @@
 }
 
 .fact-review__picker .field {
+  width: 100%;
   min-width: 0;
   margin: 0;
 }
 
 .fact-review__picker .field select {
-  min-height: 1.75rem;
+  min-height: 2.25rem;
   padding: 0 1.75rem 0 var(--space-2);
   overflow: hidden;
   font-weight: var(--weight-semibold);
@@ -120,7 +91,7 @@
 
 .fact-review__picker-chevron {
   position: absolute;
-  right: var(--space-2);
+  right: var(--space-5);
   color: var(--color-ink-subtle);
   pointer-events: none;
 }
@@ -128,6 +99,7 @@
 /* ---- The facts pane --------------------------------------------------------------- */
 
 .fact-review__toolbar {
+  flex-wrap: wrap;
   display: flex;
   flex: none;
   align-items: center;

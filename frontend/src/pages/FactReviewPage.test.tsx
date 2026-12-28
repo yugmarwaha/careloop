@@ -143,7 +143,64 @@ beforeEach(() => {
   window.sessionStorage.setItem('careloop.factFilter', 'all')
 })
 
+function inspector() {
+  return screen.getByRole('region', { name: 'Fact inspector' })
+}
+
 describe('the Facts tab', () => {
+  it.each(['fact=999', 'fact=', 'fact=0', 'fact=1&document=7', 'fact=1&fact=2', 'fact=1e0'])(
+    'does not substitute a different fact for an unavailable or ambiguous link (%s)',
+    async (query) => {
+      const { calls } = fakeServer()
+      openFacts('/patients/5/facts?' + query)
+      expect(await screen.findByText('The linked fact is unavailable.')).toBeInTheDocument()
+      expect(screen.queryByRole('region', { name: 'Fact inspector' })).not.toBeInTheDocument()
+      expect(calls.some(({ call }) => call.includes('/pages/'))).toBe(false)
+      fireEvent.click(screen.getByRole('button', { name: 'Show all facts' }))
+      expect(await screen.findByRole('region', { name: 'Extracted facts (5)' })).toBeInTheDocument()
+      expect(inspector()).toBeInTheDocument()
+    },
+  )
+
+  it('rejects malformed document links', async () => {
+    fakeServer()
+    openFacts('/patients/5/facts?document=bad')
+    expect(await screen.findByText('No facts available for this document.')).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Fact inspector' })).not.toBeInTheDocument()
+  })
+
+  it('reopens a previously verified fact from the inspector', async () => {
+    const { calls } = fakeServer()
+    openFacts('/patients/5/facts?fact=1')
+    const reopen = await screen.findByRole('button', { name: 'Reopen metformin 500 mg twice daily' })
+    fireEvent.click(reopen)
+    expect(await screen.findByRole('button', { name: 'Approve metformin 500 mg twice daily' })).toBeInTheDocument()
+    expect(posts(calls)).toEqual([{ call: 'POST /api/facts/1/reopen', body: { note: null } }])
+  })
+
+  it('never substitutes another source for a linked document with no available facts', async () => {
+    fakeServer()
+    openFacts('/patients/5/facts?document=99')
+    expect(await screen.findByText('No facts available for this document.')).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Fact inspector' })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Show all documents' }))
+    expect(inspector()).toBeInTheDocument()
+  })
+
+  it('opens a linked document and keeps the inspector synced across documents', async () => {
+    fakeServer()
+    openFacts('/patients/5/facts?document=7')
+    const picker = await screen.findByLabelText('Document')
+    expect(picker).toHaveValue('7')
+    expect(inspector()).toHaveTextContent('labs_1020.pdf')
+    fireEvent.change(picker, { target: { value: '' } })
+    expect(await screen.findByRole('region', { name: 'Extracted facts (5)' })).toBeInTheDocument()
+    await select('penicillin (rash)')
+    expect(inspector()).toHaveTextContent('discharge_lakeview.pdf')
+    expect(inspector()).not.toHaveTextContent('labs_1020.pdf')
+    expect(within(inspector()).getByRole('group', { name: 'Review penicillin (rash)' })).toBeInTheDocument()
+  })
+
   it('opens on the fact a link names, and marks a patient concern on it', async () => {
     fakeServer({ concerns: [{
       id: 1, fact_id: 1, document_id: 3, fact_name: 'metformin', document_filename: 'discharge_lakeview.pdf',
@@ -155,8 +212,8 @@ describe('the Facts tab', () => {
     const metformin = await cardFor('metformin 500 mg twice daily')
     expect(metformin).toHaveClass('is-selected')
     await waitFor(() => expect(metformin).toHaveTextContent('Patient concern'))
-    expect(metformin).toHaveTextContent('The patient wrote on 4 Dec 2026: “I take <b>850</b> mg.” Answer it on the Documents tab.')
-    expect(metformin.querySelector('b')).toBeNull()
+    expect(inspector()).toHaveTextContent('The patient wrote on 4 Dec 2026: “I take <b>850</b> mg.” Answer it on the Documents tab.')
+    expect(inspector().querySelector('b')).toBeNull()
     expect(await cardFor('penicillin (rash)')).not.toHaveTextContent('Patient concern')
   })
 
@@ -280,7 +337,7 @@ describe('the Facts tab', () => {
 
     // A on an Unverified fact only opens its confirmation; A again, from the reasons, does nothing.
     fireEvent.keyDown(selectButton(ckd), { key: 'a' })
-    const form = within(ckd).getByRole('form', { name: 'Confirm approving chronic kidney disease, stage 2' })
+    const form = within(inspector()).getByRole('form', { name: 'Confirm approving chronic kidney disease, stage 2' })
     const reasons = within(form).getByText('This fact is Unverified.').closest('div')!
     await waitFor(() => expect(reasons).toHaveFocus())
     fireEvent.keyDown(reasons, { key: 'a' })
@@ -311,7 +368,7 @@ describe('the Facts tab', () => {
     // R opens its reject form, whose note takes the keys as text.
     await waitFor(() => expect(selectButton(ckd)).toHaveFocus())
     fireEvent.keyDown(selectButton(ckd), { key: 'r' })
-    const note = within(ckd).getByLabelText('Note')
+    const note = within(inspector()).getByLabelText('Note')
     fireEvent.keyDown(note, { key: 'a' })
     expect(posts(calls)).toHaveLength(1)
   })
@@ -344,9 +401,9 @@ describe('the Facts tab', () => {
     const { calls } = fakeServer()
     openFacts()
 
-    const card = await select('atorvastatin 20 mg at night')
+    await select('atorvastatin 20 mg at night')
     fireEvent.click(within(bar('atorvastatin 20 mg at night')).getByRole('button', { name: 'Correct atorvastatin 20 mg at night' }))
-    const form = within(card).getByRole('form', { name: 'Correct atorvastatin 20 mg at night' })
+    const form = within(inspector()).getByRole('form', { name: 'Correct atorvastatin 20 mg at night' })
     expect(within(form).getByLabelText(/Name/)).toHaveFocus()
     fireEvent.change(within(form).getByLabelText('Dose'), { target: { value: '40' } })
     fireEvent.change(within(form).getByLabelText('Note'), { target: { value: ' confirmed 40 mg with patient ' } })
@@ -356,10 +413,10 @@ describe('the Facts tab', () => {
     expect(corrected).toHaveTextContent('Corrected by P. Nair')
     // The review moved on; the corrected fact shows what it replaced once opened again.
     fireEvent.click(selectButton(corrected))
-    expect(corrected).toHaveTextContent('The AI read: atorvastatin 20 mg at night')
+    expect(inspector()).toHaveTextContent('The AI read: atorvastatin 20 mg at night')
     // The AI's value is struck through, so it reads as replaced.
-    expect(within(corrected).getByText('atorvastatin 20 mg at night').tagName).toBe('S')
-    expect(corrected).toHaveTextContent('Note: “confirmed 40 mg with patient”')
+    expect(within(inspector()).getByText('atorvastatin 20 mg at night').tagName).toBe('S')
+    expect(inspector()).toHaveTextContent('Note: “confirmed 40 mg with patient”')
     expect(calls).toContainEqual({
       call: 'POST /api/facts/3/correct',
       body: {
@@ -403,9 +460,9 @@ describe('the Facts tab', () => {
     const { calls } = fakeServer()
     openFacts()
 
-    const card = await select('atorvastatin 20 mg at night')
+    await select('atorvastatin 20 mg at night')
     fireEvent.click(screen.getByRole('button', { name: 'Correct atorvastatin 20 mg at night' }))
-    const form = within(card).getByRole('form', { name: 'Correct atorvastatin 20 mg at night' })
+    const form = within(inspector()).getByRole('form', { name: 'Correct atorvastatin 20 mg at night' })
     fireEvent.change(within(form).getByLabelText(/Name/), { target: { value: ' atorvastatin calcium ' } })
     fireEvent.change(within(form).getByLabelText('Taking it now?'), { target: { value: 'false' } })
     fireEvent.change(within(form).getByLabelText('Date'), { target: { value: '2026-10-01' } })
@@ -471,15 +528,16 @@ describe('the Facts tab', () => {
     })
     openFacts()
 
-    const metformin = await select('metformin 500 mg twice daily')
-    const history = await within(metformin).findByRole('list', { name: 'History' })
+    await select('metformin 500 mg twice daily')
+    const history = await within(inspector()).findByRole('list', { name: 'History' })
     expect(history).toHaveTextContent(/Approved by P\. Nair, 28 Nov 2026/)
     expect(history).toHaveTextContent('With note: matches the <b>letter</b>')
     expect(history.querySelector('b')).toBeNull()
-    fireEvent.click(within(metformin).getByRole('button', { name: /Show history/ }))
+    fireEvent.click(within(inspector()).getByRole('button', { name: /Show history/ }))
     expect(history).toHaveTextContent('Reopened by P. Nair')
     // A conflict's entry with the same id is not this fact's.
-    expect(within(await select('penicillin (rash)')).queryByRole('list', { name: 'History' })).not.toBeInTheDocument()
+    await select('penicillin (rash)')
+    expect(within(inspector()).queryByRole('list', { name: 'History' })).not.toBeInTheDocument()
     expect(calls.filter((c) => c.call.startsWith('GET /api/patients/5/audit'))).toHaveLength(1)
   })
 

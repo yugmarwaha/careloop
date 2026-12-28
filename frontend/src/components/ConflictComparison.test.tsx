@@ -39,6 +39,23 @@ beforeEach(() => {
 })
 
 describe('ConflictComparison', () => {
+  it('keeps a recorded statement verbatim and labels the clinician correction separately', () => {
+    const corrected = fact(1, { kind: 'medication', name: 'amlodipine', dose: 5, dose_unit_text: 'mg' })
+    corrected.extracted.quote = 'Take one 5 mg tablet at night.'
+    corrected.current = { ...corrected.current, dose: 10 }
+    corrected.correction = { values: corrected.current, note: 'Dose confirmed.' }
+    corrected.status = 'corrected'
+    const original = fact(2, { kind: 'medication', name: 'amlodipine', dose: 5, dose_unit_text: 'mg' })
+    draw(conflict(1, 'C1', 'open', [corrected, original]))
+
+    const [first, second] = within(screen.getByRole('group', { name: 'Sources' })).getAllByRole('button')
+    expect(within(first).getByText(corrected.extracted.quote)).toBeInTheDocument()
+    expect(within(first).getByText('Clinician correction: amlodipine 10 mg')).toBeInTheDocument()
+    expect(within(second).getByText(original.extracted.quote)).toBeInTheDocument()
+    expect(second).not.toHaveTextContent('Clinician correction')
+  })
+
+
   it('marks only the rows both sources have and disagree on', () => {
     draw(conflict(1, 'C1', 'open', [
       fact(1, { kind: 'medication', name: 'amlodipine', dose: 5, dose_unit_text: 'mg', frequency: 'once daily', active: true }),

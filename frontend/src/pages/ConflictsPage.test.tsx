@@ -94,6 +94,9 @@ function fakeServer(options: { role?: Role; view?: Partial<ConflictsView> | Resp
       if (state.reload) return state.reload()
       return options.view instanceof Response ? options.view : Response.json(view)
     }
+    if (url === '/api/patients/5/documents') return Response.json([
+      { id: 1, document_date: '2026-09-02' }, { id: 2, document_date: '2026-10-02' },
+    ])
     const page = url.match(/^\/api\/documents\/(\d+)\/pages\/(\d+)$/)
     if (page && view) {
       // The page holds every quote the conflicts cite on it, between two lines of its own.
@@ -126,8 +129,8 @@ function fakeServer(options: { role?: Role; view?: Partial<ConflictsView> | Resp
   return { calls, state, view }
 }
 
-function openConflicts() {
-  render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: ['/patients/5/conflicts'] })} />)
+function openConflicts(query = '') {
+  render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: ['/patients/5/conflicts' + query] })} />)
 }
 
 async function card(subject: string): Promise<HTMLElement> {
@@ -169,6 +172,52 @@ describe('the Possible conflicts tab', () => {
 })
 
 describe('deciding a conflict', () => {
+  it.each(['bad', '0', '1&document=2', '999'])('does not show unrelated conflicts for document=%s', async (query) => {
+    fakeServer()
+    openConflicts('?document=' + query)
+    const clear = await screen.findByRole('button', { name: 'Show all documents' })
+    expect(screen.queryByRole('region', { name: 'penicillin and Amoxil' })).not.toBeInTheDocument()
+    fireEvent.click(clear)
+    expect(await card('penicillin and Amoxil')).toBeInTheDocument()
+  })
+
+  it('opens one linked source, swaps it in the dock and restores the ledger on close', async () => {
+    fakeServer()
+    openConflicts('?document=1')
+    const row = within(await card('penicillin and Amoxil'))
+    const ledger = row.getByRole('group', { name: 'Sources' })
+    const [latest, earlier] = within(ledger).getAllByRole('button')
+    expect(latest).toHaveTextContent('2 Oct 2026')
+    expect(latest).toHaveTextContent('Latest')
+    expect(earlier).toHaveTextContent('Prior')
+    expect(earlier).toHaveAttribute('aria-pressed', 'true')
+    fireEvent.click(latest)
+    expect(latest).toHaveAttribute('aria-pressed', 'true')
+    expect(earlier).toHaveAttribute('aria-pressed', 'false')
+    fireEvent.click(row.getByRole('button', { name: 'Switch to discharge_lakeview.pdf, page 2' }))
+    expect(earlier).toHaveAttribute('aria-pressed', 'true')
+    fireEvent.keyDown(row.getByRole('button', { name: 'Close source' }), { key: 'Escape' })
+    expect(earlier).toHaveFocus()
+    fireEvent.click(latest)
+    fireEvent.click(row.getByRole('button', { name: 'Close source' }))
+    expect(latest).toHaveFocus()
+    expect(row.queryByRole('complementary')).not.toBeInTheDocument()
+  })
+
+  it('requires an explicit decision and clears the previous draft when switching', async () => {
+    const { calls } = fakeServer()
+    openConflicts()
+    const row = within(await card('penicillin and Amoxil'))
+    expect(row.queryByRole('textbox')).not.toBeInTheDocument()
+    fireEvent.click(row.getByRole('button', { name: /Conflict resolved/ }))
+    fireEvent.change(row.getByLabelText(/Note/), { target: { value: 'Confirmed' } })
+    fireEvent.click(row.getByRole('button', { name: /No conflict/ }))
+    expect(row.getByLabelText(/Note/)).toHaveValue('')
+    fireEvent.click(row.getByRole('button', { name: 'Cancel' }))
+    expect(row.queryByRole('textbox')).not.toBeInTheDocument()
+    expect(calls.filter(({ call }) => call.startsWith('POST'))).toEqual([])
+  })
+
   it('loads the heading again after a decision and after a reopening, so its counts follow', async () => {
     const { calls } = fakeServer()
     openConflicts()
@@ -176,6 +225,7 @@ describe('deciding a conflict', () => {
     const c2 = await card('penicillin and Amoxil')
     const before = headingLoads()
 
+    fireEvent.click(within(c2).getByRole('button', { name: /Conflict resolved/ }))
     fireEvent.change(within(c2).getByLabelText(/Note/), { target: { value: 'Switched to azithromycin.' } })
     fireEvent.click(within(c2).getByRole('button', { name: 'Mark resolved: penicillin and Amoxil' }))
     expect(await within(c2).findByText('Resolved')).toBeInTheDocument()
@@ -194,6 +244,7 @@ describe('deciding a conflict', () => {
     openConflicts()
     const c4 = await card('potassium')
 
+    fireEvent.click(within(c4).getByRole('button', { name: /No conflict/ }))
     fireEvent.change(within(c4).getByLabelText(/Note/), { target: { value: 'Unit is on page 2.' } })
     fireEvent.click(within(c4).getByRole('button', { name: 'Dismiss: potassium' }))
 
@@ -209,9 +260,10 @@ describe('deciding a conflict', () => {
       openConflicts()
       const c2 = await card('penicillin and Amoxil')
 
+      fireEvent.click(within(c2).getByRole('button', { name: action === 'resolve' ? /Conflict resolved/ : /No conflict/ }))
       const note = within(c2).getByLabelText(/Note/)
       expect(note).toBeRequired()
-      expect(note).toHaveAccessibleDescription(expect.stringContaining('Say what you confirmed, or why this is not a conflict.'))
+      expect(note).toHaveAccessibleDescription(expect.stringContaining(action === 'resolve' ? 'What did you confirm?' : 'Why are the records consistent?'))
       fireEvent.change(note, { target: { value: '   ' } })
       fireEvent.click(within(c2).getByRole('button', { name: `${button}: penicillin and Amoxil` }))
 
@@ -231,6 +283,7 @@ describe('deciding a conflict', () => {
     state.answer = () => Response.json({ detail: 'This conflict was already dismissed.' }, { status: 409 })
     state.reload = () => Response.json({ detail: 'The database is not answering.' }, { status: 503 })
 
+    fireEvent.click(within(c2).getByRole('button', { name: /No conflict/ }))
     fireEvent.click(within(c2).getByRole('button', { name: 'Dismiss: penicillin and Amoxil' }))
 
     // The list on screen is out of date and the new one did not come, so none is shown.
