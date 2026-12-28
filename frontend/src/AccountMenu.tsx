@@ -1,3 +1,4 @@
+import { Link } from 'react-router'
 import { Check, ChevronDown, LogOut, Mail, Moon, Sun, type LucideIcon } from 'lucide-react'
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import type { User } from './api/client'
@@ -137,6 +138,8 @@ export function AccountMenu({ user, onLogOut }: { user: User; onLogOut: () => vo
             ))}
           </Choices>
           <hr className="account__rule" />
+          {(user.role === 'clinician' || user.role === 'nurse') &&
+            <Link className="rounds-account" to="/account" onClick={close}>{text.navAccount}</Link>}
           <button type="button" className="account__logout" onClick={onLogOut}>
             <LogOut aria-hidden="true" size={16} />
             {text.logOut}

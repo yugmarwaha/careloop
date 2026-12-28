@@ -7,7 +7,7 @@ import {
   type DragEvent,
   type FormEvent,
 } from 'react'
-import { Link } from 'react-router'
+import { Link, useOutletContext, useSearchParams } from 'react-router'
 import {
   api,
   ApiError,
@@ -17,23 +17,22 @@ import {
   type DocumentStatus,
   type DocumentType,
   type PatientDocument,
+  type PageText,
 } from '../api/client'
-import { ArrowRight, CloudUpload, ExternalLink, FileImage, FileText, Upload } from 'lucide-react'
+import { ArrowRight, ChevronRight, CloudUpload, ExternalLink, FileImage, FileText, Search, Upload } from 'lucide-react'
 import {
   Button,
   CountPill,
   DocumentPipeline,
   Field,
   Notice,
-  SortHeader,
   StateMessage,
-  Tip,
-  useSortedRows,
 } from '../components'
 import { documentTypeName, formatDate } from '../format'
 import { PatientConcernsPanel } from './PatientConcernsPanel'
 import { PortalHiddenNote, PortalToggle } from './PortalVisibility'
-import { usePatientId, useReloadPatient } from './workspace'
+import { highlight } from '../evidence'
+import { useChartEvidence, type WorkspaceContext } from './workspace'
 import './DocumentsPage.css'
 
 /** How often the list reloads while a document is still Queued or Reading. Reading
@@ -46,29 +45,35 @@ export const DOCUMENTS_HEADING = 'documents-heading'
 /** The files the picker offers; the backend still checks the type from the first bytes. */
 const ACCEPT = '.pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg'
 
-/** The Documents tab: the patient's open portal concerns (only when there are some),
- * then one card that follows each document through Queued, Reading, Done or Failed,
- * and takes another.
- *
- * The card's header holds the title, a count and **Upload document**, which opens the
- * upload panel under the header. A file dropped anywhere on the card opens the same
- * panel with that file, so every way of adding a file ends in one form and one
- * validation. The list reloads by itself while any document is still moving and stops
- * once none is. A failed document carries its reason, **Retry** and **Upload a new
- * copy** in its own row; a read one links to its facts. */
 export default function DocumentsPage() {
-  const patientId = usePatientId()
-  const reloadPatient = useReloadPatient()
+  const { patientId, reloadPatient } = useOutletContext<WorkspaceContext>()
+  const [params, setParams] = useSearchParams()
+  const selected = params.get('document')
+  const select = useCallback((id: number | null) => {
+    setParams(current => {
+      const next = new URLSearchParams(current)
+      next.delete('upload')
+      if (id === null) next.delete('document')
+      else next.set('document', String(id))
+      return next
+    }, { replace: true })
+  }, [setParams])
+  const [query, search] = useState('')
+  const [sort, sortBy] = useState<SortKey>('uploaded')
+  const [reversed, reverse] = useState(false)
+  const [sending, setSending] = useState(false)
+  const [multiple, setMultiple] = useState(false)
+  const [uploading, setFormOpen] = useState(false)
+  const formOpen = uploading || params.get('upload') === 'true'
   const [documents, setDocuments] = useState<PatientDocument[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   // Read to screen readers: an upload, a Retry, and a document finishing reading. A
-  // failure is announced by its reason's own alert in the row, so it is not repeated here.
+  // failed document outside the active pane also needs its status announced.
   const [announcement, setAnnouncement] = useState('')
   const statuses = useRef(new Map<number, DocumentStatus>())
 
   // The upload form: whether it is open, the file picked or dropped for it, and the
   // failed document it is a new copy of (null for an ordinary upload).
-  const [formOpen, setFormOpen] = useState(false)
   const [file, setFile] = useState<File | null>(null)
   const [copyOf, setCopyOf] = useState<PatientDocument | null>(null)
   const openButton = useRef<HTMLButtonElement>(null)
@@ -87,6 +92,9 @@ export default function DocumentsPage() {
             (d) => d.status === 'done' && ['queued', 'reading'].includes(statuses.current.get(d.id) ?? ''),
           )
           if (finished.length > 0) setAnnouncement(finished.map(readText).join(' '))
+          const failures = list.filter(d => d.status === 'failed' &&
+            ['queued', 'reading'].includes(statuses.current.get(d.id) ?? ''))
+          if (failures.length) setAnnouncement(failures.map(d => `${d.filename} could not be read.`).join(' '))
           statuses.current = new Map(list.map((d) => [d.id, d.status]))
           setDocuments(list)
           setError(null)
@@ -108,7 +116,7 @@ export default function DocumentsPage() {
   }, [moving, load])
 
   // An upload or a Retry changes what the workspace heading counts (Failed, and still
-  // reading), so the heading loads again too. The table orders the rows itself.
+  // reading), so the heading loads again too.
   const replace = useCallback((changed: PatientDocument) => {
     statuses.current.set(changed.id, changed.status)
     setDocuments((list) => [changed, ...(list ?? []).filter((d) => d.id !== changed.id)])
@@ -119,23 +127,32 @@ export default function DocumentsPage() {
    * form is keyed by the document, so asking for a new copy while it is open starts it
    * over with that document's type and date and puts focus on its file input. */
   function openForm(failed: PatientDocument | null) {
+    setMultiple(false)
     setCopyOf(failed)
     setFile(null)
     setFormOpen(true)
   }
 
-  const closeForm = useCallback(() => {
+  const closeForm = useCallback((returnFocus = true, documentId?: number) => {
+    if (documentId !== undefined) select(documentId)
+    else if (params.has('upload')) {
+      const next = new URLSearchParams(params)
+      next.delete('upload')
+      setParams(next, { replace: true })
+    }
+    setMultiple(false)
     setFormOpen(false)
     setFile(null)
     setCopyOf(null)
-    setClosings((count) => count + 1)
-  }, [])
+    if (returnFocus) setClosings((count) => count + 1)
+  }, [params, setParams, select])
 
   const uploaded = useCallback(
     (document: PatientDocument) => {
+      search('')
       replace(document)
       setAnnouncement(`Uploaded ${document.filename}. It is queued for reading.`)
-      closeForm()
+      closeForm(true, document.id)
     },
     [replace, closeForm],
   )
@@ -155,8 +172,9 @@ export default function DocumentsPage() {
     },
     [replace],
   )
-  /** A file picked or dropped anywhere: open the form with it. Checks run on Upload. */
-  function choose(chosen: File) {
+  /** A file picked or dropped anywhere: open the form with it. Checks run on Continue. */
+  function choose(chosen: File | null) {
+    setMultiple(false)
     setFile(chosen)
     setFormOpen(true)
   }
@@ -171,6 +189,7 @@ export default function DocumentsPage() {
     onDragEnter(event: DragEvent) {
       if (!carriesFiles(event)) return
       event.preventDefault()
+      if (sending) return
       depth.current += 1
       setDragging(true)
     },
@@ -189,6 +208,12 @@ export default function DocumentsPage() {
       event.preventDefault()
       depth.current = 0
       setDragging(false)
+      if (sending) return
+      if (event.dataTransfer.files.length > 1) {
+        choose(null)
+        setMultiple(true)
+        return
+      }
       const dropped = event.dataTransfer.files[0]
       if (dropped) choose(dropped)
     },
@@ -199,6 +224,17 @@ export default function DocumentsPage() {
     void load()
   }
 
+  const needle = query.trim().toLowerCase()
+  const rows = documents?.filter(doc =>
+    [doc.filename, typeText(doc), doc.uploaded_by_name].some(value => value.toLowerCase().includes(needle))
+  ).sort(COMPARE[sort])
+  if ((sort === 'uploaded') !== reversed) rows?.reverse()
+  // A deep link identifies a specific source. Never replace a missing source
+  // with the first document in this patient's chart.
+  const missing = selected !== null && documents !== null && !documents.some(doc => String(doc.id) === selected)
+  const current = missing ? undefined : rows?.find(doc => String(doc.id) === selected) ?? rows?.[0]
+  const preview = useRef<HTMLElement>(null)
+
   return (
     <div className="documents-page">
       <p className="visually-hidden" role="status">
@@ -207,48 +243,88 @@ export default function DocumentsPage() {
       {/* A failed reload keeps the list it has and says so above it. */}
       {error && documents !== null && <Notice tone="error">{error}</Notice>}
       <PatientConcernsPanel patientId={patientId} onAnswered={reloadPatient} focusWhenEmpty={DOCUMENTS_HEADING} />
-      <section className="card card--flush documents-card" aria-labelledby={DOCUMENTS_HEADING} {...dropHandlers}>
-        <header className="card__header">
-          {/* tabIndex -1: the concerns panel moves focus here once the last concern is answered. */}
+      <section className="documents-card" aria-labelledby={DOCUMENTS_HEADING} {...dropHandlers}>
+        <header className="documents-toolbar">
           <h2 id={DOCUMENTS_HEADING} tabIndex={-1} className="documents-card__title">
             Documents
-            {documents !== null && documents.length > 0 && (
-              <>
-                {' '}
-                <CountPill count={documents.length} unit={documents.length === 1 ? 'document' : 'documents'} />
-              </>
-            )}
+            {documents && <CountPill count={documents.length} unit={documents.length === 1 ? 'document' : 'documents'} />}
           </h2>
-          <Button
-            ref={openButton}
-            variant="primary"
-            icon={Upload}
-            hidden={formOpen}
-            onClick={() => openForm(null)}
-          >
+          <label className="documents-search">
+            <Search size={16} aria-hidden />
+            <input className="input" type="search" aria-label="Search documents" placeholder="Search documents"
+              value={query} onChange={event => search(event.target.value)} />
+          </label>
+          <Button ref={openButton} variant="primary" icon={Upload} hidden={formOpen} onClick={() => openForm(null)}>
             Upload document
           </Button>
+          {formOpen && <Button disabled={sending} onClick={() => closeForm()}>Close upload</Button>}
         </header>
-        {formOpen && (
-          <UploadForm
-            key={copyOf?.id ?? 'new'}
-            patientId={patientId}
-            file={file}
-            copyOf={copyOf}
-            onChoose={setFile}
-            onCancel={closeForm}
-            onUploaded={uploaded}
-          />
-        )}
-        <DocumentList
-          documents={documents}
-          error={error}
-          formOpen={formOpen}
-          onTryAgain={tryAgain}
-          onRetried={retried}
-          onUploadAgain={openForm}
-          onPortalChanged={portalChanged}
-        />
+        <div className="document-reader">
+          <div className="document-library card card--flush">
+            {!documents ? (
+              error ? <StateMessage variant="error" onRetry={tryAgain}>{error}</StateMessage>
+                : <StateMessage variant="loading" label="Loading documents" rows={4} />
+            ) : !documents.length ? (
+              <StateMessage variant="empty" art="documents" title="No documents yet">
+                Upload a PDF, PNG or JPG, or drop one here.
+              </StateMessage>
+            ) : !rows?.length ? (
+              <p>No matching documents. <Button onClick={() => search('')}>Clear search</Button></p>
+            ) : (
+              <>
+                <div className="document-sort">
+                  <select aria-label="Sort documents" value={sort}
+                    onChange={event => { sortBy(event.target.value as SortKey); reverse(false) }}>
+                    <option value="uploaded">Upload date</option>
+                    <option value="document">File name</option>
+                    <option value="date">Document date</option>
+                    <option value="uploadedBy">Uploaded by</option>
+                    <option value="status">Status</option>
+                  </select>
+                  <Button size="small" variant="quiet" onClick={() => reverse(!reversed)}>
+                    {(sort === 'uploaded') !== reversed ? 'Descending ↓' : 'Ascending ↑'}
+                  </Button>
+                </div>
+                {rows.map(doc => (
+                  <button key={doc.id} className="document-record" type="button" aria-label={doc.filename}
+                    disabled={sending} aria-pressed={!formOpen && current === doc}
+                    onClick={() => {
+                      if (formOpen) closeForm(false, doc.id)
+                      else select(doc.id)
+                      requestAnimationFrame(() => {
+                        if (window.innerWidth < 840) preview.current?.scrollIntoView?.({ block: 'start' })
+                      })
+                    }}>
+                    <FileIcon filename={doc.filename} />
+                    <span>
+                      <strong>{doc.filename}</strong>
+                      <small><span>{typeText(doc)}</span> · {doc.document_date
+                        ? formatDate(doc.document_date) : 'Uploaded ' + formatDate(doc.created_at.slice(0, 10))}</small>
+                      {doc.portal_hidden_at && <small>Hidden from patient</small>}
+                    </span>
+                    <DocumentPipeline status={doc.status} factCount={doc.fact_count} compact />
+                    <ChevronRight size={16} aria-hidden />
+                  </button>
+                ))}
+              </>
+            )}
+          </div>
+          {formOpen ? (
+            <UploadForm key={copyOf?.id ?? 'new'} patientId={patientId} file={file} copyOf={copyOf}
+              onChoose={choose} onCancel={closeForm} onUploaded={uploaded}
+              sending={sending} setSending={setSending} multiple={multiple} />
+          ) : missing ? (
+            <div className="card">
+              <p role="alert">This document is unavailable in this chart.</p>
+              <Button onClick={() => { search(''); select(null) }}>Show all</Button>
+            </div>
+          ) : current && (
+            <article className="reader-pane card card--flush" ref={preview} aria-label={current.filename}>
+              <DocumentDetail key={current.id} document={current} onRetried={retried}
+                onUploadAgain={openForm} onPortalChanged={portalChanged} />
+            </article>
+          )}
+        </div>
         {dragging && (
           <div className="documents-card__drop" aria-hidden="true">
             <CloudUpload focusable="false" size={24} />
@@ -272,7 +348,7 @@ const TYPE_CHOICES: { value: DocumentType; label: string }[] = [
 /** The checks the browser can make before sending. The backend checks the type from the
  * file's first bytes; this only catches what would never reach it as JSON. */
 function problemWith(file: File | null): string | null {
-  if (!file) return 'Choose a PDF, PNG or JPG file to upload.'
+  if (!file || !/\.(pdf|png|jpe?g)$/i.test(file.name)) return 'Choose a PDF, PNG or JPG file to upload.'
   if (file.size === 0) return `${file.name} is empty.`
   if (file.size > MAX_UPLOAD_BYTES) return `${file.name} is larger than 10 MB.`
   return null
@@ -285,13 +361,6 @@ interface FileMessage {
   message: string
 }
 
-/** The upload panel under the Documents card's header: a drop zone that is the real
- * file input, then Document type, Document date, **Cancel** and **Upload** on one row.
- * It opens with keyboard focus on the file input, which also scrolls it into view. The
- * chosen file lives in the page (`file`, `onChoose`), because a drop on the card sets it
- * too; everything else is the form's own and goes with it when it closes. A new copy of
- * a failed document (`copyOf`) is a new document: the failed row stays, with its reason,
- * as the record of what happened. */
 function UploadForm({
   patientId,
   file,
@@ -299,7 +368,13 @@ function UploadForm({
   onChoose,
   onCancel,
   onUploaded,
+  sending,
+  setSending,
+  multiple,
 }: {
+  sending: boolean
+  setSending: (sending: boolean) => void
+  multiple: boolean
   patientId: number
   file: File | null
   /** The failed document this upload is a new copy of: its type and date start filled
@@ -313,7 +388,10 @@ function UploadForm({
   const [documentDate, setDocumentDate] = useState(copyOf?.document_date ?? '')
   const [fileError, setFileError] = useState<FileMessage | null>(null)
   const [refused, setRefused] = useState<FileMessage | null>(null)
-  const [sending, setSending] = useState(false)
+  const { patient } = useOutletContext<WorkspaceContext>()
+  const [checked, check] = useState<File | null>(null)
+  const details = !!file && checked === file
+  const typeInput = useRef<HTMLSelectElement>(null)
   const input = useRef<HTMLInputElement>(null)
   const limitsId = useId()
   const uploadButton = useRef<HTMLButtonElement>(null)
@@ -324,17 +402,25 @@ function UploadForm({
     if (refusals > 0) uploadButton.current?.focus()
   }, [refusals])
   useEffect(() => {
-    input.current?.focus()
-  }, [])
+    if (details) typeInput.current?.focus()
+    else input.current?.focus()
+  }, [details])
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (sending || multiple) return
     const problem = problemWith(file)
     if (problem) {
       setFileError({ file, message: problem })
+      input.current?.focus()
       return
     }
     if (!file) return
+    if (!details) {
+      check(file)
+      return
+    }
+    if (!patient) return
     setSending(true)
     setRefused(null)
     try {
@@ -357,87 +443,99 @@ function UploadForm({
   const shownFileError = fileError && fileError.file === file ? fileError.message : undefined
   const shownRefusal = refused && refused.file === file ? refused.message : undefined
   return (
-    <form className="upload-form" aria-label="Upload a document" onSubmit={submit} noValidate>
+    <form className="upload-form card" aria-label="Upload a document" onSubmit={submit}>
+      <header>
+        <h3>Upload document</h3>
+        {patient ? <span>{patient.full_name} · {patient.mrn}</span> : <span>Waiting for patient details…</span>}
+      </header>
+      <div className="upload-steps">
+        <span aria-current={!details ? 'step' : undefined}>1&ensp;Choose file</span>
+        <span aria-current={details ? 'step' : undefined}>2&ensp;Check details</span>
+      </div>
       {shownRefusal && <Notice tone="error">{shownRefusal}</Notice>}
-      {/* The drop zone is the real file input, stretched transparent over the zone, so a
-          click anywhere opens the picker, Tab reaches it, and a screen reader hears
-          "File (required)" with the limits. The words in the zone are what it looks
-          like; the zone shows the focus ring. A file dropped on it is taken by the
-          card's drop handler, the same path as a drop anywhere else. */}
-      <Field label="File" error={shownFileError} required labelHidden>
-        {(control) => (
-          <div className={file ? 'drop-zone drop-zone--chosen' : 'drop-zone'}>
-            <input
-              {...control}
-              aria-describedby={[limitsId, control['aria-describedby']].filter(Boolean).join(' ')}
-              ref={input}
-              className="drop-zone__input"
-              type="file"
-              accept={ACCEPT}
-              onChange={(event) => {
-                onChoose(event.target.files?.[0] ?? null)
-                // So choosing the same file again, after a drop, still counts as a change.
-                event.target.value = ''
-              }}
-            />
-            <span className="drop-zone__icon" aria-hidden="true">
-              {file ? <FileIcon filename={file.name} bare /> : <CloudUpload focusable="false" size={20} />}
-            </span>
-            <span className="drop-zone__words">
-              <span className="drop-zone__text" aria-hidden={file ? undefined : true}>
-                {file ? (
-                  <>
-                    Selected: <strong>{file.name}</strong>{' '}
-                    <span className="drop-zone__size num">({sizeOf(file.size)})</span>
-                  </>
-                ) : (
-                  <>
-                    Drop a file here or <span className="drop-zone__browse">browse</span>
-                  </>
-                )}
-              </span>
-              <span className="drop-zone__limits" id={limitsId}>
-                {copyOf ? `A new copy of ${copyOf.filename}. ` : ''}
-                {file ? 'Choose again to replace it. ' : ''}PDF, PNG or JPG, up to 10 MB
-              </span>
-            </span>
-          </div>
-        )}
-      </Field>
-      <div className="upload-form__row">
-        <Field label="Document type">
+      {!details ? (
+        <Field label="File" error={multiple ? 'Choose one file at a time.' : shownFileError} labelHidden>
           {(control) => (
-            <select
-              {...control}
-              value={docType}
-              onChange={(event) => setDocType(event.target.value as DocumentType)}
-            >
-              {TYPE_CHOICES.map((choice) => (
-                <option key={choice.value} value={choice.value}>
-                  {choice.label}
-                </option>
-              ))}
-            </select>
+            <div className={file ? 'drop-zone drop-zone--chosen' : 'drop-zone'}>
+              <input
+                {...control}
+                aria-describedby={[limitsId, control['aria-describedby']].filter(Boolean).join(' ')}
+                ref={input}
+                aria-required="true"
+                className="drop-zone__input"
+                type="file"
+                accept={ACCEPT}
+                onChange={(event) => {
+                  onChoose(event.target.files?.[0] ?? null)
+                  // So choosing the same file again, after a drop, still counts as a change.
+                  event.target.value = ''
+                }}
+              />
+              <span className="drop-zone__icon" aria-hidden="true">
+                {file ? <FileIcon filename={file.name} bare /> : <CloudUpload focusable="false" size={20} />}
+              </span>
+              <span className="drop-zone__words">
+                <span className="drop-zone__text" aria-hidden={file ? undefined : true}>
+                  {file ? (
+                    <>
+                      Selected: <strong>{file.name}</strong>{' '}
+                      <span className="drop-zone__size num">({sizeOf(file.size)})</span>
+                    </>
+                  ) : (
+                    <>
+                      Drop a file here or <span className="drop-zone__browse">browse</span>
+                    </>
+                  )}
+                </span>
+                <span className="drop-zone__limits" id={limitsId}>
+                  {copyOf ? `A new copy of ${copyOf.filename}. ` : ''}
+                  {file ? 'Choose again to replace it. ' : ''}PDF, PNG or JPG, up to 10 MB
+                </span>
+              </span>
+            </div>
           )}
         </Field>
-        <Field label="Document date (if known)">
-          {(control) => (
-            <input
-              {...control}
-              type="date"
-              value={documentDate}
-              onChange={(event) => setDocumentDate(event.target.value)}
-            />
-          )}
-        </Field>
-        <div className="upload-form__actions">
-          <Button onClick={onCancel} disabled={sending}>
-            Cancel
-          </Button>
-          <Button ref={uploadButton} type="submit" variant="primary" icon={Upload} disabled={sending}>
-            {sending ? 'Uploading…' : 'Upload'}
-          </Button>
+      ) : (
+        <div className="upload-form__row">
+          <strong>{file.name} · {sizeOf(file.size)}</strong>
+          <Field label="Document type">
+            {(control) => (
+              <select
+                {...control}
+                ref={typeInput}
+                disabled={sending}
+                value={docType}
+                onChange={(event) => setDocType(event.target.value as DocumentType)}
+              >
+                {TYPE_CHOICES.map((choice) => (
+                  <option key={choice.value} value={choice.value}>
+                    {choice.label}
+                  </option>
+                ))}
+              </select>
+            )}
+          </Field>
+          <Field label="Document date (if known)">
+            {(control) => (
+              <input
+                {...control}
+                disabled={sending}
+                type="date"
+                value={documentDate}
+                onChange={(event) => setDocumentDate(event.target.value)}
+              />
+            )}
+          </Field>
         </div>
+      )}
+      <div className="upload-form__actions">
+        <Button onClick={() => details ? check(null) : onCancel} disabled={sending}>
+          {details ? 'Back' : 'Cancel'}
+        </Button>
+        <Button ref={uploadButton} type="submit" variant="primary" icon={details ? Upload : ArrowRight}
+          disabled={sending || (details && !patient)}>
+          {sending ? 'Uploading…' : details ? 'Upload' : 'Continue'}
+        </Button>
       </div>
     </form>
   )
@@ -452,15 +550,11 @@ function typeText(document: PatientDocument): string {
   return document.doc_type === 'unknown' && stillReading ? DETECTING : documentTypeName(document.doc_type)
 }
 
-/** The sortable columns. The type has no column of its own (decision `ymarwaha/034`): it
- * sits under the file name, and the Document column sorts by name. */
 type SortKey = 'uploaded' | 'document' | 'date' | 'uploadedBy' | 'status'
 
 // Status sorts what needs a person first: Failed, then still moving, then Done.
 const STATUS_ORDER: Record<DocumentStatus, number> = { failed: 0, reading: 1, queued: 2, done: 3 }
 
-/** Each column's ascending order. `uploaded` has no column: it is the order the table
- * opens in, newest upload first, as the caption says. A missing date sorts last. */
 const COMPARE: Record<SortKey, (a: PatientDocument, b: PatientDocument) => number> = {
   uploaded: (a, b) => a.created_at.localeCompare(b.created_at) || a.id - b.id,
   document: (a, b) => a.filename.localeCompare(b.filename),
@@ -469,126 +563,13 @@ const COMPARE: Record<SortKey, (a: PatientDocument, b: PatientDocument) => numbe
   status: (a, b) => STATUS_ORDER[a.status] - STATUS_ORDER[b.status],
 }
 
-/** The card's body in each state: a skeleton while the first load runs, an error with
- * **Try again** if it failed, the empty message, or the table. */
-function DocumentList({
-  documents,
-  error,
-  formOpen,
-  onTryAgain,
-  onRetried,
-  onUploadAgain,
-  onPortalChanged,
-}: {
-  documents: PatientDocument[] | null
-  error: string | null
-  /** True while the upload form is open, which then takes the empty message's place. */
-  formOpen: boolean
-  onTryAgain: () => void
-  onRetried: (document: PatientDocument) => void
-  onUploadAgain: (document: PatientDocument) => void
-  onPortalChanged: (document: PatientDocument, words: string) => void
-}) {
-  if (documents === null) {
-    return (
-      <div className="documents-page__state">
-        {error ? (
-          <StateMessage variant="error" onRetry={onTryAgain}>
-            {error}
-          </StateMessage>
-        ) : (
-          <StateMessage variant="loading" label="Loading documents" rows={4} />
-        )}
-      </div>
-    )
-  }
-  if (documents.length === 0) {
-    // While the form is open it is the invitation, so the card has no empty message.
-    if (formOpen) return null
-    return (
-      <StateMessage variant="empty" art="documents" title="No documents yet">
-        Upload a PDF, PNG or JPG, or drop one here.
-      </StateMessage>
-    )
-  }
-  return (
-    <DocumentTable documents={documents} onRetried={onRetried} onUploadAgain={onUploadAgain}
-      onPortalChanged={onPortalChanged} />
-  )
-}
-
-/** The documents as a table. Rows open nothing themselves (the file name is a link to
- * the file, and the last cell holds quiet icon buttons with tips), so they get no
- * pointer cursor, only a faint hover band to follow a row across. */
-function DocumentTable({
-  documents,
-  onRetried,
-  onUploadAgain,
-  onPortalChanged,
-}: {
-  documents: PatientDocument[]
-  onRetried: (document: PatientDocument) => void
-  onUploadAgain: (document: PatientDocument) => void
-  onPortalChanged: (document: PatientDocument, words: string) => void
-}) {
-  const { rows, sort, sortBy } = useSortedRows<PatientDocument, SortKey>(documents, COMPARE, {
-    key: 'uploaded',
-    direction: 'descending',
-  })
-  const newTabHint = useId()
-  const header = (label: string, key: SortKey) => (
-    <SortHeader label={label} sortKey={key} sort={sort} onSort={sortBy} />
-  )
-  return (
-    <>
-      <p id={newTabHint} hidden>
-        Opens the file in a new tab.
-      </p>
-      <table className="data-table documents-table">
-        <caption className="visually-hidden">The patient's documents, newest first</caption>
-        <thead>
-          <tr>
-            {header('Document', 'document')}
-            {header('Date', 'date')}
-            {header('Uploaded by', 'uploadedBy')}
-            {header('Status', 'status')}
-            <th scope="col" className="documents-table__actions-head">
-              <span className="visually-hidden">Actions</span>
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((document) => (
-            <DocumentRow
-              key={document.id}
-              document={document}
-              newTabHint={newTabHint}
-              onRetried={onRetried}
-              onUploadAgain={onUploadAgain}
-              onPortalChanged={onPortalChanged}
-            />
-          ))}
-        </tbody>
-      </table>
-    </>
-  )
-}
-
-/** One row. It owns the Retry request, so the pipeline's Retry button, its "Retrying…"
- * label and its error stay with the document they belong to. A failed row grows: the
- * reason, Retry and Upload a new copy sit under the steps in the Status cell, and the
- * reason is an alert, so a document that fails while the screen is open is announced.
- * The last cell's quiet icon buttons: the Facts tab (a read document with facts), the
- * patient's portal (`PortalToggle`) and the original file. */
-function DocumentRow({
+function DocumentDetail({
   document,
-  newTabHint,
   onRetried,
   onUploadAgain,
   onPortalChanged,
 }: {
   document: PatientDocument
-  newTabHint: string
   onRetried: (document: PatientDocument) => void
   onUploadAgain: (document: PatientDocument) => void
   onPortalChanged: (document: PatientDocument, words: string) => void
@@ -603,8 +584,7 @@ function DocumentRow({
     setRetryError(null)
     try {
       const queued = await api.retryDocument(document.id)
-      // Retry leaves the row with the failure, so keyboard focus goes to the file name
-      // rather than falling back to the page.
+      // The retry control disappears when queued. Keep focus on this document.
       link.current?.focus()
       onRetried(queued)
     } catch (caught) {
@@ -614,74 +594,96 @@ function DocumentRow({
     }
   }
 
-  const failed = document.status === 'failed'
-  const type = typeText(document)
+  const { patient } = useOutletContext<WorkspaceContext>()
+  const facts = useChartEvidence().filter(f => f.document_id === document.id)
+  const [conflicts, setConflicts] = useState<number | null>()
+  const [chosen, choose] = useState(1)
+  const pages = [...new Set([1, ...facts.map(f => f.extracted.page)])].sort((a, b) => a - b)
+  const page = pages.includes(chosen) ? chosen : 1
+  const done = document.status === 'done'
+
+  useEffect(() => {
+    if (!done || !document.fact_count) return
+    let live = true
+    api.conflicts(document.patient_id).then(view => {
+      if (live) setConflicts(view.conflicts.filter(c =>
+        c.status === 'open' && c.facts.some(f => f.document_id === document.id)).length)
+    }, () => { if (live) setConflicts(null) })
+    return () => { live = false }
+  }, [done, document.id, document.patient_id, document.fact_count])
+
   return (
-    <tr className={failed ? 'documents-table__row--failed' : undefined}>
-      <td className="documents-table__file">
-        <div className="documents-table__document">
-          <FileIcon filename={document.filename} />
-          <div className="documents-table__text">
-            <a
-              ref={link}
-              className="documents-table__link"
-              href={documentFileUrl(document.id)}
-              target="_blank"
-              rel="noreferrer"
-              aria-describedby={newTabHint}
-            >
-              <span className="documents-table__name">{document.filename}</span>
-            </a>
-            <span className={type === DETECTING ? 'documents-table__type documents-table__type--detecting' : 'documents-table__type'}>
-              {type}
-            </span>
-            <PortalHiddenNote document={document} />
-            {portalError && <p className="documents-table__error" role="alert">{portalError}</p>}
-          </div>
-        </div>
-      </td>
-      <td className="documents-table__date num">
-        {document.document_date ? formatDate(document.document_date) : <span className="documents-table__none">–</span>}
-      </td>
-      <td className="documents-table__by">{document.uploaded_by_name}</td>
-      <td className="documents-table__status">
-        <DocumentPipeline
-          status={document.status}
-          factCount={document.fact_count}
-          failureReason={document.failure_reason ?? `${document.filename} could not be read.`}
-          filename={document.filename}
-          onRetry={retry}
-          retrying={retrying}
-          retryError={retryError}
-          onUploadAgain={() => onUploadAgain(document)}
-        />
-      </td>
-      <td className="documents-table__actions">
-        <div className="documents-table__action-row">
-          {/* The tips are aria-hidden; each control's name is its hidden words or label. */}
-          {document.status === 'done' && document.fact_count > 0 && (
-            <Link className="row-action has-tip" to={`/patients/${document.patient_id}/facts`}>
-              <ArrowRight aria-hidden="true" focusable="false" size={16} />
-              <span className="visually-hidden">
-                See the {factsText(document.fact_count)} from {document.filename} on the Facts tab
-              </span>
-              <Tip>Review {factsText(document.fact_count)}</Tip>
-            </Link>
-          )}
-          <PortalToggle document={document} onChanged={onPortalChanged} onFailed={setPortalError} />
-          <a
-            className="row-action has-tip"
-            href={documentFileUrl(document.id)}
-            target="_blank"
-            rel="noreferrer"
-          >
-            <ExternalLink aria-hidden="true" focusable="false" size={16} />
-            <span className="visually-hidden">Open the original of {document.filename} in a new tab</span>
-            <Tip>Open original</Tip>
-          </a>
-        </div>
-      </td>
-    </tr>
+    <>
+      <header>
+        <span>{typeText(document)} · {document.document_date ? formatDate(document.document_date)
+          : 'Uploaded ' + formatDate(document.created_at.slice(0, 10))}</span>
+        <PortalToggle document={document} onChanged={onPortalChanged} onFailed={setPortalError} />
+        <a ref={link} href={documentFileUrl(document.id)} target="_blank" rel="noreferrer">
+          Original <ExternalLink size={15} aria-hidden />
+        </a>
+      </header>
+      <div className="reader-body">
+        <h3>{document.filename}</h3>
+        {patient && <span>{patient.full_name} · {patient.mrn}</span>}
+        <small>Uploaded by {document.uploaded_by_name}</small>
+        <PortalHiddenNote document={document} />
+        {portalError && <p role="alert">{portalError}</p>}
+        {!done ? (
+          <DocumentPipeline status={document.status}
+            failureReason={document.failure_reason ?? `${document.filename} could not be read.`}
+            filename={document.filename} onRetry={retry} retrying={retrying}
+            retryError={retryError} onUploadAgain={() => onUploadAgain(document)} />
+        ) : (
+          <>
+            {pages.length > 1 && (
+              <select className="input" aria-label="Preview page" value={page} onChange={event => choose(Number(event.target.value))}>
+                {pages.map(n => <option key={n} value={n}>Page {n}</option>)}
+              </select>
+            )}
+            <ReaderText key={page} documentId={document.id} page={page}
+              quotes={facts.filter(f => f.extracted.page === page).map(f => f.extracted.quote)} />
+            <footer>
+              {document.fact_count > 0 && (
+                <Link to={`/patients/${document.patient_id}/facts?document=${document.id}`}>
+                  View {factsText(document.fact_count)} <ArrowRight aria-hidden size={15} />
+                </Link>
+              )}
+              {conflicts !== undefined && conflicts !== 0 && document.fact_count > 0 && (
+                <Link to={`/patients/${document.patient_id}/conflicts?document=${document.id}`}>
+                  Review {conflicts ?? ''} {conflicts === 1 ? 'conflict' : 'conflicts'} <ArrowRight aria-hidden size={15} />
+                </Link>
+              )}
+            </footer>
+          </>
+        )}
+      </div>
+    </>
+  )
+}
+
+function ReaderText({ documentId, page, quotes }: { documentId: number; page: number; quotes: string[] }) {
+  const [source, setSource] = useState<PageText | null>()
+  const [attempt, retry] = useState(0)
+  useEffect(() => {
+    let live = true
+    api.pageText(documentId, page).then(
+      data => { if (live) setSource(data) },
+      () => { if (live) setSource(null) },
+    )
+    return () => { live = false }
+  }, [documentId, page, attempt])
+  if (source === undefined) return <StateMessage variant="loading" label="Loading page" rows={3} />
+  if (!source?.text) return (
+    <p>Page preview unavailable. Open the original or{' '}
+      <Button size="small" onClick={() => { setSource(undefined); retry(attempt + 1) }}>Try again</Button>
+    </p>
+  )
+  return (
+    <div className="reader-source">
+      <small>{source.source === 'transcription' ? 'Transcription' : 'PDF text'} · Page {page}</small>
+      <p>{highlight(source.text, quotes).map((segment, index) =>
+        segment.mark === 'none' ? segment.text : <mark key={index}>{segment.text}</mark>)}</p>
+    </div>
   )
 }
 
@@ -694,7 +696,7 @@ function FileIcon({ filename, bare = false }: { filename: string; bare?: boolean
   const glyph = <Icon aria-hidden="true" focusable="false" size={bare ? 20 : 16} />
   if (bare) return glyph
   return (
-    <span className="documents-table__file-icon" aria-hidden="true">
+    <span className="record-file-icon" aria-hidden="true">
       {glyph}
     </span>
   )

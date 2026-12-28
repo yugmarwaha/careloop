@@ -1,10 +1,6 @@
-/* FactCard: one fact of the Facts tab's list. At rest a 44 px row (status icon, value,
-   page); selected, a raised panel in the list with the evidence in the value's column
-   and a footer band for the decisions. Tokens only (styles/README.md). */
-
+/* The fact list stays compact while its inspector shows evidence and actions. */
 .fact-card {
   --fact-icon: 1rem;
-  --fact-indent: calc(var(--space-4) + var(--fact-icon) + var(--space-3));
 
   position: relative;
   border-bottom: 1px solid var(--color-border);
@@ -15,10 +11,10 @@
 .fact-card__row {
   position: relative; /* the select button's cover spans the row, not the open panel */
   display: grid;
-  grid-template-columns: var(--fact-icon) minmax(0, 1fr) auto auto;
+  grid-template-columns: var(--fact-icon) minmax(0, 1fr) auto;
   align-items: center;
   column-gap: var(--space-3);
-  min-height: var(--row-height);
+  min-height: 3.75rem;
   padding: var(--space-2) var(--space-4);
 }
 
@@ -81,8 +77,8 @@
   font: inherit;
   color: var(--color-ink);
   text-align: start;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  font-weight: var(--weight-semibold);
   background: none;
   border: 0;
   cursor: pointer;
@@ -117,50 +113,44 @@
 
 .fact-card__flag {
   display: inline-flex;
+  grid-column: 2 / -1;
+  margin-top: var(--space-1);
 }
 
-.fact-card__page {
-  min-width: 2.25rem;
+.fact-card__label {
+  grid-column: 3;
+  grid-row: 1;
+  font-size: var(--text-12);
+  font-weight: var(--weight-semibold);
+}
+
+.fact-card__file {
+  display: block;
+  margin-top: var(--space-1);
+  overflow-wrap: anywhere;
   font-size: var(--text-12);
   color: var(--color-ink-subtle);
-  text-align: end;
 }
 
-/* ---- Selected: the focused panel -------------------------------------------------- */
-
 .fact-card.is-selected {
-  margin: var(--space-2) var(--space-3);
-  background: var(--color-surface);
-  border-bottom: 0;
-  border-radius: var(--radius-lg);
-  box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--color-accent) 55%, transparent),
-    var(--shadow-card-raised);
+  background: color-mix(in srgb, var(--color-brand-loop-ink) 8%, var(--color-surface));
+  box-shadow: inset 3px 0 var(--color-brand-loop-ink);
 }
 
 .fact-card.is-selected:has(.fact-card__select:focus-visible) {
-  box-shadow:
-    0 0 0 var(--focus-width) var(--color-focus),
-    var(--shadow-card-raised);
+  box-shadow: inset 0 0 0 var(--focus-width) var(--color-focus);
 }
 
-.is-selected .fact-card__row {
-  align-items: start;
-  padding-top: var(--space-4);
-  padding-bottom: 0;
-}
-
-.is-selected .fact-card__status,
-.is-selected .fact-card__flag,
-.is-selected .fact-card__page {
-  margin-top: 1px;
-}
-
-.is-selected .fact-card__select {
-  overflow: visible;
-  white-space: normal;
+.fact-inspector {
+  background: var(--color-surface);
+  border: 0;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
   overflow-wrap: anywhere;
-  cursor: default;
+}
+
+.fact-inspector header {
+  padding: var(--space-4) var(--space-4) 0;
 }
 
 .fact-card__kind {
@@ -173,17 +163,17 @@
   color: var(--color-ink-subtle);
 }
 
-.is-selected .fact-card__value {
+.fact-inspector .fact-card__value {
   font-size: var(--text-20);
   font-weight: var(--weight-semibold);
   letter-spacing: -0.01em;
 }
 
-.is-selected .fact-card__amount {
+.fact-inspector .fact-card__amount {
   font-weight: inherit;
 }
 
-.is-selected .fact-card__unit {
+.fact-inspector .fact-card__unit {
   font-weight: var(--weight-regular);
 }
 
@@ -192,7 +182,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  padding: var(--space-3) var(--space-4) var(--space-4) var(--fact-indent);
+  padding: var(--space-3) var(--space-4) var(--space-4) var(--space-4);
 }
 
 .fact-card__detail > * {

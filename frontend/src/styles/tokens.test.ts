@@ -77,17 +77,15 @@ const pairs: [foreground: string, background: string, minimum: number][] = [
     ['color-on-chrome-muted', bg, TEXT],
   ]),
   ['color-focus-on-chrome', 'color-chrome-raised', UI],
-  // Chrome: one gradient from the sign-in backdrop's deep navy to the tide teal, so
+  // Chrome: one gradient from deep navy to the tide teal, so
   // everything drawn on it is checked against both ends (decision ymarwaha/031).
-  ...['color-sign-in-deep', 'color-chrome-tide'].map((bg): [string, string, number] => ['color-on-chrome', bg, TEXT]),
-  ['color-brand-loop', 'color-sign-in-deep', TEXT], // "Loop" in the top bar's wordmark
+  ...['color-chrome', 'color-chrome-tide'].map((bg): [string, string, number] => ['color-on-chrome', bg, TEXT]),
   ['color-brand-loop', 'color-chrome', TEXT], // the avatar's ring, and "Loop" on the darkest navy
   ['color-on-chrome', 'color-chrome', TEXT], // initials on the avatar
   // The primary button, at rest, under the pointer and pressed.
   ['color-on-primary', 'color-primary', TEXT],
   ['color-on-primary', 'color-primary-hover', TEXT],
   ['color-on-primary', 'color-primary-pressed', TEXT],
-  ['color-sign-in-success', 'color-surface', TEXT], // the sign-in ticks and underlines
   ['color-sign-in-error', 'color-surface', TEXT], // the sign-in error line, marks and underlines
   // Each safety tone: its text on its tint and on white.
   ...['risk', 'caution', 'human', 'ai', 'neutral'].flatMap((tone): [string, string, number][] => [
@@ -110,11 +108,11 @@ const pairs: [foreground: string, background: string, minimum: number][] = [
   ),
   ['color-accent', 'color-row-selected', UI], // the selected row's edge and tick
   ['color-ai-border', 'color-ai-bg', UI],
-  ...['color-chrome', 'color-sign-in-deep', 'color-chrome-tide'].map(
+  ...['color-chrome', 'color-chrome-tide'].map(
     (bg): [string, string, number] => ['color-focus-on-chrome', bg, UI],
   ),
   // The current rail link's bar, on the bare chrome (decision ymarwaha/032).
-  ...['color-sign-in-deep', 'color-chrome-tide'].map((bg): [string, string, number] => ['color-brand-loop', bg, UI]),
+  ...['color-chrome', 'color-chrome-tide'].map((bg): [string, string, number] => ['color-brand-loop', bg, UI]),
   ['color-risk-border', 'color-surface', UI],
   ['color-risk-border', 'color-risk-bg', UI],
   ['color-risk-strong', 'color-surface', UI],

@@ -1,6 +1,6 @@
 import { Fragment, useCallback, useEffect, useRef, useState, type CSSProperties, type RefObject } from 'react'
 import { Outlet, useLocation, useParams } from 'react-router'
-import { ApiError, api, errorMessage, type Patient } from '../api/client'
+import { ApiError, api, errorMessage, type Patient, type ReviewFact } from '../api/client'
 import { CalendarClock, FileText, GitCompareArrows, ListChecks, NotebookText, UserRound, type LucideIcon } from 'lucide-react'
 import {
   CountPill, PatientHeader, StateMessage, summaryLabel, TabNav, workCounts, type AllergyState, type Tab,
@@ -29,9 +29,9 @@ import './PatientWorkspace.css'
  *
  * Each new tab screen adds one entry to `TABS` and one child route in `routes.tsx`. */
 const TABS: { path: string; label: string; icon: LucideIcon }[] = [
+  { path: 'conflicts', label: 'Review', icon: GitCompareArrows },
   { path: 'documents', label: 'Documents', icon: FileText },
   { path: 'facts', label: 'Facts', icon: ListChecks },
-  { path: 'conflicts', label: 'Possible conflicts', icon: GitCompareArrows },
   { path: 'timeline', label: 'Timeline', icon: CalendarClock },
   { path: 'summary', label: 'Summary', icon: NotebookText },
   // What the patient's portal will show, which a clinician approves (decision raggarwal24/015).
@@ -89,7 +89,7 @@ function Workspace({ patientId }: { patientId: number }) {
     return () => window.clearInterval(timer)
   }, [reading, reloadPatient])
 
-  const allergies = useAllergies(patientId, loaded.state === 'ready' ? loaded.patient : null)
+  const allergies = useChartFacts(patientId, loaded.state === 'ready' ? loaded.patient : null, reloads)
   const banner = useRef<HTMLDivElement>(null)
   const stickyTop = useHeight(banner)
 
@@ -149,34 +149,33 @@ function Workspace({ patientId }: { patientId: number }) {
           {loaded.message}
         </StateMessage>
       )}
-      <Outlet context={{ patientId, reloadPatient } satisfies WorkspaceContext} />
+      <Outlet context={{ patientId, patient, facts: allergies.facts, reloadPatient } satisfies WorkspaceContext} />
     </div>
   )
 }
 
-/** The patient's allergies for the banner, loaded once the patient is, and again when
- * a fact is decided or a document finishes reading (either can change the list). A
- * failed reload keeps the list it has; only a first failure shows "unavailable". */
-function useAllergies(patientId: number, patient: Patient | null) {
-  const [state, setState] = useState<AllergyState>({ state: 'loading' })
+/** Decisions can change a previously approved fact without changing any counts.
+ * A snapshot belongs only to the revision that requested it. Never reuse evidence
+ * while a newer request is pending or after it fails. */
+function useChartFacts(patientId: number, patient: Patient | null, revision: number) {
+  const [snapshot, setSnapshot] = useState<{ key: string; facts: ReviewFact[] | null }>()
   const [tries, setTries] = useState(0)
-  const retry = useCallback(() => {
-    setState({ state: 'loading' })
-    setTries((count) => count + 1)
-  }, [])
-  const changes = patient ? `${patient.waiting_count}:${patient.reading_document_count}` : null
+  const retry = useCallback(() => setTries(count => count + 1), [])
+  const key = patient ? `${patientId}:${patient.waiting_count}:${patient.reading_document_count}:${revision}:${tries}` : null
   useEffect(() => {
-    if (changes === null) return
+    if (key === null) return
     let live = true
-    api.allergies(patientId).then(
-      (list) => live && setState({ state: 'ready', allergies: list }),
-      () => live && setState((old) => (old.state === 'ready' ? old : { state: 'unavailable' })),
+    api.facts(patientId).then(
+      facts => live && setSnapshot({ key, facts }),
+      () => live && setSnapshot({ key, facts: null }),
     )
-    return () => {
-      live = false
-    }
-  }, [patientId, changes, tries])
-  return { state, retry }
+    return () => { live = false }
+  }, [patientId, key])
+  const facts = snapshot?.key === key ? snapshot.facts : undefined
+  const state: AllergyState = facts === undefined ? { state: 'loading' }
+    : facts === null ? { state: 'unavailable' }
+    : { state: 'ready', allergies: facts.filter(f => f.current.kind === 'allergy' && f.status !== 'rejected') }
+  return { state, retry, facts: facts ?? [] }
 }
 
 /** The element's height in pixels while it is sticky, kept current as it wraps or its

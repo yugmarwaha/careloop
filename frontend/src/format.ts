@@ -1,3 +1,4 @@
+/// <reference lib="es2022.intl" />
 // How every screen writes dates and document types, so "2 Oct 2026" and "Lab report"
 // look the same everywhere.
 import type { DocumentType, Patient } from './api/client'
@@ -51,6 +52,8 @@ export function shortName(fullName: string): string {
 
 const TITLES = /^(dr|mr|mrs|ms|mx|prof)\.?$/i
 
+const graphemes = typeof Intl.Segmenter === 'function' ? new Intl.Segmenter() : null
+
 /** "PN" for "Priya Nair" and "Dr. Priya Nair": the letters on the user's avatar in the
  * top bar. The given name's and the family name's first letters, a leading title
  * dropped as in `shortName`; a one-word name gives one letter. Decorative: the avatar
@@ -58,9 +61,10 @@ const TITLES = /^(dr|mr|mrs|ms|mx|prof)\.?$/i
 export function initials(fullName: string): string {
   const parts = fullName.trim().split(/\s+/).filter(Boolean)
   if (parts.length > 1 && TITLES.test(parts[0])) parts.shift()
+  if (parts.length > 1 && /^(jr|sr|ii|iii|iv|v)\.?$/i.test(parts[parts.length - 1])) parts.pop()
   if (parts.length === 0) return ''
   const letters = parts.length === 1 ? [parts[0]] : [parts[0], parts[parts.length - 1]]
-  return letters.map((part) => part[0].toLocaleUpperCase()).join('')
+  return letters.map((part) => (graphemes?.segment(part).containing(0)?.segment ?? Array.from(part)[0]).toLocaleUpperCase()).join('')
 }
 
 export function documentTypeName(type: DocumentType): string {

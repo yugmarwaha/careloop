@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { describe, expect, it, vi } from 'vitest'
 import type { FactValues, TimelineEntry } from '../api/client'
@@ -42,6 +42,10 @@ function fakeServer(timeline: TimelineEntry[] | Response) {
     if (url === '/api/auth/me') {
       return Response.json({ id: 2, email: 'pnair@clinic.example', full_name: 'Priya Nair', role: 'clinician' })
     }
+    if (url === '/api/patients/5/facts') return Response.json([
+      { id: 1, document_id: 1, status: 'corrected', current: { kind: 'medication' }, extracted: { page: 2, quote: 'Metformin daily' } },
+      { id: 4, document_id: 1, status: 'pending', current: { kind: 'diagnosis' }, extracted: { page: 1, quote: 'unconfirmed' } },
+    ])
     const heading = answerWorkspace(url)
     if (heading) return heading
     if (url === '/api/patients/5/timeline') return timeline instanceof Response ? timeline : Response.json(timeline)
@@ -59,15 +63,18 @@ describe('the Timeline tab', () => {
     fakeServer(TIMELINE)
     openTimeline()
 
-    const entries = await screen.findAllByRole('listitem')
+    const entries = within(await screen.findByRole('list', {name: 'Document dates'})).getAllByRole('listitem')
     expect(entries.map((entry) => entry.querySelector('time')?.getAttribute('datetime'))).toEqual([
       '2026-09-14', '2026-10-05', '2026-10-20',
     ])
     expect(screen.getByRole('link', { name: 'Timeline' })).toHaveAttribute('aria-current', 'page')
 
     // The date, the document's type and file, then each kind's facts with who decided them.
-    const discharge = entries[0]
-    expect(discharge).toHaveTextContent('14 Sep 2026 Discharge summary discharge_lakeview.pdf')
+    const discharge = screen.getByRole('article', { name: 'discharge_lakeview.pdf' })
+    expect(discharge).toHaveTextContent('14 Sep 2026')
+    expect(discharge).toHaveTextContent('Discharge summary')
+    expect((await screen.findByText('Metformin daily')).closest('a')).toHaveAttribute('href', expect.stringContaining('#page=2'))
+    expect(screen.queryByText('unconfirmed')).toBeNull()
     const groups = within(discharge).getAllByRole('term').map((term) => [
       term.textContent,
       ...[...term.nextElementSibling!.querySelectorAll('.timeline-fact')].map((chip) => chip.textContent?.trim()),
@@ -77,6 +84,17 @@ describe('the Timeline tab', () => {
       ['Allergy', 'penicillin Verified'],
       ['Medication', 'metformin 1000 mg once daily Corrected'],
     ])
+  })
+
+  it('selects dates and links outstanding review to the selected document', async () => {
+    fakeServer(TIMELINE)
+    openTimeline()
+    fireEvent.click(await screen.findByRole('button', {name: /rx_northside.jpg/}))
+    expect(screen.getByRole('article')).toHaveTextContent('Upload date')
+    expect(screen.getByRole('link', {name: '1 fact waiting for review'})).toHaveAttribute('href', '/patients/5/facts?document=3')
+    fireEvent.click(screen.getByRole('button', {name: 'Oldest first'}))
+    expect(screen.getByRole('article')).toHaveTextContent('Nothing verified yet.')
+    expect(screen.getByRole('link', {name: '2 facts waiting for review'})).toHaveAttribute('href', '/patients/5/facts?document=2')
   })
 
   it('shows the server’s message when the timeline cannot load', async () => {

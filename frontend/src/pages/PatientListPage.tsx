@@ -1,47 +1,71 @@
-import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { createPortal } from 'react-dom'
-import { Link } from 'react-router'
+import { Fragment, memo, useContext, useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
+import { Link, useSearchParams } from 'react-router'
 import {
-  ArrowRight, ChevronRight, FileWarning, GitCompareArrows, ListChecks, LoaderCircle, MessageCircleWarning, Search, UserPlus,
+  ArrowUpDown, CalendarDays, ChevronRight, FileWarning, GitCompareArrows, ListChecks, LoaderCircle, MessageCircleWarning, Search, Plus, UserRoundPlus,
   Users, X, type LucideIcon,
 } from 'lucide-react'
-import { ApiError, api, errorMessage, type Patient, type Sex, type SummaryState } from '../api/client'
-import { useAuth } from '../auth/context'
+import { ApiError, api, errorMessage, type Patient, type Sex } from '../api/client'
+import { SavedContext } from '../savedContext'
+import { SavePatient } from '../SavedPatients'
+import { PatientBrief } from './PatientBrief'
 import {
-  Button, Card, Field, Notice, PageHeading, SortHeader, StateMessage, StatusLabel, Tip,
-  summaryLabel, useSortedRows, workCounts, type SortState, type Tone, type WorkCount,
+  Button, Card, Field, Notice, StateMessage, StatusLabel, Tip,
+  summaryLabel, workCounts, type WorkCount,
 } from '../components'
 import { ageAndSex, initials } from '../format'
 import { useText } from '../preferences/context'
-import type { Lane, OpenWork, PatientColumn, WorkKind } from '../preferences/messages'
+import type { Lane, OpenWork, WorkKind } from '../preferences/messages'
 import { POLL_MS } from './DocumentsPage'
-import { inLane, laneTotals, matchesPatient, startHere, type LaneTotal, type StartHere } from './worklist'
+import { inLane, laneTotals, matchesPatient, type LaneTotal } from './worklist'
+import { usePageTitle } from '../components/usePageTitle'
 import './PatientListPage.css'
+
+type WorkFilter = Lane | 'inbox' | 'concerns'
+
+function inWorkFilter(patient: Patient, filter: WorkFilter): boolean {
+  if (filter === 'concerns') return patient.open_concern_count > 0
+  if (filter === 'inbox') {
+    return patient.open_concern_count > 0 || inLane(patient, 'conflicts') ||
+      inLane(patient, 'failed') || inLane(patient, 'facts')
+  }
+  return inLane(patient, filter)
+}
 
 /** Where focus goes once the screen has rendered the result of an action. */
 type FocusTarget = { kind: 'create-button' } | { kind: 'patient'; id: number }
 
-/** Mock-up 1, at `/patients`: the clinician's or nurse's worklist. From the top:
- *
- * - The title row: "My patients", how many are assigned, and **Create patient**, the
- *   page's one primary action. Creating opens a modal form; the new patient joins the
- *   list here, with focus on their link, rather than opening the workspace (decision
- *   `dgupta57/024`), and the filter and search are cleared so that link is in the table.
- * - **Start here**: one slim strip naming the patient to open first for this role, the
- *   work they have as pills, and a link to the tab where it is done (`startHere`).
- * - The lane tiles: All, Facts, Conflicts, Failed and Reading, each a toggle button
- *   (`aria-pressed`) with its total, how many patients carry it and a bar of that share.
- *   They are the table's filter; pressing the pressed one shows everyone again.
- * - The table card: a search by name or MRN and a line saying what is shown and in what
- *   order, then one dense row per patient (name, age, sex and MRN; a pill per kind of work
- *   above zero; the summary's status). The name is the row's link and one tab stop; a
- *   Failed pill links to the Documents tab (decision `ymarwaha/023`).
- *
- * The rules (lanes, Start here, search) are plain functions in `./worklist.ts`, worked
- * out from the counts the list already has. A visually hidden sentence says every open
- * count in one place for screen readers, unread documents included (decision
- * `sbhargava24/028`); it is not a live region, so polling does not read it again.
- * Every word is in `text.patientList` and the shared work words, in English or Spanish. */
+const PICKS = ['all', 'conflicts', 'facts', 'concerns', 'failed', 'reading'] as const
+type Pick = typeof PICKS[number]
+
+function compare(a: Patient, b: Patient, order: string) {
+  const name = a.full_name.localeCompare(b.full_name) || a.id - b.id
+  if (order === 'az' || order === 'za') return order === 'az' ? name : -name
+  const left = a.latest_document_at
+  const right = b.latest_document_at
+  if (!left || !right) return Number(Boolean(right)) - Number(Boolean(left)) || name
+  return (Date.parse(right) - Date.parse(left)) * (order === 'newest' ? 1 : -1) || name
+}
+
+const Wave = memo(function Wave() {
+  return (
+    <svg className="rounds-wave" viewBox="0 0 900 210" preserveAspectRatio="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="wave-ink">
+          <stop stopColor="#76ded0" stopOpacity="0" />
+          <stop offset=".45" stopColor="#76ded0" />
+          <stop offset=".8" stopColor="#c0ede0" />
+          <stop offset="1" stopColor="#76ded0" stopOpacity=".3" />
+        </linearGradient>
+      </defs>
+      {Array.from({ length: 48 }, (_, i) => (
+        <path key={i} fill="none" stroke="url(#wave-ink)" strokeWidth=".8" opacity=".32"
+          d={`M0 ${146 + i*2} C215 ${65 + i*3} 235 ${242 - i*4} 445 ${106 + i*1.6} S690 ${24 + i*4} 920 ${118 - i*2.8}`} />
+      ))}
+    </svg>
+  )
+})
+
 export default function PatientListPage() {
   const [patients, setPatients] = useState<Patient[] | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -50,20 +74,48 @@ export default function PatientListPage() {
   const [focus, setFocus] = useState<FocusTarget | null>(null)
   const createButton = useRef<HTMLButtonElement>(null)
   const links = useRef(new Map<number, HTMLAnchorElement>())
-  const { rows, sort, sortBy } = useSortedRows(patients ?? NO_PATIENTS, COMPARE, BY_NAME)
   const text = useText()
   const words = text.patientList
-  const { session } = useAuth()
-  const role = session.status === 'signed-in' ? session.user.role : null
-  const [chosenLane, setChosenLane] = useState<Lane>('all')
+  const labels = text.rounds
+  const { ids } = useContext(SavedContext)
+  const [params, setParams] = useSearchParams()
+  const view = params.get('view')
+  const all = view === 'all'
+  const saved = view === 'saved'
+  const [filter, setFilter] = useState<Pick>('all')
   const [query, setQuery] = useState('')
-  const lanes = patients ? laneTotals(patients) : []
-  // A lane that empties while it is pressed (a review elsewhere, a reload) falls back to
-  // All, so a filter never hides every row behind a tile that now says 0.
-  const lane: Lane = lanes.some((total) => total.lane === chosenLane && total.patients > 0) ? chosenLane : 'all'
-  const shown = rows.filter((patient) => inLane(patient, lane) && matchesPatient(patient, query))
-  const searching = query.trim() !== ''
-  const first = patients && role ? startHere(patients, role) : null
+  const [period, setPeriod] = useState('any')
+  const [order, setOrder] = useState('newest')
+  const [active, setActive] = useState<number | null>()
+  const [previousView, setPreviousView] = useState(view)
+  function resetFilters() {
+    setFilter('all')
+    setPeriod('any')
+    setQuery('')
+    setActive(undefined)
+  }
+  if (previousView !== view) {
+    setPreviousView(view)
+    resetFilters()
+    if (!focus) setAnnouncement('')
+  }
+
+  const queue = (patients ?? []).filter(p => saved ? ids.includes(p.id) :
+    all || inWorkFilter(p, 'inbox') || inLane(p,'reading'))
+  const lanes = laneTotals(queue)
+  const title = all ? labels.directory : saved ? labels.savedTitle : labels.heading
+  usePageTitle(title)
+  const today = new Date()
+  const yesterday = new Date()
+  yesterday.setDate(today.getDate() - 1)
+  const searching = query.trim() !== '' || period !== 'any'
+  const matches = queue.filter(p => matchesPatient(p, query) && (period === 'any' ||
+    (p.latest_document_at && new Date(p.latest_document_at).toDateString() ===
+      (period === 'today' ? today : yesterday).toDateString())))
+  const lane = queue.some(p => inWorkFilter(p, filter)) ? filter : 'all'
+  if (lane !== filter) setFilter(lane)
+  const shown = matches.filter(p => inWorkFilter(p, lane)).sort((a, b) => compare(a,b,order))
+  const expanded = active === undefined && !all ? shown[0]?.id : active
 
   // Bumped by Try again, to load the list again.
   const [loads, setLoads] = useState(0)
@@ -112,8 +164,8 @@ export default function PatientListPage() {
     // The table sorts it into place. A new patient has no work yet and may not match a
     // search, so the filter and the search are cleared for its link to be in the table.
     setPatients((list) => [...(list ?? []), patient])
-    setChosenLane('all')
-    setQuery('')
+    resetFilters()
+    setParams({ view: 'all' })
     setCreating(false)
     setAnnouncement(words.added(patient.full_name))
     setFocus({ kind: 'patient', id: patient.id })
@@ -123,166 +175,180 @@ export default function PatientListPage() {
   const listed = patients !== null && patients.length > 0
   // The page's one primary action: in the title row, or inside the empty message.
   const createPatient = (
-    <Button ref={createButton} variant="primary" icon={UserPlus} onClick={() => setCreating(true)}>
-      {words.create}
+    <Button ref={createButton} variant="primary" icon={Plus} onClick={() => setCreating(true)}>
+      {labels.add}
     </Button>
   )
   // The page's one status region says a result or, failing that, that nothing matches.
-  const status = announcement || (listed && shown.length === 0 ? words.noMatch : '')
+  const emptyMessage = searching ? words.noMatch : saved ? labels.noSaved : words.noWork
+  const status = announcement || (listed && shown.length === 0 ? emptyMessage : '')
 
   return (
     <div className="patient-list-page">
-      <header className="worklist-title">
-        <PageHeading title={words.heading} subtitle={listed ? words.assignedCount(patients.length) : words.assigned} />
-        {!empty && createPatient}
+      <header className="rounds-hero">
+        <Wave />
+        <div>
+          <h1>{title}</h1>
+          {queue.length > 0 && <SearchBox value={query} onChange={setQuery} />}
+          {!empty && createPatient}
+        </div>
       </header>
-      {/* The page's one status region: tests and screen readers rely on there being one. */}
-      <p className="visually-hidden" role="status">
-        {status}
-      </p>
-      {listed && <p className="visually-hidden">{`${words.assigned} ${words.openWork(openWork(lanes))}`}</p>}
-      {creating && (
-        <CreatePatientDialog
-          onCreated={created}
-          onCancel={() => {
-            setCreating(false)
-            setFocus({ kind: 'create-button' })
-          }}
-        />
-      )}
-      {error && (
-        <StateMessage
-          variant="error"
-          onRetry={() => {
-            setError(null)
-            setLoads((count) => count + 1)
-          }}
-        >
-          {error}
-        </StateMessage>
-      )}
-      {patients === null && !error && (
-        <StateMessage variant="loading" label={words.loading} rows={6} />
-      )}
-      {empty && (
-        <Card>
-          <StateMessage variant="empty" art="patients" title={words.emptyTitle} action={!creating && createPatient}>
-            {words.emptyText}
+      <div className="rounds-sheet">
+        {/* The page's one status region: tests and screen readers rely on there being one. */}
+        <p className="visually-hidden" role="status">
+          {status}
+        </p>
+        {queue.length > 0 && <p className="visually-hidden">{`${words.assigned} ${words.openWork(openWork(lanes))}`}</p>}
+        {creating && (
+          <CreatePatientDialog
+            onCreated={created}
+            onCancel={() => {
+              setCreating(false)
+              setFocus({ kind: 'create-button' })
+            }}
+          />
+        )}
+        {error && (
+          <StateMessage
+            variant="error"
+            onRetry={() => {
+              setError(null)
+              setLoads((count) => count + 1)
+            }}
+          >
+            {error}
           </StateMessage>
-        </Card>
-      )}
-      {first && <StartHereStrip first={first} />}
-      {listed && (
-        <LaneTiles
-          totals={lanes}
-          lane={lane}
-          everyone={patients.length}
-          onChoose={(next) => setChosenLane(next === lane ? 'all' : next)}
-        />
-      )}
-      {listed && (
-        <section className="card card--flush worklist" aria-label={words.caption}>
-          <div className="worklist__toolbar">
-            <SearchBox value={query} onChange={setQuery} />
-            <p className="worklist__shown">
-              {lane !== 'all' && `${words.onlyWith[lane]} `}
-              {searching && `${words.matching(query.trim())} `}
-              {words.sortedBy(shown.length, words.columns[sort.key].by, words.columns[sort.key][sort.direction])}
-            </p>
-          </div>
-          <table className="data-table data-table--interactive patient-list">
-            <caption className="visually-hidden">{words.caption}</caption>
-            <thead>
-              <tr>
-                {COLUMNS.map((key) => (
-                  <SortHeader
-                    key={key}
-                    label={words.columns[key].label}
-                    sortKey={key}
-                    sort={sort}
-                    onSort={sortBy}
-                  />
-                ))}
-                {/* The chevron's column has no name: the chevron is decoration. */}
-                <th aria-hidden="true" className="patient-list__go" />
-              </tr>
-            </thead>
-            <tbody>
-              {shown.map((patient) => {
-                const details = ageAndSex(patient, text)
-                const summary = summaryLabel(patient.summary_status, text)
-                return (
-                  <tr key={patient.id}>
-                    <th scope="row" className="patient-list__name">
-                      <span className="patient-list__avatar" aria-hidden="true">{initials(patient.full_name)}</span>
-                      <span className="patient-list__who">
-                        <Link
-                          to={`/patients/${patient.id}`}
-                          className="data-table__row-link"
-                          ref={(link) => {
-                            if (link) links.current.set(patient.id, link)
-                            else links.current.delete(patient.id)
-                          }}
-                        >
-                          {patient.full_name}
-                        </Link>
-                        <span className="patient-list__meta">
-                          {details && (
-                            <>
-                              <span>{details}</span>
-                              <span aria-hidden="true">·</span>
-                            </>
-                          )}
-                          <span className="mono">{patient.mrn}</span>
-                        </span>
-                      </span>
-                    </th>
-                    <td className="patient-list__needs">
-                      <NeedsCell patient={patient} />
-                    </td>
-                    <td className="patient-list__summary">
-                      <StatusLabel tone={summary.tone}>{summary.words}</StatusLabel>
-                    </td>
-                    <td className="patient-list__go" aria-hidden="true">
-                      <ChevronRight size={18} />
-                    </td>
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
-          {shown.length === 0 && <StateMessage variant="empty" art="search" title={words.noMatch} />}
-        </section>
-      )}
+        )}
+        {patients === null && !error && (
+          <StateMessage variant="loading" label={words.loading} rows={6} />
+        )}
+        {empty && (
+          <Card>
+            <StateMessage variant="empty" art="patients" title={words.emptyTitle} action={!creating && createPatient}>
+              {words.emptyText}
+            </StateMessage>
+          </Card>
+        )}
+        {listed && queue.length === 0 && (
+          <StateMessage variant="empty" title={emptyMessage}
+            action={<Link className="rounds-directory" to="/patients?view=all">{labels.directory}</Link>}>
+            {words.assignedCount(patients.length)}
+          </StateMessage>
+        )}
+        {queue.length > 0 && (
+          <section aria-label={words.caption}>
+            <div className="rounds-controls">
+              <div role="group" className="rounds-picks" aria-label={words.lanes.label}>
+                {PICKS.map(key => {
+                  const count = matches.filter(p => inWorkFilter(p, key)).length
+                  if ((key === 'failed' || key === 'reading') && !queue.some(p => inWorkFilter(p,key))) return null
+                  return <button key={key} type="button" aria-pressed={lane === key}
+                    disabled={key !== 'all' && key !== lane && count === 0}
+                    onClick={() => { setActive(undefined); setFilter(lane === key ? 'all' : key) }}>
+                    {key === 'all' || key === 'facts' ? labels[key] : text.workRail[key]} <span>{count}</span>
+                  </button>
+                })}
+              </div>
+              <label>
+                <CalendarDays aria-hidden="true" size={15} />
+                <select value={period} aria-label={labels.received} onChange={e => setPeriod(e.target.value)}>
+                  {(['any','today','yesterday'] as const).map(key => <option key={key} value={key}>{labels[key]}</option>)}
+                </select>
+              </label>
+              <label>
+                <ArrowUpDown aria-hidden="true" size={15} />
+                <select value={order} aria-label={labels.sort} onChange={e => setOrder(e.target.value)}>
+                  {(['newest','oldest','az','za'] as const).map(key => <option key={key} value={key}>{labels[key]}</option>)}
+                </select>
+              </label>
+            </div>
+            <table className="rounds-compare">
+              <caption className="visually-hidden">{words.caption}</caption>
+              <thead>
+                <tr>
+                  <th>{words.columns.name.label}</th>
+                  <th>{words.columns.needs.label}</th>
+                  <th>{all ? words.columns.summary.label : labels.source}</th>
+                  <th>{labels.received}</th>
+                  <th><span className="visually-hidden">{labels.save}</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                {shown.map((patient) => {
+                  const details = ageAndSex(patient, text)
+                  const summary = summaryLabel(patient.summary_status, text)
+                  const kind = PICKS.find((key): key is Exclude<Pick, 'all'> =>
+                    key !== 'all' && (lane === 'all' || key === lane) && inWorkFilter(patient,key))
+                  const preview = kind && patient.work_previews?.[kind]
+                  const open = expanded === patient.id && !!kind
+                  const received = patient.latest_document_at ? new Date(patient.latest_document_at) : null
+                  const day = received?.toDateString()
+                  const label = kind && kind !== 'reading'
+                    ? words.need[kind](workCounts(patient,text).find(item => item.kind === kind)!.count)
+                    : text.workRail.reading
+                  return (
+                    <Fragment key={patient.id}>
+                      <tr className={open ? 'rounds-open' : ''}>
+                        <th scope="row">
+                          <div className="rounds-person">
+                            {kind ? <button className="rounds-reveal" type="button" aria-expanded={open}
+                              aria-label={labels.details + ' ' + patient.full_name}
+                              onClick={() => setActive(open ? null : patient.id)}>
+                              <ChevronRight size={18} aria-hidden="true" />
+                            </button> : <span />}
+                            <span className="rounds-initials" aria-hidden="true">{initials(patient.full_name)}</span>
+                            <div>
+                              <Link to={`/patients/${patient.id}`} ref={link => {
+                                if (link) links.current.set(patient.id, link)
+                                else links.current.delete(patient.id)
+                              }}>{patient.full_name}</Link>
+                              <small>{patient.mrn}{details && ' · ' + details}</small>
+                            </div>
+                          </div>
+                        </th>
+                        <td><NeedsCell patient={patient} lane={lane} /></td>
+                        {all ? <td><span className="rounds-summary">{summary.words}</span></td> :
+                          <td className="rounds-issue">
+                            {kind && <span>{preview?.issue || label}</span>}
+                            <small>{preview?.source ?? '—'}</small>
+                          </td>}
+                        <td>{received ? <time dateTime={patient.latest_document_at!} title={labels.uploaded + ' · ' + received.toLocaleString()}>
+                          {day === today.toDateString() ? received.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+                            : day === yesterday.toDateString() ? labels.yesterday : received.toLocaleDateString()}
+                        </time> : <span aria-label={labels.missing}>—</span>}</td>
+                        <td><SavePatient id={patient.id} name={patient.full_name} /></td>
+                      </tr>
+                      {open && <tr className="rounds-details"><td colSpan={5}>
+                        <PatientBrief key={kind + label} id={patient.id} kind={kind} label={label} />
+                      </td></tr>}
+                    </Fragment>
+                  )
+                })}
+              </tbody>
+            </table>
+            {shown.length === 0 && <StateMessage variant="empty" art={searching ? 'search' : undefined}
+              title={emptyMessage} action={searching && <Button onClick={resetFilters}>{labels.clear}</Button>} />}
+          </section>
+        )}
+      </div>
     </div>
   )
 }
 
-// --- Icons and tones -----------------------------------------------------------------------
-
-/** One icon per kind of work, the same on the tiles, the pills and the workspace's tabs
- * (checklist for facts, compare arrows for conflicts, file-warning for a failed file),
- * so a kind is known by its shape as well as its colour (proposal section 2, "Icons").
- * A patient's concern has a pill and no tile; its icon is the one the Facts tab's
- * "Patient concern" label uses. */
 const LANE_ICON: Record<Lane | WorkKind, LucideIcon> = {
   all: Users, facts: ListChecks, conflicts: GitCompareArrows, failed: FileWarning, reading: LoaderCircle,
   concerns: MessageCircleWarning,
-}
-
-/** A tile's icon and bar take its work's tone from `workCounts` (ai for facts, caution for
- * conflicts and failed), reading is system activity, and All is neutral. */
-const LANE_TONE: Record<Lane, Tone> = {
-  all: 'neutral', facts: 'ai', conflicts: 'caution', failed: 'caution', reading: 'info',
 }
 
 // --- Needs attention -----------------------------------------------------------------------
 
 /** What waits on a patient: a pill for each kind of work above zero, and a quiet dash
  * (read as "Nothing waiting") when there is none, so no row says "0". */
-function NeedsCell({ patient }: { patient: Patient }) {
+function NeedsCell({ patient, lane }: { patient: Patient; lane: Pick }) {
   const text = useText()
   const items = workCounts(patient, text).filter((item) => item.count > 0)
+    .sort((a,b) => a.kind === lane ? -1 : b.kind === lane ? 1 : PICKS.indexOf(a.kind) - PICKS.indexOf(b.kind))
+  if ((lane === 'reading' || items.length === 0) && patient.reading_document_count > 0) return <span>{text.workRail.reading}</span>
   if (items.length === 0) {
     return (
       <span className="patient-list__clear">
@@ -293,28 +359,22 @@ function NeedsCell({ patient }: { patient: Patient }) {
   }
   return (
     <span className="need-list">
-      {items.map((item) => (
-        <WorkPill key={item.kind} item={item} patient={patient} />
+      {items.map((item, index) => (
+        <WorkPill key={item.kind} item={item} patient={patient} full={index === 0} />
       ))}
     </span>
   )
 }
 
-/** One kind of work as an icon pill in its tone. In a row (`patient` given) it shows the
- * count, with the words in a tip, and under 640 px (no hover) the words in its place;
- * a Failed pill is a link to the patient's Documents tab and its name says whose it is
- * ("1 failed document for Ravi Shah"), so a list of links still makes sense (decision
- * `ymarwaha/023`). On the Start here strip (no `patient`) it always shows its words and
- * is not a link. The count and the words that stand in for it are `aria-hidden`, and a
- * visually hidden span holds the one name screen readers hear, so nothing is read twice. */
-function WorkPill({ item, patient }: { item: WorkCount; patient?: Patient }) {
+// The first available issue is written out. Other counts retain the compact icon,
+// and the failed-document action always identifies its patient.
+function WorkPill({ item, patient, full }: { item: WorkCount; patient: Patient; full: boolean }) {
   const words = useText().patientList
   const phrase = words.need[item.kind](item.count)
-  // The patient a Failed pill links to; null for every other pill and on the strip.
-  const failedOf = patient !== undefined && item.kind === 'failed' ? patient : null
+  const failedOf = item.kind === 'failed' ? patient : null
   const name = failedOf ? words.failedFor(item.count, failedOf.full_name) : phrase
   const Icon = LANE_ICON[item.kind]
-  const className = ['need', 'has-tip', patient === undefined && 'need--full', failedOf && 'need--link'].filter(Boolean).join(' ')
+  const className = ['need', 'has-tip', full && 'need--full', failedOf && 'need--link'].filter(Boolean).join(' ')
   const pill = (
     <>
       <StatusLabel tone={item.tone ?? 'neutral'} icon={Icon}>
@@ -322,7 +382,7 @@ function WorkPill({ item, patient }: { item: WorkCount; patient?: Patient }) {
         <span className="need__words" aria-hidden="true">{phrase}</span>
         <span className="visually-hidden">{name}</span>
       </StatusLabel>
-      {patient !== undefined && <Tip placement="start">{phrase}</Tip>}
+      {!full && <Tip placement="start">{phrase}</Tip>}
     </>
   )
   return failedOf ? (
@@ -334,67 +394,25 @@ function WorkPill({ item, patient }: { item: WorkCount; patient?: Patient }) {
   )
 }
 
-// --- Lane tiles and search -----------------------------------------------------------------
-
-/** The lane tiles: one toggle button per lane, its icon and short name over its total,
- * how many patients carry it and a thin bar of that share of the list; the full name is
- * in a tip. `aria-pressed` says which filter is on; a lane no patient is in is disabled,
- * since it would empty the table. A button's name is its short word, its total and, for
- * a lane, how many patients carry it ("Conflicts 4 in 3 patients"); the bar is drawn
- * only. */
-function LaneTiles({
-  totals,
-  lane,
-  everyone,
-  onChoose,
-}: {
-  totals: LaneTotal[]
-  lane: Lane
-  everyone: number
-  onChoose: (lane: Lane) => void
-}) {
-  const words = useText().patientList.lanes
-  return (
-    <div className="lane-tiles" role="group" aria-label={words.label}>
-      {totals.map((total) => {
-        const Icon = LANE_ICON[total.lane]
-        const none = total.lane !== 'all' && total.patients === 0
-        const share = everyone > 0 ? Math.round((total.patients / everyone) * 100) : 0
-        return (
-          <button
-            key={total.lane}
-            type="button"
-            className={`lane-tile lane-tile--${none ? 'neutral' : LANE_TONE[total.lane]} has-tip`}
-            aria-pressed={lane === total.lane}
-            disabled={none}
-            onClick={() => onChoose(total.lane)}
-          >
-            {/* The spaces keep the button's name readable: a name from content does not
-                add them between spans. */}
-            <span className="lane-tile__label">
-              <Icon className="lane-tile__icon" aria-hidden="true" focusable="false" size={14} />
-              {words.short[total.lane]}
-            </span>{' '}
-            <span className="lane-tile__count">{total.count}</span>
-            {total.lane !== 'all' && <span className="lane-tile__across"> {words.across(total.patients)}</span>}
-            <span className="lane-tile__bar" aria-hidden="true">
-              <span style={{ width: `${share}%` }} />
-            </span>
-            <Tip placement="start">{words.names[total.lane]}</Tip>
-          </button>
-        )
-      })}
-    </div>
-  )
-}
-
-/** A search over the list by name or MRN, ignoring case and accents (`matchesPatient`),
- * filtering as the user types. A clear button sits inside the field while there is
- * text; Escape clears too. The browser's own clear button is hidden, since each draws
- * its own and Firefox none. */
 function SearchBox({ value, onChange }: { value: string; onChange: (value: string) => void }) {
   const text = useText()
   const input = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    function focusSearch(event: globalThis.KeyboardEvent) {
+      if (event.key !== '/' || event.defaultPrevented || event.isComposing ||
+          event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return
+      const target = event.target
+      if (target instanceof HTMLElement &&
+          (target.isContentEditable || target.closest('input, textarea, select, [role="textbox"]'))) return
+      if (document.querySelector('[aria-modal="true"], dialog[open]')) return
+      event.preventDefault()
+      input.current?.focus()
+      input.current?.select()
+    }
+    document.addEventListener('keydown', focusSearch)
+    return () => document.removeEventListener('keydown', focusSearch)
+  }, [])
+
   return (
     <div className="search-box worklist__search">
       <Search aria-hidden="true" focusable="false" size={16} />
@@ -402,6 +420,7 @@ function SearchBox({ value, onChange }: { value: string; onChange: (value: strin
         ref={input}
         type="search"
         aria-label={text.patientList.search}
+        aria-keyshortcuts="/"
         placeholder={text.patientList.search}
         autoComplete="off"
         value={value}
@@ -413,11 +432,11 @@ function SearchBox({ value, onChange }: { value: string; onChange: (value: strin
           }
         }}
       />
-      {value && (
+      {value ? (
         <button
           type="button"
           className="worklist__clear"
-          aria-label={text.railSearchClear}
+          aria-label={text.clearSearch}
           onClick={() => {
             onChange('')
             input.current?.focus()
@@ -425,83 +444,10 @@ function SearchBox({ value, onChange }: { value: string; onChange: (value: strin
         >
           <X aria-hidden="true" focusable="false" size={14} />
         </button>
-      )}
+      ) : <kbd aria-hidden="true">/</kbd>}
     </div>
   )
 }
-
-// --- Start here ----------------------------------------------------------------------------
-
-/** The patient to open first, as one slim strip: an overline, their initials, name and
- * MRN, the work they have that this role can act on as pills (`first.kinds`, the lead
- * kind first), and a link to the tab where that work is done. The tab comes from
- * `workCounts`, the one place that maps work to a tab. */
-function StartHereStrip({ first }: { first: StartHere }) {
-  const text = useText()
-  const words = text.patientList.startHere
-  const headingId = useId()
-  const counts = workCounts(first.patient, text)
-  const tab = counts.find((item) => item.kind === first.kind)!.tab
-  return (
-    <section className="start-here" aria-labelledby={headingId}>
-      <h2 id={headingId} className="start-here__title overline">{words.title}</h2>
-      <span className="start-here__avatar" aria-hidden="true">{initials(first.patient.full_name)}</span>
-      <p className="start-here__patient">
-        <span className="start-here__name">{first.patient.full_name}</span>{' '}
-        <span className="mono start-here__mrn">{first.patient.mrn}</span>
-      </p>
-      <div className="need-list start-here__work">
-        {first.kinds.map((kind) => (
-          <WorkPill key={kind} item={counts.find((item) => item.kind === kind)!} />
-        ))}
-      </div>
-      <Link to={`/patients/${first.patient.id}/${tab}`} className="button start-here__open">
-        {words.open[first.kind]}
-        <ArrowRight className="button__icon" aria-hidden="true" focusable="false" size={16} />
-      </Link>
-    </section>
-  )
-}
-
-// --- Sorting -----------------------------------------------------------------------------
-
-type SortKey = PatientColumn
-
-/** The sortable columns in the order the table shows them. Their labels, and the words
- * the table's foot uses for each, are in `text.patientList.columns`. */
-const COLUMNS: SortKey[] = ['name', 'needs', 'summary']
-
-/** The order the backend lists patients in, so a new one lands where a reload puts it. */
-function byName(a: Patient, b: Patient): number {
-  return a.full_name.localeCompare(b.full_name) || a.id - b.id
-}
-
-/** Summaries that ask for a look first: a failed attempt, then out of date, then none,
- * then one being written, then up to date. */
-const SUMMARY_RANK: Record<SummaryState, number> = {
-  failed: 0, out_of_date: 1, none: 2, generating: 3, ready: 4,
-}
-
-/** All the work waiting on a patient: facts to review, open conflicts, failed documents
- * and the patient's open concerns, the four kinds the Needs attention cell shows. */
-function waiting(patient: Patient): number {
-  return patient.waiting_count + patient.open_conflict_count + patient.failed_document_count + patient.open_concern_count
-}
-
-/** How each column orders two patients ascending; ties fall back to the name, so the
- * order never depends on the order the server sent. Needs attention orders by the total
- * waiting, then by open conflicts, which can mean harm now. A module constant, so the
- * sort is not redone on every render (`useSortedRows`). */
-const COMPARE: Record<SortKey, (a: Patient, b: Patient) => number> = {
-  name: byName,
-  needs: (a, b) => waiting(a) - waiting(b) || a.open_conflict_count - b.open_conflict_count || byName(a, b),
-  summary: (a, b) => SUMMARY_RANK[a.summary_status] - SUMMARY_RANK[b.summary_status] || byName(a, b),
-}
-
-const BY_NAME: SortState<SortKey> = { key: 'name', direction: 'ascending' }
-
-/** One empty list, so the sort hook sees the same array while nothing has loaded. */
-const NO_PATIENTS: Patient[] = []
 
 /** The work open across the list, for the visually hidden sentence
  * (`text.patientList.openWork`): the same totals the tiles show. */
@@ -545,8 +491,8 @@ function CreatePatientDialog({
   const [mrnError, setMrnError] = useState<string | null>(null)
   const [nameError, setNameError] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
-  // A ref, not state: it must block a second submit before React renders again, and
-  // the button stays enabled so it can take focus back after a refusal.
+  // Keep submit focusable for error recovery. The ref blocks repeat submissions before the next render.
+  const [busy, setBusy] = useState(false)
   const sending = useRef(false)
   const dialog = useRef<HTMLDivElement>(null)
   const mrnInput = useRef<HTMLInputElement>(null)
@@ -561,7 +507,7 @@ function CreatePatientDialog({
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     if (event.key === 'Escape') {
       event.preventDefault()
-      onCancel()
+      if (!sending.current) onCancel()
       return
     }
     if (event.key !== 'Tab' || !dialog.current) return
@@ -589,6 +535,7 @@ function CreatePatientDialog({
     if (!fullName) return nameInput.current?.focus()
 
     sending.current = true
+    setBusy(true)
     try {
       onCreated(
         await api.createPatient({
@@ -609,6 +556,7 @@ function CreatePatientDialog({
       }
     } finally {
       sending.current = false
+      setBusy(false)
     }
   }
 
@@ -622,8 +570,12 @@ function CreatePatientDialog({
         aria-labelledby={titleId}
         onKeyDown={onKeyDown}
       >
+        <div className="create-patient__actions">
+          <UserRoundPlus size={36} aria-hidden="true" />
+          <button type="button" onClick={onCancel} disabled={busy} aria-label={text.rounds.close}><X size={19} aria-hidden="true" /></button>
+        </div>
         <h2 id={titleId}>{words.create}</h2>
-        <form aria-label={words.create} onSubmit={submit} noValidate>
+        <form aria-label={words.create} onSubmit={submit} noValidate aria-busy={busy}>
           <Field label={words.form.mrn} error={mrnError ?? undefined} required>
             {(control) => (
               <input {...control} ref={mrnInput} className="mono" value={draft.mrn} maxLength={32}
@@ -659,9 +611,10 @@ function CreatePatientDialog({
           </div>
           {error && <Notice tone="error">{error}</Notice>}
           <div className="dialog__actions">
-            <Button onClick={onCancel}>{text.cancel}</Button>
-            <Button ref={submitButton} type="submit" variant="primary">
-              {words.create}
+            <small>{text.rounds.synthetic}</small>
+            <Button onClick={onCancel} disabled={busy}>{text.cancel}</Button>
+            <Button ref={submitButton} type="submit" variant="primary" aria-disabled={busy}>
+              {busy ? text.rounds.adding : words.create}
             </Button>
           </div>
         </form>

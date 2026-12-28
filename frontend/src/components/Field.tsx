@@ -19,7 +19,7 @@ export interface FieldProps {
   error?: string
   required?: boolean
   /** Keeps the label for screen readers but hides it on screen, for a form whose
-   * placeholder and icon say the same thing, such as sign-in. The label is still the
+   * placeholder and icon say the same thing. The label is still the
    * control's accessible name; a placeholder alone never is. */
   labelHidden?: boolean
   children: (control: FieldControlProps) => ReactNode

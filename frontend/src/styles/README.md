@@ -20,7 +20,7 @@ A clinical workstation: calm, dense, exact. Grey carries the screen, one blue sa
 - **Space.** A 4 px grid (`--space-1` … `--space-12`). Cards pad 20 px; card headers (`.card__header`) are 52 px rows with a hairline under them; tables are 44 px rows.
 - **Motion.** Only under `prefers-reduced-motion: no-preference`; 120–200 ms with `--ease-out`. Nothing moves to decorate a working screen.
 - **Words.** Say less. A screen's job is visible at a glance: a title, the work, and short labels. Explanations go in a tooltip, a hint under a field, or hidden text for screen readers, never in paragraphs above the work.
-- **Pictures.** Drawn in code as SVG, never bitmaps: `BrandMark`, `EmptyArt` (empty states), `pages/SignInArt.tsx`.
+- **Pictures.** Drawn in code as SVG, never bitmaps: `BrandMark`, `EmptyArt` (empty states).
 
 ## Shared building blocks
 

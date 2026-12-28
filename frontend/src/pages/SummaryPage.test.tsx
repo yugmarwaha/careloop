@@ -34,7 +34,7 @@ function attempt(status: SummaryAttempt['status'], failure_reason: string | null
 
 /** A fake summary backend for patient 5. `views` are answered to GET in turn (the last
  * repeats), as the worker would move an attempt along; `generate` answers the POST. */
-function fakeServer(options: { role?: Role; views: (SummaryView | Response)[]; generate?: SummaryView | Response }) {
+function fakeServer(options: { facts?: object[]; role?: Role; views: (SummaryView | Response)[]; generate?: SummaryView | Response }) {
   const calls: string[] = []
   let next = 0
   vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
@@ -45,6 +45,7 @@ function fakeServer(options: { role?: Role; views: (SummaryView | Response)[]; g
     if (url === '/api/auth/me') {
       return Response.json({ id: 2, email: 'pnair@clinic.example', full_name: 'Priya Nair', role: options.role ?? 'clinician' })
     }
+    if (url === '/api/patients/5/facts') return Response.json(options.facts ?? [])
     if (url === '/api/patients/5/summary') {
       const view = options.views[Math.min(next++, options.views.length - 1)]
       return view instanceof Response ? view : Response.json(view)
@@ -75,6 +76,21 @@ afterEach(() => {
 })
 
 describe('the Summary tab', () => {
+  it('groups only complete verified citations and excludes mismatched and pending passages', async () => {
+    const facts = [3, 4, 6, 9].map(id => ({
+      id, document_id: id === 9 ? 3 : 1, status: id === 6 ? 'pending' : id === 4 ? 'corrected' : 'approved',
+      extracted: { quote: 'Evidence ' + id, page: 2 },
+      current: { kind: 'diagnosis', name: 'Diagnosis ' + id, fact_date: '2026-09-15' },
+    }))
+    fakeServer({ facts, views: [{ current: summary(), attempt: null }] })
+    openSummary()
+    expect(await screen.findByRole('heading', { name: 'Diagnoses' })).toBeInTheDocument()
+    expect(screen.getByText('15 Sep 2026')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Clinical summary' })).toBeInTheDocument()
+    expect(screen.getByText(/Evidence 4/)).toBeInTheDocument()
+    expect(screen.queryByText(/Evidence (6|9)/)).not.toBeInTheDocument()
+  })
+
   it('shows a sentence the model wrote as plain text, never as markup', async () => {
     // The model wrote the sentence from facts read out of uploaded files (RT8CP2).
     const sentence = { text: 'He takes <b>metformin</b><script>alert(1)</script>.',

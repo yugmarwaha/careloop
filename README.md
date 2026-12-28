@@ -51,7 +51,7 @@ To stop the stack and delete its data, run `docker compose down -v`.
 
 To check the whole stack at once, run `sh smoke-test.sh`. It starts the stack, checks the page and that it is never cached, the API and the worker, and stops it.
 
-To call the real model, copy `.env.example` to `.env`, set `MODEL_PROVIDER=openai` and put your key in `OPENAI_API_KEY` (decision [`ymarwaha/039`](docs/decisions/ymarwaha/039-openai-provider.md)). To work on one part with its own tools (linters, tests, dev servers), read that folder's README: [`backend/`](backend/README.md), [`frontend/`](frontend/README.md), [`data/`](data/README.md) or [`eval/`](eval/README.md). `CLAUDE.md` lists every build, test and lint command.
+To call the real model, copy `.env.example` to `.env`, set `MODEL_PROVIDER=openai` and put your key in `OPENAI_API_KEY` (decision [`ymarwaha/039`](docs/decisions/ymarwaha/039-openai-provider.md)). To work on one part with its own tools (linters, tests, dev servers), read that folder's README: [`backend/`](backend/README.md), [`frontend/`](frontend/README.md), [`data/`](data/README.md) or [`eval/`](eval/README.md).
 
 ## Architecture
 
@@ -88,11 +88,14 @@ Every patient and document is synthetic. The app stores no real personal data.
 
 ## Repository map
 
+See the [design skills cheat sheet](docs/design-skills.md) for the eight design skills installed in CareLoop.
+
 Start here. Before you work in a folder, read its `README.md`.
 
 | Path | What it is |
 |---|---|
-| `CLAUDE.md` | The project instructions that every Claude Code session loads, with every build, test and lint command. |
+| [`AGENTS.md`](AGENTS.md) | Shared project rules and development checks. [`CLAUDE.md`](CLAUDE.md) imports these instructions. |
+| [`.agents/skills/`](docs/design-skills.md) | Shared local design skills for Codex and Claude Code. |
 | [`backend/`](backend/README.md) | The FastAPI backend: the app, the evaluation harness, their tests, and how to run them. |
 | [`frontend/`](frontend/README.md) | The React and TypeScript web app, and how to run and test it. |
 | [`docs/`](docs/README.md) | The proposal, the specification, the mock-ups, the video, the deployment guide, the decision records, and the other required documents. |
@@ -105,8 +108,6 @@ Start here. Before you work in a folder, read its `README.md`.
 | `.gitlab-ci.yml` | The CI pipeline: lint and test jobs, the smoke test, SAST, and secret detection; on `main` only, `build-images` and `deploy`, which signs in to Google Cloud through Workload Identity Federation with no stored secret. |
 | `.gitignore` | Keeps `.env` files, credentials, and build output out of Git. |
 | `.env.example` | Every environment variable the app reads, with safe sample values. Copy it to `.env`. |
-| `.claude/rules/` | The team rules that every Claude Code session loads: commits, merge requests, the README map, and the design rules. |
-| `.claude/skills/` | The writing skills `technical-writing`, `unslop`, and `writing-for-agents`, and `challenge`, which re-checks a finished change for false assumptions (run it with `/challenge`). |
 
 ## Credits
 

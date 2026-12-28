@@ -278,6 +278,66 @@ main:focus {
 .app-header__user {
   display: flex;
   align-items: center;
+  min-width: 0;
+}
+
+.app-header__user .account,
+.app-header__user .account__button {
+  max-width: 100%;
+}
+
+.account__button-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sign-in-toast {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-3);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card-raised);
+  font-weight: var(--weight-medium);
+}
+
+.sign-in-toast > svg {
+  background: var(--color-human-text);
+  color: var(--color-surface);
+  padding: 3px;
+  border-radius: 50%;
+}
+
+.sign-in-toast button {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  color: var(--color-ink-subtle);
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+
+.sign-in-toast button:hover {
+  background: var(--color-row-hover);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sign-in-toast > svg {
+    animation: confirm-sign-in 200ms var(--ease-out);
+  }
+}
+
+@keyframes confirm-sign-in {
+  from {
+    opacity: 0;
+    transform: scale(0.7);
+  }
 }
 
 /* The brand: the mark and the wordmark. */
@@ -416,10 +476,6 @@ main:focus {
   min-width: 0;
 }
 
-.app-rail__row > .app-rail__item {
-  flex: 1;
-}
-
 .app-rail__item svg {
   flex: none;
 }
@@ -479,169 +535,6 @@ main:focus {
 
 /* The tips name an icon only while the words are hidden. */
 .app-shell--rail-expanded .app-rail__item > .tip {
-  display: none;
-}
-
-/* Patients, with the assigned patients under it in the wide sidebar. */
-.app-rail__group {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.app-rail__row {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-}
-
-.app-rail__disclosure {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 28px;
-  height: 28px;
-  padding: 0;
-  color: var(--color-on-chrome-muted);
-  background: none;
-  border: 0;
-  border-radius: var(--radius-md);
-  cursor: pointer;
-}
-
-.app-rail__disclosure:hover {
-  color: var(--color-on-chrome);
-  background: var(--color-chrome-raised);
-}
-
-.app-rail__disclosure[aria-expanded='false'] svg {
-  transform: rotate(-90deg);
-}
-
-.app-rail__patients {
-  padding: var(--space-1) 0 var(--space-2) var(--space-2);
-}
-
-.app-rail__search {
-  position: relative;
-  margin: var(--space-1) 0 var(--space-2);
-}
-
-.app-rail__search input {
-  width: 100%;
-  height: 30px;
-  padding: 0 var(--space-8) 0 30px;
-  font-size: var(--text-13);
-  color: var(--color-on-chrome);
-  background: color-mix(in srgb, var(--color-chrome-raised) 60%, transparent);
-  border: 1px solid var(--color-chrome-line);
-  border-radius: var(--radius-md);
-}
-
-.app-rail__search input::placeholder {
-  color: var(--color-on-chrome-muted);
-}
-
-.app-rail__search input:focus-visible {
-  outline: var(--focus-width) solid var(--color-focus-on-chrome);
-  outline-offset: 0;
-}
-
-.app-rail__search-icon {
-  position: absolute;
-  left: 9px;
-  top: 7px;
-  color: var(--color-on-chrome-muted);
-  pointer-events: none;
-}
-
-.app-rail__search-clear {
-  position: absolute;
-  right: 4px;
-  top: 4px;
-  display: grid;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  padding: 0;
-  color: var(--color-on-chrome-muted);
-  background: none;
-  border: 0;
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-}
-
-.app-rail__search-clear:hover {
-  color: var(--color-on-chrome);
-}
-
-.app-rail__empty {
-  margin: var(--space-1) var(--space-2);
-  font-size: var(--text-13);
-  color: var(--color-on-chrome-muted);
-}
-
-.app-rail__empty:empty {
-  display: none;
-}
-
-.app-rail__names {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  border-left: 1px solid var(--color-chrome-line);
-  margin-left: var(--space-3);
-  padding-left: var(--space-2);
-}
-
-.app-rail__patient {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: 30px;
-  padding: 0 var(--space-2);
-  font-size: var(--text-13);
-  color: var(--color-on-chrome-muted);
-  text-decoration: none;
-  border-radius: var(--radius-md);
-}
-
-.app-rail__patient:hover {
-  color: var(--color-on-chrome);
-  background: color-mix(in srgb, var(--color-chrome-raised) 70%, transparent);
-  text-decoration: none;
-}
-
-.app-rail__patient[aria-current='page'],
-.app-rail__patient.active {
-  color: var(--color-on-chrome);
-  background: var(--color-chrome-raised);
-}
-
-.app-rail__patient-name {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.app-rail__count {
-  flex: none;
-  min-width: 20px;
-  height: 18px;
-  padding: 0 6px;
-  font-size: var(--text-12);
-  font-weight: var(--weight-semibold);
-  line-height: 18px;
-  text-align: center;
-  color: var(--color-on-chrome);
-  background: var(--color-chrome-line);
-  border-radius: var(--radius-pill);
-}
-
-.app-rail__patient > .tip {
   display: none;
 }
 
@@ -724,8 +617,6 @@ main:focus {
   }
 
   .app-rail__toggle,
-  .app-rail__disclosure,
-  .app-rail__patients,
   .app-rail__resizer {
     display: none;
   }
@@ -973,28 +864,9 @@ main:focus {
 
 /* ---- Sign in ---------------------------------------------------------------------- */
 
-/* Signed out, the top bar floats over the sign-in screen, holding the brand on navy. */
 .app-shell--sign-in {
-  grid-template-rows: minmax(0, 1fr);
-}
-
-.app-shell--sign-in > .app-header {
-  position: absolute;
-  inset: 0 auto auto 0;
-  justify-content: flex-start;
-  background: none;
-  backdrop-filter: none;
-  border: 0;
-  padding: 0 var(--space-8);
-  height: 5rem;
-}
-
-.app-shell--sign-in .app-header__brand {
-  color: #ffffff;
-}
-
-.app-shell--sign-in .app-header__brand .app-brand__word-loop {
-  color: var(--color-brand-loop);
+  grid-template-rows: auto;
+  min-height: 100dvh;
 }
 
 .app-shell--sign-in > main {
@@ -1004,133 +876,78 @@ main:focus {
 
 .sign-in {
   display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(26rem, 1fr);
+  place-items: center;
   min-height: 100vh;
-  background: var(--color-surface);
-}
-
-.sign-in__art {
-  position: relative;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  padding: var(--space-12) var(--space-12) var(--space-10);
-  color: #ffffff;
-  background: var(--color-sign-in-deep);
-  isolation: isolate;
-}
-
-.sign-in__art-svg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  z-index: -2;
-}
-
-/* A navy fade under the words, so they always read over the picture. */
-.sign-in__art::after {
-  content: '';
-  position: absolute;
-  inset: 45% 0 0;
-  z-index: -1;
-  background: linear-gradient(to top, var(--color-sign-in-deep) 35%, transparent);
-  pointer-events: none;
-}
-
-.sign-in__pitch {
-  max-width: 30rem;
-}
-
-.sign-in__pitch-title {
-  margin: 0 0 var(--space-3);
-  font-size: 2.25rem;
-  font-weight: var(--weight-semibold);
-  line-height: 1.15;
-  letter-spacing: -0.025em;
-  color: #ffffff;
-}
-
-.sign-in__pitch-text {
-  margin: 0;
-  font-size: var(--text-16);
-  color: #c3cee2;
-  max-width: 26rem;
-}
-
-.sign-in__points {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  margin: var(--space-6) 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.sign-in__points li {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding: 6px var(--space-3);
-  font-size: var(--text-13);
-  font-weight: var(--weight-medium);
-  color: #dfe7f5;
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: var(--radius-pill);
-  backdrop-filter: blur(6px);
-}
-
-.sign-in__points svg {
-  color: var(--color-brand-loop);
+  min-height: 100dvh;
+  padding: var(--space-6) var(--space-4);
+  background:
+    radial-gradient(ellipse at 12% 8%, var(--color-sign-in-blue), transparent 65%),
+    radial-gradient(ellipse at 95% 92%, var(--color-sign-in-mint), transparent 66%),
+    var(--color-surface-subtle);
 }
 
 .sign-in__panel {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: var(--space-12) var(--space-8);
+  width: min(100%, 27.5rem);
+  min-width: 0;
 }
 
 .sign-in__panel > .card {
-  width: 100%;
-  max-width: 24rem;
-  padding: 0;
-  background: none;
-  box-shadow: none;
+  padding: clamp(1.25rem, 6vw, 2.5rem);
   border: 0;
+  border-radius: var(--space-5);
+  box-shadow: var(--shadow-card-raised);
 }
 
 .sign-in__mark {
-  width: 44px;
-  height: 44px;
-  margin-bottom: var(--space-6);
+  width: 4rem;
+  height: 4rem;
+  margin: 0 auto var(--space-4);
 }
 
 .sign-in .page-heading {
+  text-align: center;
   margin-bottom: var(--space-8);
 }
 
 .sign-in .page-heading h1 {
-  font-size: 1.75rem;
+  font-size: clamp(1.375rem, 6vw, 1.75rem);
   letter-spacing: -0.025em;
-}
-
-.sign-in .page-heading__subtitle {
-  margin-top: var(--space-1);
-  font-size: var(--text-16);
-  color: var(--color-ink-muted);
 }
 
 .sign-in form {
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
+  gap: var(--space-5);
 }
 
 .sign-in .field {
   margin: 0;
+  gap: var(--space-2);
+}
+
+.sign-in .field__label {
+  font-size: var(--text-14);
+  font-weight: var(--weight-semibold);
+}
+
+.sign-in__password-toggle {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  margin-right: calc(-1 * var(--space-3));
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-ink-subtle);
+  cursor: pointer;
+}
+
+.sign-in__password-toggle:hover {
+  color: var(--color-accent);
+  background: var(--color-surface-subtle);
 }
 
 .sign-in__control {
@@ -1141,14 +958,14 @@ main:focus {
   height: 3rem;
   padding: 0 var(--space-4);
   background: var(--color-surface);
-  border: 1px solid var(--color-border-strong);
+  border: 1px solid var(--color-border-control);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-button);
   transition: border-color var(--motion-fast), box-shadow var(--motion-fast);
 }
 
 .sign-in__control:hover {
-  border-color: var(--color-border-control);
+  border-color: var(--color-ink-muted);
 }
 
 .sign-in__control:focus-within {
@@ -1156,7 +973,9 @@ main:focus {
   box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-accent) 16%, transparent);
 }
 
-.sign-in .field .sign-in__control input {
+/* Override the shared field focus shadow. The rounded control owns the ring. */
+.sign-in .field .sign-in__control input,
+.sign-in .field .sign-in__control input:focus-visible {
   flex: 1;
   min-width: 0;
   height: 100%;
@@ -1168,6 +987,15 @@ main:focus {
   border-radius: 0;
   box-shadow: none;
   outline: none;
+}
+
+/* Chromium paints autofill behind just the text, inside the rounded control. */
+@media (forced-colors: none) {
+  .sign-in .field .sign-in__control input:autofill {
+    box-shadow: inset 0 0 0 3rem var(--color-surface);
+    -webkit-text-fill-color: var(--color-ink);
+    caret-color: var(--color-ink);
+  }
 }
 
 .sign-in__control input::placeholder {
@@ -1185,59 +1013,9 @@ main:focus {
   border-color: var(--color-sign-in-error);
 }
 
-.sign-in__control--done {
-  border-color: var(--color-sign-in-success);
-}
-
-.sign-in__error-mark {
-  flex: none;
-  width: 18px;
-  height: 18px;
-  color: var(--color-sign-in-error);
-}
-
-.sign-in__tick {
-  flex: none;
-  width: 20px;
-  height: 20px;
-  color: var(--color-sign-in-success);
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .sign-in__tick path {
-    stroke-dasharray: 1;
-    stroke-dashoffset: 1;
-    animation: draw var(--motion-draw) var(--ease-out) forwards;
-  }
-
-  .sign-in .field + .field .sign-in__tick path {
-    animation-delay: 200ms;
-  }
-
-  .sign-in__panel--shake {
-    animation: shake 360ms var(--ease-out);
-  }
-
-  .sign-in__art-trace {
-    stroke-dasharray: 1;
-    stroke-dashoffset: 1;
-    animation: draw 2.4s var(--ease-out) 200ms forwards;
-  }
-
-  .sign-in__art-link {
-    animation: march 1.6s linear infinite;
-  }
-}
-
-@keyframes march {
-  to {
-    stroke-dashoffset: -22;
-  }
-}
-
 @media (prefers-reduced-motion: no-preference) {
   .sign-in__panel > .card {
-    animation: rise 480ms var(--ease-out);
+    animation: rise 240ms var(--ease-out);
   }
 }
 
@@ -1245,24 +1023,6 @@ main:focus {
   from {
     opacity: 0;
     transform: translateY(8px);
-  }
-}
-
-@keyframes draw {
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-
-@keyframes shake {
-  20%,
-  60% {
-    transform: translateX(-6px);
-  }
-
-  40%,
-  80% {
-    transform: translateX(6px);
   }
 }
 
@@ -1291,28 +1051,11 @@ main:focus {
 }
 
 .sign-in__footer {
-  margin: var(--space-8) 0 0;
+  margin: var(--space-6) 0 0;
   font-size: var(--text-13);
+  text-align: center;
+  text-wrap: balance;
   color: var(--color-ink-subtle);
-}
-
-@media (max-width: 63.9375rem) {
-  .sign-in {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .sign-in__art {
-    min-height: 18rem;
-    padding: var(--space-12) var(--space-6) var(--space-6);
-  }
-
-  .sign-in__pitch-title {
-    font-size: var(--text-24);
-  }
-
-  .sign-in__points {
-    display: none;
-  }
 }
 
 /* Forced colours: give the borders back their system colours. */
@@ -1323,6 +1066,11 @@ main:focus {
 
   .sign-in__control {
     border: 1px solid CanvasText;
+  }
+
+  .sign-in__control:has(input:focus) {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
   }
 }
 

@@ -87,24 +87,21 @@ export function CitationChip({ number, filename, page, href, facts }: CitationCh
             {filename} · p. {page}
           </span>
         </span>
-        {described.length > 0 ? (
-          described.map((fact) => (
-            <span key={fact.id} className="citation-chip__fact">
-              {fact.text && <span className="citation-chip__fact-text">{fact.text}</span>}
-              {fact.quote && <span className="citation-chip__quote">“{fact.quote}”</span>}
-              {fact.reviewer && (
-                <span className="citation-chip__reviewer">
-                  <CircleCheck className="citation-chip__icon" aria-hidden="true" focusable="false" size={14} />
-                  <span>Verified by {fact.reviewer}</span>
-                </span>
-              )}
-            </span>
-          ))
-        ) : (
+        {described.map((fact) => (
+          <span key={fact.id} className="citation-chip__fact">
+            {fact.text && <span className="citation-chip__fact-text">{fact.text}</span>}
+            {fact.quote && <span className="citation-chip__quote">“{fact.quote}”</span>}
+            {fact.reviewer && (
+              <span className="citation-chip__reviewer">
+                <CircleCheck className="citation-chip__icon" aria-hidden="true" focusable="false" size={14} />
+                <span>Verified by {fact.reviewer}</span>
+              </span>
+            )}
+          </span>
+        ))}
+        {count > described.length && (
           <span className="citation-chip__fact">
-            {count === 1
-              ? 'This cites 1 clinician-verified fact from this page. Its quote is on the Facts tab.'
-              : `This cites ${count} clinician-verified facts from this page. Their quotes are on the Facts tab.`}
+            {count - described.length === 1 ? '1 citation' : `${count - described.length} citations`} without a current verified passage. Check the original.
           </span>
         )}
         <a

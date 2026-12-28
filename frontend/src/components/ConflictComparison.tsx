@@ -1,5 +1,8 @@
 import { useEffect, useId, useRef, useState, type MouseEvent, type ReactNode } from 'react'
 import {
+  ArrowLeftRight,
+  ArrowUpRight,
+  X,
   Ban,
   ChevronDown,
   CircleCheck,
@@ -18,6 +21,7 @@ import {
   type ConflictStatus,
   type FactValues,
   type ReviewFact,
+  type PatientDocument,
 } from '../api/client'
 import { drugClassName, factText, kindName } from '../facts'
 import { formatDate, shortName } from '../format'
@@ -90,6 +94,9 @@ function differingLabels(facts: ReviewFact[]): Set<string> {
 // --- the row ----------------------------------------------------------------------------
 
 export interface ConflictComparisonProps {
+  documents?: ReadonlyMap<number, PatientDocument>
+  linkedDocument?: number | null
+  initialDock?: boolean
   conflict: Conflict
   /** A clinician assigned to the patient: shows the decision form, or **Reopen**. */
   canDecide: boolean
@@ -103,29 +110,36 @@ export interface ConflictComparisonProps {
   onDecidedElsewhere: (message: string) => void
 }
 
-/** One possible conflict as a row of the review queue (proposal section 5), a region
- * named by its subject. Collapsed, a 48 px line: the severity badge with the rule code in
- * mono, the subject as an `<h2>` with what the rule found, the source files, the status,
- * who decided and when, and a chevron (**Show details** / **Hide details**, which the
- * whole line answers to) with **Reopen** for a decided one. Opened: one alert sentence and
- * the reasons, the sources side by side (each a file · page header, the fact in words, a
- * field table whose differing cells are amber with an icon and hidden words, and its quote
- * in a `SourceViewer`), then the history and the note with **Mark resolved** and
- * **Dismiss**.
- *
- * An open conflict starts opened and a decided one closed, its last decision kept in view
- * under the line; the reader's toggle holds until the status changes. CareLoop never says
- * which source is right, and nothing here changes a fact (decisions `dgupta57/025`,
- * `ymarwaha/021`, `ymarwaha/025`, `sbhargava24/023`). */
+/** One row per conflict. The source dock is local to the row so a decision can
+ * never appear alongside another conflict's evidence. */
 export function ConflictComparison({
   conflict,
   canDecide,
+  documents,
+  linkedDocument,
+  initialDock = true,
   refusal,
   headingRef,
   onDecided,
   onReopened,
   onDecidedElsewhere,
 }: ConflictComparisonProps) {
+  const dateOf = (fact: ReviewFact) => documents?.get(fact.document_id)?.document_date || fact.current.fact_date
+  const facts = [...conflict.facts].sort((a, b) => (dateOf(b) ?? '').localeCompare(dateOf(a) ?? ''))
+  const differs = differingLabels(facts)
+  const distinctDates = new Set(facts.map(dateOf)).size === facts.length && facts.every(dateOf)
+  const [selection, select] = useState<number | null | undefined>(initialDock ? undefined : null)
+  const selected = selection === undefined
+    ? facts.find((fact) => fact.document_id === linkedDocument) ?? facts[0]
+    : facts.find((fact) => fact.id === selection)
+  const sourceButtons = useRef(new Map<number, HTMLButtonElement>())
+  const nextSource = selected && facts.length > 1 ? facts[(facts.indexOf(selected) + 1) % facts.length] : null
+
+  function closeDock() {
+    select(null)
+    if (selected) sourceButtons.current.get(selected.id)?.focus()
+  }
+
   const headingId = useId()
   const detailsId = useId()
   // The reader's own Show or Hide, kept only for the status it was chosen in: a decision
@@ -258,19 +272,87 @@ export function ConflictComparison({
       )}
 
       <div id={detailsId} className="conflict-row__body" hidden={!expanded}>
-        {expanded && <Details conflict={conflict} />}
-        {open && (history || canDecide) && (
-          <div className="conflict-row__decide">
-            {history && <div className="conflict-row__trail">{history}</div>}
-            {canDecide && (
-              <DecisionForm
-                conflict={conflict}
-                subject={subject}
-                onDecided={onDecided}
-                onDecidedElsewhere={onDecidedElsewhere}
-              />
-            )}
-          </div>
+        <div className="conflict-row__main">
+          {expanded && (
+            <>
+              <Details conflict={conflict} />
+              <div role="group" aria-label="Sources" className="ledger">
+                <div className="ledger__head" aria-hidden="true">
+                  <span>Record date</span><span>Recorded statement</span><span>Source</span>
+                </div>
+                {facts.map((fact, index) => {
+                  const date = dateOf(fact)
+                  return (
+                    <button key={fact.id} type="button" aria-pressed={selected?.id === fact.id}
+                      className="ledger__entry" onClick={() => select(fact.id)}
+                      ref={(button) => {
+                        if (button) sourceButtons.current.set(fact.id, button)
+                        else sourceButtons.current.delete(fact.id)
+                      }}>
+                      <span className="num">{date ? formatDate(date) : 'Undated'}
+                        {date && !documents?.get(fact.document_id)?.document_date
+                          ? <small>Fact date</small>
+                          : distinctDates && facts.length > 1 && <small>{index ? 'Prior' : 'Latest'}</small>}
+                      </span>
+                      <span className="ledger__statement">
+                        <strong>{fact.extracted.quote}</strong>
+                        {fact.status === 'corrected' && (
+                          <small>Clinician correction: {factText(fact.current)}</small>
+                        )}
+                      </span>
+                      <span>{fact.document_filename}<small>Page {fact.extracted.page}</small></span>
+                      <ArrowUpRight aria-hidden="true" size={16} />
+                    </button>
+                  )
+                })}
+              </div>
+              <details className="ledger-comparison">
+                <summary>Compare fields</summary>
+                <div className={`conflict-sides conflict-sides--${facts.length === 1 ? 'one' : 'two'}`}>
+                  {facts.map((fact, index) => (
+                    <Side key={fact.id} fact={fact} letter={String.fromCharCode(65 + index)} differs={differs} />
+                  ))}
+                </div>
+              </details>
+            </>
+          )}
+          {open && (history || canDecide) && (
+            <div className="conflict-row__decide">
+              {history && <div className="conflict-row__trail">{history}</div>}
+              {canDecide && (
+                <DecisionForm
+                  conflict={conflict}
+                  subject={subject}
+                  onDecided={onDecided}
+                  onDecidedElsewhere={onDecidedElsewhere}
+                />
+              )}
+            </div>
+          )}
+        </div>
+        {expanded && selected && (
+          <aside className="ledger-dock" aria-label="Source document"
+            onKeyDown={(event) => {
+              if (event.key === 'Escape' && !event.defaultPrevented && !event.currentTarget.querySelector('dialog[open]')) {
+                closeDock()
+              }
+            }}>
+            <div className="ledger-dock__heading">
+              <strong>Source document</strong>
+              {nextSource && (
+                <button type="button" className="ledger-dock__switch"
+                  aria-label={`Switch to ${nextSource.document_filename}, page ${nextSource.extracted.page}`}
+                  onClick={() => select(nextSource.id)}>
+                  <ArrowLeftRight size={15} aria-hidden="true" />
+                  <span>{nextSource.document_filename}</span>
+                </button>
+              )}
+              <button type="button" aria-label="Close source" onClick={closeDock}>
+                <X size={17} aria-hidden="true" />
+              </button>
+            </div>
+            <SourceViewer key={selected.id} fact={selected} quotes={[selected]} />
+          </aside>
         )}
       </div>
     </section>
@@ -299,11 +381,10 @@ function historyEvents(conflict: Conflict): AuditEvent[] {
     .reverse()
 }
 
-/** The opened row: the alert and its reasons, then the sources side by side. The alert
+/** The alert and its reasons. The alert
  * takes the rule's tier while the conflict is open and grey once it is decided. A C5's
  * reasons are the model's words, so they carry the AI marker. */
 function Details({ conflict }: { conflict: Conflict }) {
-  const differs = differingLabels(conflict.facts)
   const rule = CONFLICT_RULES[conflict.rule]
   const tone = conflict.status === 'open' ? rule.tier : 'neutral'
   const Icon = TIER_ICON[rule.tier]
@@ -333,18 +414,12 @@ function Details({ conflict }: { conflict: Conflict }) {
           </div>
         </div>
       </div>
-      <div className={`conflict-sides conflict-sides--${conflict.facts.length === 1 ? 'one' : 'two'}`}>
-        {conflict.facts.map((fact, index) => (
-          <Side key={fact.id} fact={fact} letter={String.fromCharCode(65 + index)} differs={differs} />
-        ))}
-      </div>
     </>
   )
 }
 
 /** One source of a conflict: a file · page header, the fact in words, its fields, the
- * generic name and class the rules compared, and its quote on its page. The quote came
- * from an uploaded file: `SourceViewer` renders it as text. */
+ * generic name and class the rules compared, and the fields that differ. */
 function Side({ fact, letter, differs }: { fact: ReviewFact; letter: string; differs: Set<string> }) {
   const rows = fieldsOf(fact.current)
   const generic =
@@ -382,9 +457,6 @@ function Side({ fact, letter, differs }: { fact: ReviewFact; letter: string; dif
           </table>
         )}
         {matched && <p className="conflict-side__matched">Compared by {matched}.</p>}
-      </div>
-      <div className="conflict-side__source">
-        <SourceViewer fact={fact} quotes={[fact]} />
       </div>
     </div>
   )
@@ -429,12 +501,14 @@ function useConflictAction(onDecidedElsewhere: (message: string) => void) {
   // A ref, not state: it must block a second click before React renders again, and the
   // buttons stay enabled so the one pressed keeps focus after a refusal.
   const sending = useRef(false)
+  const [busy, setBusy] = useState(false)
   const noteInput = useRef<HTMLTextAreaElement>(null)
 
   async function run(event: MouseEvent<HTMLButtonElement>, send: () => Promise<void>) {
     if (sending.current) return
     const button = event.currentTarget
     sending.current = true
+    setBusy(true)
     setNoteError(null)
     setError(null)
     try {
@@ -451,15 +525,14 @@ function useConflictAction(onDecidedElsewhere: (message: string) => void) {
       }
     } finally {
       sending.current = false
+      setBusy(false)
     }
   }
 
-  return { noteError, error, noteInput, run }
+  return { noteError, error, noteInput, run, busy, clearErrors: () => { setNoteError(null); setError(null) } }
 }
 
-/** The decision area: the one note and the two decisions, **Mark resolved** the
- * primary. Both need a note; the backend checks it and says
- * why in plain words, so the form sends what was typed and shows the answer. */
+/** Choose an outcome before drafting its required note. */
 function DecisionForm({
   conflict,
   subject,
@@ -472,7 +545,18 @@ function DecisionForm({
   onDecidedElsewhere: (message: string) => void
 }) {
   const [note, setNote] = useState('')
-  const { noteError, error, noteInput, run } = useConflictAction(onDecidedElsewhere)
+  const [choice, setChoice] = useState<'resolve' | 'dismiss' | null>(null)
+  const { noteError, error, noteInput, run, busy, clearErrors } = useConflictAction(onDecidedElsewhere)
+  const resolveButton = useRef<HTMLButtonElement>(null)
+  const dismissButton = useRef<HTMLButtonElement>(null)
+
+  function choose(next: typeof choice) {
+    if (busy || next === choice) return
+    setChoice(next)
+    setNote('')
+    clearErrors()
+    if (next === null) (choice === 'resolve' ? resolveButton : dismissButton).current?.focus()
+  }
 
   function decide(action: 'resolve' | 'dismiss', event: MouseEvent<HTMLButtonElement>) {
     return run(event, async () => {
@@ -486,27 +570,35 @@ function DecisionForm({
 
   return (
     <div className="conflict-row__decision">
-      <Field
-        label="Note"
-        hint="Say what you confirmed, or why this is not a conflict."
-        error={noteError ?? undefined}
-        required
-      >
-        {(control) => (
-          <textarea {...control} ref={noteInput} rows={2} maxLength={NOTE_MAX} value={note}
-            onChange={(event) => setNote(event.target.value)} />
-        )}
-      </Field>
-      {error && <Notice tone="error">{error}</Notice>}
-      <div className="button-row conflict-row__buttons">
-        <Button variant="primary" icon={CircleCheck} onClick={(event) => decide('resolve', event)}
-          aria-label={`Mark resolved: ${subject}`}>
-          Mark resolved
-        </Button>
-        <Button icon={Ban} onClick={(event) => decide('dismiss', event)} aria-label={`Dismiss: ${subject}`}>
-          Dismiss
-        </Button>
+      <h3>What did you find?</h3>
+      <div className="ledger-choice">
+        <button type="button" disabled={busy} ref={resolveButton} aria-pressed={choice === 'resolve'} onClick={() => choose('resolve')}>
+          Conflict resolved<small>I verified the discrepancy</small>
+        </button>
+        <button type="button" disabled={busy} ref={dismissButton} aria-pressed={choice === 'dismiss'} onClick={() => choose('dismiss')}>
+          No conflict<small>The records are consistent</small>
+        </button>
       </div>
+      {choice && (
+        <>
+          <Field label="Note" hint={choice === 'resolve' ? 'What did you confirm?' : 'Why are the records consistent?'}
+            error={noteError ?? undefined} required>
+            {(control) => (
+              <textarea {...control} readOnly={busy} ref={noteInput} rows={2} maxLength={NOTE_MAX} value={note}
+                onChange={(event) => setNote(event.target.value)} />
+            )}
+          </Field>
+          {error && <Notice tone="error">{error}</Notice>}
+          <div className="button-row conflict-row__buttons">
+            <Button disabled={busy} onClick={() => choose(null)}>Cancel</Button>
+            <Button variant="primary" icon={choice === 'resolve' ? CircleCheck : Ban}
+              aria-disabled={busy} onClick={(event) => decide(choice, event)}
+              aria-label={`${choice === 'resolve' ? 'Mark resolved' : 'Dismiss'}: ${subject}`}>
+              {busy ? 'Saving…' : choice === 'resolve' ? 'Mark resolved' : 'Confirm dismissal'}
+            </Button>
+          </div>
+        </>
+      )}
     </div>
   )
 }

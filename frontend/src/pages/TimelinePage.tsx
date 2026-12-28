@@ -1,24 +1,20 @@
 import { useEffect, useState } from 'react'
-import { CircleCheck, Hourglass, Pencil } from 'lucide-react'
-import { api, errorMessage, type TimelineEntry, type TimelineFact } from '../api/client'
-import { CountPill, Notice, StateMessage, Tip } from '../components'
+import { Link } from 'react-router'
+import { ArrowDownUp, CircleCheck, Pencil } from 'lucide-react'
+import { api, documentFileUrl, documentPageUrl, errorMessage, type TimelineEntry } from '../api/client'
+import { Button, Notice, StateMessage } from '../components'
 import { factText, KIND_ORDER, kindName } from '../facts'
 import { documentTypeName, formatDate } from '../format'
-import { usePatientId } from './workspace'
+import { useChartEvidence, usePatientId } from './workspace'
 import './TimelinePage.css'
 
-/** The Timeline tab (proposal section 5): what each document established, oldest first,
- * as a vertical timeline. Each entry is a date, a dot on the rail and a card naming the
- * document, with its facts as chips grouped by kind. Only facts a clinician verified or
- * corrected are shown; a document with facts still waiting for review counts them, so
- * nothing is missing without a word.
- *
- * The entries are an `<ol>`: the order is the meaning, and each entry reads on its own
- * (its date, type, file and each kind's facts with who stands behind them). */
 export default function TimelinePage() {
   const patientId = usePatientId()
   const [entries, setEntries] = useState<TimelineEntry[] | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [attempt, retry] = useState(0)
+  const [selected, select] = useState<number>()
+  const [descending, reverse] = useState(false)
 
   useEffect(() => {
     let live = true
@@ -26,119 +22,104 @@ export default function TimelinePage() {
       (loaded) => live && setEntries(loaded),
       (caught: unknown) => live && setError(errorMessage(caught)),
     )
-    return () => {
-      live = false
-    }
-  }, [patientId])
+    return () => { live = false }
+  }, [patientId, attempt])
 
-  if (error) return <Notice tone="error">{error}</Notice>
+  const rows = descending ? entries?.slice().reverse() : entries
+  const current = rows?.find(row => row.document_id === selected) ?? rows?.[0]
   return (
-    <section className="card card--flush timeline-card" aria-labelledby="timeline-heading">
-      <header className="card__header">
-        <h2 id="timeline-heading" className="timeline-card__title">
-          Timeline
-          {entries && entries.length > 0 && (
-            <>
-              {' '}
-              <CountPill count={entries.length} unit={entries.length === 1 ? 'document' : 'documents'} />
-            </>
-          )}
-        </h2>
-        <span className="timeline-card__legend">Verified facts · oldest first</span>
+    <section className="timeline-nav" aria-labelledby="timeline-heading">
+      <header>
+        <h2 id="timeline-heading">Timeline</h2>
+        <span>Verified facts {rows && <>· {rows.length} {rows.length === 1 ? 'document' : 'documents'}</>}</span>
+        {rows && rows.length > 1 && (
+          <Button icon={ArrowDownUp} size="small" onClick={() => { reverse(!descending); select(undefined) }}>
+            {descending ? 'Newest first' : 'Oldest first'}
+          </Button>
+        )}
       </header>
-      {entries === null ? (
-        <div className="timeline-card__state">
-          <StateMessage variant="loading" label="Loading the timeline" rows={4} />
-        </div>
-      ) : entries.length === 0 ? (
+      {error ? (
+        <Notice tone="error">{error} <Button onClick={() => { setError(null); retry(attempt + 1) }}>Try again</Button></Notice>
+      ) : !rows ? (
+        <StateMessage variant="loading" label="Loading the timeline" rows={4} />
+      ) : !current ? (
         <StateMessage variant="empty" art="timeline" title="Nothing on the timeline yet">
           Facts appear here once a clinician approves or corrects them.
         </StateMessage>
       ) : (
-        <ol className="timeline">
-          {entries.map((entry) => (
-            <Entry key={entry.document_id} entry={entry} />
-          ))}
-        </ol>
+        <>
+          <ol className="timeline-stops" aria-label="Document dates" key={String(descending)}>
+            {rows.map(entry => (
+              <li key={entry.document_id}>
+                <button type="button" aria-pressed={entry === current} onClick={() => select(entry.document_id)}>
+                  <time dateTime={entry.date}>{formatDate(entry.date)}</time>
+                  {entry.dated_by === 'upload' && <small>Upload date</small>}
+                  <span>{documentTypeName(entry.doc_type)}</span>
+                  <span className="visually-hidden">{entry.filename}</span>
+                </button>
+              </li>
+            ))}
+          </ol>
+          <Visit entry={current} />
+        </>
       )}
     </section>
   )
 }
 
-/** One document: its date in the left column, a dot on the rail, then its card. The
- * `{' '}` between parts are not drawn (the parts are grid and flex items) but keep the
- * words apart for screen readers and for copied text. */
-function Entry({ entry }: { entry: TimelineEntry }) {
-  const groups = KIND_ORDER.map((kind) => ({
-    kind,
-    facts: entry.facts.filter((fact) => fact.kind === kind),
-  })).filter((group) => group.facts.length > 0)
+function Visit({ entry }: { entry: TimelineEntry }) {
+  const patientId = usePatientId()
+  // The timeline determines membership and corrected values. Only join source
+  // quotes from the same document and an accepted fact in the chart.
+  const sources = new Map(useChartEvidence()
+    .filter(f => f.document_id === entry.document_id && ['approved', 'corrected'].includes(f.status))
+    .map(f => [f.id, f.extracted]))
   const waiting = entry.waiting_count
-
   return (
-    <li className="timeline__entry">
-      <div className="timeline__when">
-        <time dateTime={entry.date} className="timeline__date">
-          {formatDate(entry.date)}
-        </time>
-        {entry.dated_by === 'upload' && (
-          <>
-            {' '}
-            <span className="timeline__dated-by has-tip">
-              upload date
-              <span className="visually-hidden">; the document has no date</span>
-              <Tip placement="start">The document has no date of its own</Tip>
-            </span>
-          </>
+    <article className="timeline-visit card" aria-label={entry.filename}>
+      <header>
+        <span>{formatDate(entry.date)} · {entry.dated_by === 'upload' ? 'Upload date' : 'Document date'}</span>
+        <h3>{documentTypeName(entry.doc_type)}</h3>
+        <a href={documentFileUrl(entry.document_id)} target="_blank" rel="noreferrer">{entry.filename}</a>
+        {waiting > 0 && (
+          <Link to={`/patients/${patientId}/facts?document=${entry.document_id}`}>
+            {waiting} {waiting === 1 ? 'fact' : 'facts'} waiting for review
+          </Link>
         )}
-      </div>{' '}
-      <span className="timeline__dot" aria-hidden="true" />
-      <article className="timeline__card">
-        <header className="timeline__head">
-          <span className="timeline__type">{documentTypeName(entry.doc_type)}</span>{' '}
-          <span className="timeline__file">{entry.filename}</span>
-          {waiting > 0 && (
-            <>
-              {' '}
-              <span className="timeline__waiting">
-                <Hourglass aria-hidden="true" focusable="false" size={14} />
-                {waiting === 1 ? '1 fact waiting for review' : `${waiting} facts waiting for review`}
-              </span>
-            </>
-          )}
-        </header>
-        {groups.length > 0 ? (
-          <dl className="timeline__groups">
-            {groups.map((group) => (
-              <div key={group.kind} className="timeline__group">
-                <dt className="timeline__kind">{kindName(group.kind, group.facts.length)}</dt>{' '}
-                <dd className="timeline__facts">
-                  {group.facts.map((fact) => (
-                    <FactChip key={fact.id} fact={fact} />
-                  ))}
+      </header>
+      {!entry.facts.length ? <p>Nothing verified yet.</p> : (
+        <dl>
+          {KIND_ORDER.map(kind => {
+            const facts = entry.facts.filter(f => f.kind === kind)
+            if (!facts.length) return null
+            return (
+              <div key={kind}>
+                <dt>{kindName(kind, facts.length)}</dt>
+                <dd>
+                  {facts.map(fact => {
+                    const source = sources.get(fact.id)
+                    const Icon = fact.corrected ? Pencil : CircleCheck
+                    return (
+                      <div key={fact.id} className="timeline-pair">
+                        <div className="timeline-fact">
+                          <strong>{factText(fact.values)}</strong>{' '}
+                          <span><Icon aria-hidden size={14} />{fact.corrected ? 'Corrected' : 'Verified'}</span>
+                        </div>
+                        {source?.quote ? (
+                          <a href={documentPageUrl(entry.document_id, source.page)} target="_blank" rel="noreferrer">
+                            <span>Source · p. {source.page}</span>
+                            <mark>{source.quote}</mark>
+                          </a>
+                        ) : <Link to={`/patients/${patientId}/facts?fact=${fact.id}`}>View fact</Link>}
+                      </div>
+                    )
+                  })}
                 </dd>
               </div>
-            ))}
-          </dl>
-        ) : (
-          <p className="timeline__nothing">Nothing verified yet.</p>
-        )}
-      </article>
-    </li>
-  )
-}
-
-/** A fact in words, then who stands behind it: Verified (circle-check) or Corrected
- * (pencil), both the human green, since a clinician decided each. */
-function FactChip({ fact }: { fact: TimelineFact }) {
-  const Icon = fact.corrected ? Pencil : CircleCheck
-  return (
-    <span className="timeline-fact">
-      <span className="timeline-fact__text">{factText(fact.values)}</span>{' '}
-      <span className="timeline-fact__status">
-        <Icon aria-hidden="true" focusable="false" size={12} strokeWidth={2.25} />
-        {fact.corrected ? 'Corrected' : 'Verified'}
-      </span>{' '}
-    </span>
+            )
+          })}
+        </dl>
+      )}
+    </article>
   )
 }

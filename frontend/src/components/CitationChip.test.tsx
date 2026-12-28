@@ -24,6 +24,13 @@ describe('CitationChip', () => {
     expect(popover.querySelector('b')).toBeNull()
   })
 
+  it('does not claim that missing evidence is still verified', () => {
+    fireEvent.click(chip())
+    const popover = screen.getByRole('group', { name: 'Source 1' })
+    expect(popover).not.toHaveTextContent('clinician-verified')
+    expect(popover).toHaveTextContent('2 citations')
+  })
+
   it('closes on a click outside, but not on one inside', () => {
     const button = chip()
     fireEvent.click(button)

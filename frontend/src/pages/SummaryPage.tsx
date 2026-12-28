@@ -1,11 +1,11 @@
-import { Fragment, useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { CircleDashed, ClipboardCopy, ExternalLink, LoaderCircle, Printer, RefreshCw } from 'lucide-react'
 import { api, documentPageUrl, errorMessage, type Summary, type SummaryView } from '../api/client'
 import { useAuth } from '../auth/context'
 import { Button, CitationChip, Card, CountPill, Notice, StateMessage } from '../components'
-import { formatDateTime } from '../format'
-import { citedFacts, numbersFor, sourcesOf, type Source } from './summarySources'
-import { usePatientId, useReloadPatient } from './workspace'
+import { formatDate, formatDateTime } from '../format'
+import { citedFacts, numbersFor, sourcesOf, summarySections, verifiedCitations, type Source } from './summarySources'
+import { useChartEvidence, usePatientId, useReloadPatient } from './workspace'
 import './SummaryPage.css'
 
 /** How often the screen asks again while a summary is being written. Writing takes 10
@@ -16,7 +16,7 @@ export const POLL_MS = 2000
  * (approved) and corrected facts only, laid out as a clinical document: a card whose
  * header holds the title, when and by whom, and the actions, then a paper-like reading
  * column marked as the AI's, every sentence cited to the page its facts came from, and
- * a slim numbered Sources rail beside it. A clinician asks for a new one; the worker
+ * a numbered list of original pages below it. A clinician asks for a new one; the worker
  * writes it while this screen asks again every 2 seconds. A failed attempt shows its
  * reason above the last good summary, never in its place, and a summary the record has
  * moved past says so. Notices are amber for failed and out of date, neutral while
@@ -206,13 +206,15 @@ function clinicNoteText(summary: Summary): string {
 }
 
 /** The summary as a document: the card header (title, when and by whom, the actions),
- * the reading column, and the Sources rail. `newButton` is **Generate new summary**,
+ * the clinical sections, and their sources. `newButton` is **Generate new summary**,
  * or nothing when a notice above already offers it. */
 function SummaryCard({ summary, newButton }: { summary: Summary; newButton: ReactNode }) {
   const { sources, numberOf } = sourcesOf(summary)
   const [copied, setCopied] = useState<string | null>(null)
   const headingId = useId()
   const dropped = summary.dropped_count
+  const facts = useChartEvidence()
+  const sections = summarySections(summary, facts)
 
   async function copy() {
     try {
@@ -251,28 +253,40 @@ function SummaryCard({ summary, newButton }: { summary: Summary; newButton: Reac
             <CircleDashed aria-hidden="true" focusable="false" size={14} />
             {writtenBy(summary)}
           </p>
-          <p className="summary-doc__body">
-            {summary.sentences.map((sentence, index) => (
-              <Fragment key={index}>
-                <span className="summary-page__sentence">
-                  {sentence.text}
-                  {numbersFor(sentence, numberOf).map((number) => {
-                    const source = sources[number - 1]
+          <div className="summary-doc__body">
+            {sections.map(([category, sentences]) => (
+              <section key={category} className="summary-group">
+                <h3>{category}</h3>
+                <div>
+                  {sentences.map((sentence, index) => {
+                    const numbers = numbersFor(sentence, numberOf)
+                    const linked = verifiedCitations(sentence, facts)
+                    const dates = new Set(linked.map((fact) => fact.current.fact_date))
+                    const date = linked.length === sentence.citations.length && dates.size === 1
+                      ? linked[0]?.current.fact_date : null
                     return (
-                      <CitationChip
-                        key={number}
-                        number={number}
-                        filename={source.filename}
-                        page={source.page}
-                        href={documentPageUrl(source.documentId, source.page)}
-                        facts={citedFacts(sentence, source)}
-                      />
+                      <div key={index} className="summary-page__sentence">
+                        <span>{sentence.text}</span>
+                        <span className="summary-page__citations">
+                          {numbers.map((number) => {
+                            const source = sources[number - 1]
+                            return (
+                              <CitationChip key={number} number={number} filename={source.filename} page={source.page}
+                                href={documentPageUrl(source.documentId, source.page)}
+                                facts={citedFacts(sentence, source, facts)} />
+                            )
+                          })}
+                        </span>
+                        <span className="summary-page__when">
+                          {date ? formatDate(date) : numbers.length === 1 ? '1 source' : numbers.length + ' sources'}
+                        </span>
+                      </div>
                     )
                   })}
-                </span>{' '}
-              </Fragment>
+                </div>
+              </section>
             ))}
-          </p>
+          </div>
           <p className="summary-doc__footer">
             Rejected and pending facts are not included.{' '}
             {dropped === 1 ? '1 sentence was' : `${dropped} sentences were`} removed by the citation check.

@@ -1,93 +1,65 @@
-/* PatientHeader: the chart banner. Avatar, breadcrumb, name and identity on the left;
-   the allergy strip under them across the full width. */
-.patient-header {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  column-gap: var(--space-4);
-  row-gap: var(--space-3);
+.patient-header, .patient-header__name, .patient-header__identity {
+  display: flex;
   align-items: center;
-}
-
-.patient-header__avatar {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  font-size: var(--text-14);
-  font-weight: var(--weight-semibold);
-  letter-spacing: 0.02em;
-  color: var(--color-accent);
-  background: var(--color-accent-tint);
-  border: 1px solid color-mix(in srgb, var(--color-accent) 18%, transparent);
-  border-radius: var(--radius-lg);
-}
-
-.patient-header__avatar:empty {
-  visibility: hidden;
-}
-
-.patient-header .page-heading {
-  margin: 0;
+  gap: var(--space-3);
   min-width: 0;
 }
 
-.patient-header .page-heading__breadcrumb {
-  margin-bottom: 2px;
-  font-size: var(--text-12);
-}
-
-.patient-header h1 {
-  display: inline;
-  font-size: var(--text-20);
-  letter-spacing: -0.015em;
-}
-
-.patient-header .page-heading__subtitle {
-  margin-top: var(--space-1);
-}
-
-.patient-header__identity {
-  display: flex;
+.patient-header {
   flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-1) 0;
-  font-size: var(--text-13);
-  color: var(--color-ink-muted);
+  gap: 1rem 2rem;
+  padding-block: .45rem 1rem;
+  overflow-wrap: anywhere;
 }
 
-.patient-header__chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 0 var(--space-3);
-  border-left: 1px solid var(--color-border-strong);
-  line-height: 1.2;
-}
-
-.patient-header__chip:first-child {
-  padding-left: 0;
-  border-left: 0;
-}
-
-.patient-header__chip-icon {
-  color: var(--color-ink-subtle);
-}
-
-.patient-header__strong {
+.patient-header__avatar, .patient-header__back {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  flex: none;
+  font-size: var(--text-14);
   font-weight: var(--weight-semibold);
-  color: var(--color-ink);
+  color: var(--color-accent);
+  background: var(--color-accent-tint);
+  border-radius: 50%;
 }
 
-.patient-header .allergy-band {
-  grid-column: 1 / -1;
+.patient-header__back {
+  width: 2.125rem;
+  height: 2.125rem;
+  background: var(--color-surface);
+  color: var(--color-ink-muted);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
 }
 
+.patient-header__back:hover { background: var(--color-row-hover); }
+.patient-header .page-heading { margin: 0; min-width: 0; }
+.patient-header h1 { font-size: 1.625rem; letter-spacing: -.035em; }
+.patient-header__identity { margin: 0; gap: 1.5rem; flex-wrap: wrap; }
+.patient-header__identity dt { font-size: var(--text-12); color: var(--color-ink-muted); }
+.patient-header__identity dd { font-size: var(--text-14); font-weight: var(--weight-medium); margin: 3px 0 0; }
+.patient-header__identity dd span { color: var(--color-ink-muted); font-weight: normal; }
+.patient-header .allergy-band { margin-left: auto; flex: 0 1 auto; max-width: 100%; padding: .5rem .75rem; gap: .4rem .65rem; }
+.patient-header .allergy-band__item { height: auto; min-height: 1.75rem; flex-wrap: wrap; }
+.patient-header .allergy-band__pill { text-transform: none; font-size: var(--text-14); }
+.patient-header .allergy-band--caution { max-width: 23rem; }
+.patient-header .allergy-band--caution .allergy-band__pill { background: transparent; color: var(--color-caution-text); padding: 0; height: auto; }
+.patient-header .allergy-band__items { min-width: 0; }
+@media (max-width: 70rem) {
+  .patient-header { gap: .75rem 1.25rem; }
+  .patient-header .allergy-band { flex: 1 1 100%; max-width: none; }
+}
 @media (max-width: 47.9375rem) {
-  .patient-header__avatar {
-    display: none;
-  }
-
-  .patient-header {
-    grid-template-columns: minmax(0, 1fr);
-  }
+  .patient-header__identity { gap: .75rem; }
+  .patient-header h1 { font-size: 1.25rem; }
+  .patient-header__avatar { width: 2.25rem; height: 2.25rem; }
+  .patient-header__name { width: 100%; gap: .5rem; }
 }
+@media print { .patient-header__back { display: none; } }
+.allergy-sources { font-size: var(--text-13); max-width: 100%; }
+.allergy-sources summary { cursor: pointer; text-decoration: underline; }
+.allergy-sources[open] { flex-basis: 100%; max-height: 24vh; overflow: auto; }
+.allergy-sources div { padding-block: .5rem; }
+.allergy-sources p { color: var(--color-ink); margin: .25rem 0; }

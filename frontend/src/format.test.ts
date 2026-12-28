@@ -35,6 +35,9 @@ describe('initials', () => {
       ['Maria José da Silva', 'MS'],
       ['  nkem   okafor ', 'NO'],
       ['Admin', 'A'],
+      ['Christopher Alexander Montgomery III', 'CM'],
+      ['Dr. Ana Ortiz Jr.', 'AO'],
+      ['🦊 Fox', '🦊F'],
       ['', ''],
     ] as const) {
       expect(initials(full)).toBe(letters)

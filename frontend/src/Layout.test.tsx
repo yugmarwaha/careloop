@@ -26,6 +26,8 @@ function renderAt(path: string, user: User | null, patients: Patient[] | 'fails'
     if (url === '/api/auth/me') {
       return user ? Response.json(user) : Response.json({ detail: 'Sign in to continue.' }, { status: 401 })
     }
+    if (url === '/api/patients/7' && patients !== 'fails') return Response.json(patients.find(p => p.id === 7))
+    if (url === '/api/patients/7/facts' || url === '/api/patients/7/documents') return Response.json([])
     if (url === '/api/patients') {
       return patients === 'fails' ? Response.json({ detail: 'Down' }, { status: 500 }) : Response.json(patients)
     }
@@ -44,8 +46,86 @@ afterEach(() => {
 })
 
 describe('the app shell', () => {
+  it('offers one direct path to the directory when no work is pending', async () => {
+    renderAt('/patients', CLINICIAN, [patient(1,'Ada West')])
+    const main = within(await screen.findByRole('main'))
+    fireEvent.click(await main.findByRole('link', { name: 'All patients' }))
+    await screen.findByRole('link', { name: 'Ada West' })
+    expect(screen.getByRole('columnheader', { name: 'Patient' }).closest('thead'))
+      .not.toHaveClass('visually-hidden')
+  })
+
+  it('filters by name and MRN from the inline header and clears the search with Escape', async () => {
+    renderAt('/patients?view=all', CLINICIAN, PATIENTS)
+    await screen.findByText('Daniel Reyes')
+    const header = within(screen.getByRole('main'))
+    const heading = header.getByRole('heading', { level: 1, name: 'All patients' })
+    expect(document.title).toBe('All patients – CareLoop')
+    expect(heading).toBeVisible()
+    const search = header.getByRole('searchbox', { name: 'Search by name or MRN' })
+    fireEvent.keyDown(document.body, { key: '/' })
+    expect(search).toHaveFocus()
+    fireEvent.change(search, { target: { value: 'lopez' } })
+    expect(screen.getByRole('rowheader')).toHaveTextContent('Maria Lopez')
+    fireEvent.change(search, { target: { value: 'syn-00004' } })
+    expect(screen.getByRole('rowheader')).toHaveTextContent('Daniel Reyes')
+    fireEvent.keyDown(search, { key: 'Escape' })
+    expect(search).toHaveValue('')
+    expect(search).toHaveFocus()
+    expect(screen.getAllByRole('rowheader')).toHaveLength(2)
+  })
+
+  it('keeps the search shortcut out of patient creation and returns focus to the header on cancel', async () => {
+    renderAt('/patients?view=all', CLINICIAN, PATIENTS)
+    await screen.findByText('Daniel Reyes')
+    const header = within(screen.getByRole('main'))
+    const create = header.getByRole('button', { name: 'Add patient' })
+    fireEvent.click(create)
+    const dialog = within(screen.getByRole('dialog', { name: 'Create patient' }))
+    const cancel = dialog.getByRole('button', { name: 'Cancel' })
+    cancel.focus()
+    fireEvent.keyDown(cancel, { key: '/' })
+    expect(cancel).toHaveFocus()
+    fireEvent.click(cancel)
+    expect(create).toHaveFocus()
+  })
+
+  it('keeps saved charts available across staff views despite a legacy rail preference', async () => {
+    window.localStorage.setItem('careloop.rail', 'expanded')
+    renderAt('/patients?view=all', CLINICIAN, PATIENTS)
+    fireEvent.click(await screen.findByRole('button', { name: 'Save Daniel Reyes' }))
+    fireEvent.click(screen.getByRole('link', { name: 'Saved' }))
+    await screen.findByRole('heading', { name: 'Saved charts' })
+    expect(screen.getByRole('rowheader')).toHaveTextContent('Daniel Reyes')
+    const saved = screen.getByRole('button', { name: 'Save Daniel Reyes' })
+    expect(saved).toHaveAttribute('aria-pressed','true')
+    fireEvent.click(saved)
+    expect(screen.getByRole('status')).toHaveTextContent('No saved charts')
+    expect(window.localStorage.getItem('careloop.rail')).toBe('expanded')
+  })
+
+  it('counts each patient once in Worklist and filters the existing list without refetching', async () => {
+    const fetch = renderAt('/patients', CLINICIAN, [
+      ...PATIENTS,
+      patient(8, 'Ana Garcia', { open_concern_count: 3 }),
+      patient(9, 'Joe Smith', { reading_document_count: 1 }),
+    ])
+    const nav = within(await screen.findByRole('navigation', { name: 'Main' }))
+    await screen.findByText('Ana Garcia')
+    expect(document.title).toBe('Patient worklist – CareLoop')
+    expect(screen.getAllByRole('rowheader')).toHaveLength(3)
+    fireEvent.click(screen.getByRole('button', { name: /^Concerns/ }))
+    expect(screen.getByRole('rowheader')).toHaveTextContent('Ana Garcia')
+    fireEvent.click(screen.getByRole('button', { name: /^Reading/ }))
+    expect(screen.getByRole('rowheader')).toHaveTextContent('Joe Smith')
+    fireEvent.click(nav.getByRole('link', { name: 'Patients' }))
+    await screen.findByText('Daniel Reyes')
+    expect(screen.getAllByRole('rowheader')).toHaveLength(4)
+    expect(fetch.mock.calls.filter(([url]) => url === '/api/patients')).toHaveLength(1)
+  })
+
   it('widens the rail to show the words, remembers it, and narrows it again', async () => {
-    renderAt('/patients', CLINICIAN)
+    renderAt('/admin', { ...CLINICIAN, role: 'admin' })
 
     const rail = await screen.findByRole('navigation', { name: 'Main' })
     const toggle = screen.getByRole('button', { name: 'Sidebar' })
@@ -53,7 +133,7 @@ describe('the app shell', () => {
 
     expect(toggle).toHaveAttribute('aria-expanded', 'true')
     expect(rail.closest('.app-shell')).toHaveClass('app-shell--rail-expanded')
-    expect(within(rail).getByRole('link', { name: 'Patients' })).toBeInTheDocument()
+    expect(within(rail).getByRole('link', { name: 'Users and access' })).toBeInTheDocument()
     expect(window.localStorage.getItem('careloop.rail')).toBe('expanded')
 
     fireEvent.click(toggle)
@@ -64,7 +144,7 @@ describe('the app shell', () => {
 
   it('resizes the wide rail from its edge with the keys, collapsing past the minimum', async () => {
     window.localStorage.setItem('careloop.rail', 'expanded')
-    renderAt('/patients', CLINICIAN)
+    renderAt('/admin', { ...CLINICIAN, role: 'admin' })
 
     const rail = await screen.findByRole('navigation', { name: 'Main' })
     const shell = rail.closest('.app-shell') as HTMLElement
@@ -127,71 +207,38 @@ describe('the app shell', () => {
     expect(within(header).getByRole('button', { name: 'Priya Nair, Médico' })).toBeInTheDocument()
     expect(within(header).getAllByText('Priya Nair').length).toBeGreaterThan(0) // names are never translated
     const rail = screen.getByRole('navigation', { name: 'Principal' })
-    expect(within(rail).getByRole('link', { name: 'Pacientes' })).toHaveAttribute('aria-current', 'page')
+    expect(within(rail).getByRole('link', { name: 'Tareas' })).toHaveAttribute('aria-current', 'page')
     expect(screen.getAllByRole('link')[0]).toHaveTextContent('Saltar al contenido principal')
-    expect(screen.getByRole('button', { name: 'Barra lateral' })).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.queryByRole('button', { name: 'Barra lateral' })).not.toBeInTheDocument()
   })
 })
 
-describe('the assigned patients in the rail', () => {
-  it('folds and shows the list with its chevron, and remembers the choice', async () => {
-    window.localStorage.setItem('careloop.rail', 'expanded')
-    renderAt('/patients/7/facts', CLINICIAN, PATIENTS)
+it('shows issue and source in the worklist and restores the directory origin in a chart', async () => {
+  renderAt('/patients', CLINICIAN, [patient(7, 'Maria Lopez', {
+    failed_document_count: 1, work_previews: { failed: { issue: 'Unreadable scan', source: 'Referral.pdf' } },
+  })])
+  await screen.findByText('Maria Lopez')
+  fireEvent.click(screen.getByRole('button', { name: 'Show details for Maria Lopez' }))
+  expect(screen.getByText('Unreadable scan')).toBeVisible()
+  expect(screen.getByText('Referral.pdf')).toBeVisible()
+  fireEvent.click(screen.getByRole('link', { name: 'Patients' }))
+  await screen.findByText('All patients')
+  expect(screen.queryByText('Unreadable scan')).not.toBeInTheDocument()
+  fireEvent.click(screen.getByRole('link', { name: 'Maria Lopez' }))
+  await screen.findByRole('link', { name: 'Back to all patients' })
+  expect(screen.getByRole('link', { name: 'Patients' })).toHaveAttribute('aria-current', 'page')
+})
 
-    const rail = await screen.findByRole('navigation', { name: 'Main' })
-    await within(rail).findByRole('link', { name: 'Daniel Reyes' })
-    const chevron = within(rail).getByRole('button', { name: 'Assigned patients' })
-    const list = document.getElementById(chevron.getAttribute('aria-controls') ?? '')
-    expect(list).not.toBeNull()
-    expect(chevron).toHaveAttribute('aria-expanded', 'true')
-
-    fireEvent.click(chevron)
-    expect(chevron).toHaveAttribute('aria-expanded', 'false')
-    expect(list).not.toBeVisible()
-    expect(within(rail).queryByRole('link', { name: 'Daniel Reyes' })).not.toBeInTheDocument()
-    expect(window.localStorage.getItem('careloop.railPatients')).toBe('closed')
-
-    fireEvent.click(chevron)
-    expect(chevron).toHaveAttribute('aria-expanded', 'true')
-    expect(await within(rail).findByRole('link', { name: 'Daniel Reyes' })).toBeInTheDocument()
-    expect(window.localStorage.getItem('careloop.railPatients')).toBe('open')
-  })
-
-  it('filters the names as the user types, by name or MRN, ignoring case and accents', async () => {
-    window.localStorage.setItem('careloop.rail', 'expanded')
-    renderAt('/patients', CLINICIAN, [...PATIENTS, patient(9, 'José Álvarez')])
-
-    const rail = await screen.findByRole('navigation', { name: 'Main' })
-    const search = await within(rail).findByRole('searchbox', { name: 'Search patients' })
-    // A row shows the first name; the link's accessible name (aria-label) is the full name.
-    const names = () =>
-      within(within(rail).getByRole('group')).getAllByRole('link').map((link) => link.getAttribute('aria-label'))
-
-    fireEvent.change(search, { target: { value: 'jose alv' } })
-    expect(names()).toEqual(['José Álvarez'])
-    fireEvent.change(search, { target: { value: 'syn-00004' } })
-    expect(names()).toEqual(['Daniel Reyes'])
-
-    fireEvent.change(search, { target: { value: 'nobody' } })
-    expect(within(rail).getByRole('status')).toHaveTextContent('No match')
-
-    // Escape clears the field, and so does its clear button.
-    fireEvent.keyDown(search, { key: 'Escape' })
-    expect(search).toHaveValue('')
-    expect(names()).toHaveLength(3)
-    fireEvent.change(search, { target: { value: 'maria' } })
-    fireEvent.click(within(rail).getByRole('button', { name: 'Clear search' }))
-    expect(search).toHaveValue('')
-    expect(search).toHaveFocus()
-  })
-
-  it('moves from the search into the names with the down arrow', async () => {
-    window.localStorage.setItem('careloop.rail', 'expanded')
-    renderAt('/patients', CLINICIAN, PATIENTS)
-
-    const rail = await screen.findByRole('navigation', { name: 'Main' })
-    const search = await within(rail).findByRole('searchbox', { name: 'Search patients' })
-    fireEvent.keyDown(search, { key: 'ArrowDown' })
-    expect(within(rail).getByRole('link', { name: 'Daniel Reyes' })).toHaveFocus()
-  })
+it('keeps Saved active across chart tabs and returns there from the identity header', async () => {
+  renderAt('/patients?view=all', CLINICIAN, PATIENTS)
+  fireEvent.click(await screen.findByRole('button', { name: 'Save Maria Lopez' }))
+  fireEvent.click(screen.getByRole('link', { name: 'Saved' }))
+  await screen.findByRole('heading', { name: 'Saved charts' })
+  fireEvent.click(screen.getByRole('link', { name: 'Maria Lopez' }))
+  await screen.findByRole('link', { name: 'Back to saved charts' })
+  fireEvent.click(screen.getByRole('link', { name: /^Facts/ }))
+  expect(screen.getByRole('link', { name: 'Saved' })).toHaveAttribute('aria-current', 'page')
+  fireEvent.click(screen.getByRole('link', { name: 'Back to saved charts' }))
+  await screen.findByRole('heading', { name: 'Saved charts' })
+  expect(await screen.findByRole('rowheader')).toHaveTextContent('Maria Lopez')
 })

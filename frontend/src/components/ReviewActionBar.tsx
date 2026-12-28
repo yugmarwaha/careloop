@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { ChevronDown, ChevronUp, CircleCheck, Keyboard, Pencil, TriangleAlert, X } from 'lucide-react'
+import { ChevronDown, ChevronUp, CircleCheck, Keyboard, Pencil, RotateCcw, TriangleAlert, X } from 'lucide-react'
 import type { FactStatus } from '../api/client'
 import { Button } from './Button'
 import { Tip } from './Tip'
@@ -25,6 +25,7 @@ export interface ReviewActionBarProps {
   position: number
   total: number
   busy: boolean
+  onReopen?: () => void
   onAction: (action: ReviewAction) => void
   shortcuts: boolean
   onShortcutsChange: (on: boolean) => void
@@ -61,6 +62,7 @@ export function ReviewActionBar({
   total,
   busy,
   onAction,
+  onReopen,
   shortcuts,
   onShortcutsChange,
   focus,
@@ -94,6 +96,11 @@ export function ReviewActionBar({
     <div className="review-bar" role="group" aria-label={`Review ${name}`}>
       <div className="review-bar__main">
         <div className="review-bar__actions">
+          {onReopen && (
+            <Button icon={RotateCcw} disabled={busy} onClick={onReopen} aria-label={`Reopen ${name}`}>
+              Reopen
+            </Button>
+          )}
           {status !== 'approved' && (
             <Button
               ref={buttons.approve}

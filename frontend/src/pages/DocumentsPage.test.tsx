@@ -65,6 +65,13 @@ function fakeServer(options: {
     if (body) bodies.push(body)
     let match: RegExpMatchArray | null
     if (url === '/api/auth/me') return Response.json(signedIn(options.role ?? 'nurse'))
+    if (url === '/api/patients/5/facts') return Response.json([
+      { id: 9, document_id: 1, status: 'pending', current: { kind: 'lab' }, extracted: { page: 1, quote: 'Sodium' } },
+    ])
+    if (url === '/api/documents/1/pages/1') return Response.json({ text: 'Sodium 139', source: 'pdf_text' })
+    if (url === '/api/patients/5/conflicts') return Response.json({ conflicts: [
+      { status: 'open', facts: [{ document_id: 1 }] }, { status: 'open', facts: [{ document_id: 3 }] }
+    ] })
     const heading = answerWorkspace(url)
     if (heading) return heading
     if (url === `/api/patients/${PATIENT}/documents` && method === 'GET') {
@@ -117,14 +124,14 @@ function fakeServer(options: {
   return { calls, uploads, documents, state, bodies }
 }
 
-function openDocuments() {
-  const router = createMemoryRouter(routes, { initialEntries: [`/patients/${PATIENT}`] })
+function openDocuments(query = '') {
+  const router = createMemoryRouter(routes, { initialEntries: [`/patients/${PATIENT}/documents${query}`] })
   render(<RouterProvider router={router} />)
   return router
 }
 
 function rowOf(filename: string): HTMLElement {
-  return screen.getByRole('link', { name: filename }).closest('tr')!
+  return screen.getByRole('button', { name: filename })
 }
 
 /** Opens the upload form from the card's header button. */
@@ -148,7 +155,70 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
+function nextStep() {
+  fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
+}
+
 describe('the Documents tab', () => {
+  it('does not substitute another document for a missing link and allows recovery', async () => {
+    fakeServer()
+    const router = openDocuments('?document=999')
+    await screen.findByRole('button', { name: 'labs_1020.pdf' })
+    expect(screen.queryByRole('article')).toBeNull()
+    expect(screen.getByText('This document is unavailable in this chart.')).toBeInTheDocument()
+    expect(rowOf('referral_letter.pdf')).toHaveAttribute('aria-pressed', 'false')
+    fireEvent.click(screen.getByRole('button', { name: 'Show all' }))
+    expect(await screen.findByRole('article', { name: 'referral_letter.pdf' })).toBeInTheDocument()
+    expect(router.state.location.search).toBe('')
+  })
+
+  it('returns from a linked upload to the requested document and follows changes to the link', async () => {
+    fakeServer()
+    const router = openDocuments('?upload=true&document=1')
+    fireEvent.click(await screen.findByRole('button', {name: 'Close upload'}))
+    expect(await screen.findByRole('article', {name: 'labs_1020.pdf'})).toBeInTheDocument()
+    expect(router.state.location.search).toBe('?document=1')
+    await act(() => router.navigate('/patients/5/documents?document=999'))
+    expect(screen.queryByRole('article')).toBeNull()
+    fireEvent.click(rowOf('referral_letter.pdf'))
+    expect(router.state.location.search).toBe('?document=2')
+    fireEvent.click(screen.getByRole('button', { name: 'Retry referral_letter.pdf' }))
+    await waitFor(() => expect(within(rowOf('referral_letter.pdf')).getByText('Queued')).toBeInTheDocument())
+    expect(rowOf('referral_letter.pdf')).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('filters files and links from the highlighted page to that document’s facts and open conflicts', async () => {
+    fakeServer()
+    openDocuments()
+    await screen.findByRole('button', { name: 'labs_1020.pdf' })
+    const search = screen.getByRole('searchbox', { name: 'Search documents' })
+    fireEvent.change(search, { target: { value: 'lab report' } })
+    expect((await screen.findByText('Sodium')).tagName).toBe('MARK')
+    expect(screen.getByRole('link', { name: 'View 5 facts' })).toHaveAttribute('href', '/patients/5/facts?document=1')
+    expect(screen.getByRole('link', { name: 'Review 1 conflict' })).toHaveAttribute('href', '/patients/5/conflicts?document=1')
+    fireEvent.change(search, { target: { value: 'zzz' } })
+    expect(screen.queryByText('Sodium')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Clear search' }))
+    expect(rowOf('referral_letter.pdf')).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('refuses multiple files and lets the user recheck their selection before uploading', async () => {
+    const server = fakeServer()
+    openDocuments()
+    await screen.findByRole('button', { name: 'labs_1020.pdf' })
+    fireEvent.drop(screen.getByRole('region', { name: /^Documents/ }), {
+      dataTransfer: { files: [PDF(), PDF()], types: ['Files'] },
+    })
+    expect(screen.getByText('Choose one file at a time.')).toBeInTheDocument()
+    pick(PDF())
+    nextStep()
+    expect(screen.getByLabelText('Document type')).toHaveFocus()
+    expect(screen.getByRole('form')).toHaveTextContent(TEST_PATIENT.mrn)
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }))
+    expect(selectedFile()).toHaveTextContent('rx_northside.pdf')
+    expect(server.uploads).toEqual([])
+  })
+
   it('shows a failed document’s reason in plain words, with Retry', async () => {
     const server = fakeServer()
     openDocuments()
@@ -159,7 +229,7 @@ describe('the Documents tab', () => {
     const headingLoads = () => server.calls.filter((call) => call === `GET /api/patients/${PATIENT}`).length
     const before = headingLoads()
 
-    fireEvent.click(within(rowOf('referral_letter.pdf')).getByRole('button', { name: 'Retry referral_letter.pdf' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Retry referral_letter.pdf' }))
 
     await waitFor(() => expect(within(rowOf('referral_letter.pdf')).getByText('Queued')).toBeInTheDocument())
     expect(server.calls).toContain('POST /api/documents/2/retry')
@@ -171,18 +241,19 @@ describe('the Documents tab', () => {
   it('uploads the file with its type and date, and shows it as Queued at once', async () => {
     const server = fakeServer()
     openDocuments()
-    await screen.findByRole('link', { name: 'labs_1020.pdf' })
+    await screen.findByRole('button', { name: 'labs_1020.pdf' })
 
     openForm()
     // Focus moves into the form, onto the file input.
     expect(screen.getByLabelText(/^File/)).toHaveFocus()
     pick(PDF())
     expect(selectedFile()).toHaveTextContent(/^Selected: rx_northside\.pdf/)
+    nextStep()
     fireEvent.change(screen.getByLabelText('Document type'), { target: { value: 'prescription' } })
     fireEvent.change(screen.getByLabelText('Document date (if known)'), { target: { value: '2026-10-02' } })
     fireEvent.click(screen.getByRole('button', { name: 'Upload' }))
 
-    await screen.findByRole('link', { name: 'rx_northside.pdf' })
+    await screen.findByRole('button', { name: 'rx_northside.pdf' })
     expect(server.uploads).toEqual([
       { file: 'rx_northside.pdf', doc_type: 'prescription', document_date: '2026-10-02' },
     ])
@@ -197,7 +268,7 @@ describe('the Documents tab', () => {
   it('opens the form with the file when one is dropped anywhere on the card', async () => {
     const server = fakeServer()
     openDocuments()
-    await screen.findByRole('link', { name: 'labs_1020.pdf' })
+    await screen.findByRole('button', { name: 'labs_1020.pdf' })
     const card = screen.getByRole('region', { name: /^Documents/ })
     const dataTransfer = { files: [PDF()], types: ['Files'] }
 
@@ -207,9 +278,10 @@ describe('the Documents tab', () => {
 
     expect(screen.queryByText('Drop to upload')).not.toBeInTheDocument()
     expect(selectedFile()).toHaveTextContent(/^Selected: rx_northside\.pdf/)
+    nextStep()
     // The same validation and the same upload as the form's own picker.
     fireEvent.click(screen.getByRole('button', { name: 'Upload' }))
-    await screen.findByRole('link', { name: 'rx_northside.pdf' })
+    await screen.findByRole('button', { name: 'rx_northside.pdf' })
     expect(server.uploads).toHaveLength(1)
   })
 
@@ -221,11 +293,11 @@ describe('the Documents tab', () => {
     ] as const) {
       const server = fakeServer()
       openDocuments()
-      await screen.findByRole('link', { name: 'labs_1020.pdf' })
+      await screen.findByRole('button', { name: 'labs_1020.pdf' })
 
       openForm()
       if (file) pick(file)
-      fireEvent.click(screen.getByRole('button', { name: 'Upload' }))
+      nextStep()
 
       expect(await screen.findByText(message)).toBeInTheDocument()
       expect(screen.getByLabelText(/^File/)).toHaveAttribute('aria-invalid', 'true')
@@ -245,14 +317,15 @@ describe('the Documents tab', () => {
     ] as const) {
       fakeServer({ uploadAnswer: answer })
       openDocuments()
-      await screen.findByRole('link', { name: 'labs_1020.pdf' })
+      await screen.findByRole('button', { name: 'labs_1020.pdf' })
 
       openForm()
       pick(PDF())
+      nextStep()
       fireEvent.click(screen.getByRole('button', { name: 'Upload' }))
 
       expect(await screen.findByText(message)).toBeInTheDocument()
-      expect(screen.queryByRole('link', { name: 'rx_northside.pdf' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'rx_northside.pdf' })).not.toBeInTheDocument()
       cleanup()
     }
   })
@@ -282,6 +355,23 @@ describe('the Documents tab', () => {
     expect(loads()).toBe(settled)
   })
 
+  it('drops an ordinary file without inheriting the date of an abandoned replacement', async () => {
+    fakeServer({ documents: [
+      doc(1, 'scan.pdf', { status: 'failed', doc_type: 'lab_report', document_date: '2026-11-02' }),
+      doc(2, 'rx.pdf'),
+    ] })
+    openDocuments()
+    fireEvent.click(await screen.findByRole('button', {name: 'scan.pdf'}))
+    fireEvent.click(screen.getByRole('button', {name: 'Upload a new copy of scan.pdf'}))
+    fireEvent.click(rowOf('rx.pdf'))
+    fireEvent.drop(screen.getByRole('region', { name: /^Documents/ }), {
+      dataTransfer: { files: [PDF()], types: ['Files'] },
+    })
+    nextStep()
+    expect(screen.getByLabelText('Document date (if known)')).toHaveValue('')
+    expect(screen.getByLabelText('Document type')).toHaveValue('unknown')
+  })
+
   it('readies the upload form for a new copy of a failed document', async () => {
     const server = fakeServer({
       documents: [
@@ -303,13 +393,14 @@ describe('the Documents tab', () => {
     const picker = screen.getByLabelText(/^File/)
     expect(picker).toHaveFocus()
     expect(picker).toHaveAccessibleDescription(/A new copy of scan_rx.jpg/)
+    pick(PDF())
+    nextStep()
     expect(screen.getByLabelText('Document type')).toHaveValue('prescription')
     expect(screen.getByLabelText('Document date (if known)')).toHaveValue('2026-11-02')
 
-    pick(PDF())
     fireEvent.click(screen.getByRole('button', { name: 'Upload' }))
 
-    await screen.findByRole('link', { name: 'rx_northside.pdf' })
+    await screen.findByRole('button', { name: 'rx_northside.pdf' })
     expect(server.uploads).toEqual([
       { file: 'rx_northside.pdf', doc_type: 'prescription', document_date: '2026-11-02' },
     ])
@@ -317,6 +408,8 @@ describe('the Documents tab', () => {
     expect(screen.queryByRole('form', { name: 'Upload a document' })).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Upload document' }))
     expect(screen.getByLabelText(/^File/)).not.toHaveAccessibleDescription(/A new copy/)
+    pick(PDF())
+    nextStep()
     expect(screen.getByLabelText('Document type')).toHaveValue('unknown')
   })
 })
@@ -363,7 +456,8 @@ describe('hiding a document from the patient', () => {
   it('needs a reason, then shows who hid it and why; showing clears that', async () => {
     const server = fakeServer()
     openDocuments()
-    const row = await waitFor(() => rowOf('labs_1020.pdf'))
+    fireEvent.click(await waitFor(() => rowOf('labs_1020.pdf')))
+    const row = screen.getByRole('article', {name: 'labs_1020.pdf'})
 
     fireEvent.click(within(row).getByRole('button', { name: 'Hide labs_1020.pdf from the patient' }))
     const dialog = screen.getByRole('dialog', { name: 'Hide labs_1020.pdf from the patient?' })
@@ -375,7 +469,7 @@ describe('hiding a document from the patient', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Hide from patient' }))
 
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-    const hidden = rowOf('labs_1020.pdf')
+    const hidden = row
     expect(hidden).toHaveTextContent('Hidden from patient')
     expect(hidden).toHaveTextContent('By Nkem Okafor on 5 Dec 2026: Filed under the wrong patient.')
     expect(screen.getByText('labs_1020.pdf is hidden from the patient.')).toBeInTheDocument()

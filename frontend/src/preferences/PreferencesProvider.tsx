@@ -1,11 +1,10 @@
 import { useLayoutEffect, useMemo, useState, type ReactNode } from 'react'
-import { clampRailWidth, PreferencesContext, RAIL_WIDTH, type Preferences, type Rail, type RailPatients, type Theme } from './context'
+import { clampRailWidth, PreferencesContext, RAIL_WIDTH, type Preferences, type Rail, type Theme } from './context'
 import { LANGUAGES, messagesFor, type Language } from './messages'
 
 const THEME_KEY = 'careloop.theme'
 const LANGUAGE_KEY = 'careloop.language'
 const RAIL_KEY = 'careloop.rail'
-const RAIL_PATIENTS_KEY = 'careloop.railPatients'
 const RAIL_WIDTH_KEY = 'careloop.railWidth'
 
 /** A stored choice, if it is one of `allowed`. Storage that throws (some private
@@ -56,23 +55,15 @@ function firstRailWidth(): number {
   }
 }
 
-/** With no stored choice the wide rail lists the patients: whoever widens it wants the
- * words, and the names are the most useful of them. */
-function firstRailPatients(): RailPatients {
-  return stored(RAIL_PATIENTS_KEY, ['open', 'closed']) ?? 'open'
-}
-
-/** Holds the theme, language, rail, its width and its patient list for every screen and remembers them in
+/** Holds the theme, language, rail and its width for every screen and remembers them in
  * this browser. The first two it also sets on <html>: `data-theme`, which switches the
  * colour tokens (styles/tokens.css), and `lang`, which tells screen readers which voice
- * to use. Applied before paint, so a dark choice never flashes light. The rail and its
- * patient list are read by the shell (Layout.tsx) alone. */
+ * to use. Applied before paint, so a dark choice never flashes light. The rail is read by the shell (Layout.tsx) alone. */
 export function PreferencesProvider({ children }: { children: ReactNode }) {
   const [theme, setThemeState] = useState<Theme>(firstTheme)
   const [language, setLanguageState] = useState<Language>(firstLanguage)
   const [rail, setRailState] = useState<Rail>(firstRail)
   const [railWidth, setRailWidthState] = useState<number>(firstRailWidth)
-  const [railPatients, setRailPatientsState] = useState<RailPatients>(firstRailPatients)
 
   useLayoutEffect(() => {
     document.documentElement.dataset.theme = theme
@@ -105,14 +96,9 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
         setRailWidthState(width)
         remember(RAIL_WIDTH_KEY, String(width))
       },
-      railPatients,
-      setRailPatients: (next) => {
-        setRailPatientsState(next)
-        remember(RAIL_PATIENTS_KEY, next)
-      },
       text: messagesFor(language),
     }),
-    [theme, language, rail, railWidth, railPatients],
+    [theme, language, rail, railWidth],
   )
 
   return <PreferencesContext.Provider value={value}>{children}</PreferencesContext.Provider>

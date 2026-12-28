@@ -3,6 +3,8 @@ import { createMemoryRouter, RouterProvider } from 'react-router'
 import { describe, expect, it, vi } from 'vitest'
 import type { Patient } from '../api/client'
 
+import PatientWorkspace from './PatientWorkspace'
+import { useChartEvidence, useReloadPatient } from './workspace'
 import { routes } from '../routes'
 import { POLL_MS } from './DocumentsPage'
 import { answerWorkspace, TEST_PATIENT as DANIEL } from './workspace.testing'
@@ -112,4 +114,28 @@ describe('the Failed documents signal', () => {
     expect(loads.count).toBe(settled)
     vi.useRealTimers()
   })
+})
+
+function DecisionProbe() {
+  const reload = useReloadPatient()
+  const facts = useChartEvidence()
+  return <button onClick={reload}>Refresh {facts.filter(f => f.status === 'approved').length} approved</button>
+}
+
+it.each(['rejected', 'unavailable'])('invalidates evidence when counts stay fixed and a fact is %s', async outcome => {
+  let first = true
+  vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+    if (url === '/api/patients/5') return Response.json(DANIEL)
+    if (!first && outcome === 'unavailable') return Response.json({}, { status: 503 })
+    const status = first ? 'approved' : outcome
+    first = false
+    return Response.json([{ id: 1, status, extracted: {page: 1}, current: { kind: 'allergy', name: 'latex' } }])
+  }))
+  render(<RouterProvider router={createMemoryRouter([{
+    path: '/patients/:patientId', element: <PatientWorkspace />, children: [{ index: true, element: <DecisionProbe /> }],
+  }], { initialEntries: ['/patients/5'] })} />)
+  fireEvent.click(await screen.findByRole('button', { name: 'Refresh 1 approved' }))
+  expect(await screen.findByRole('button', { name: 'Refresh 0 approved' }, { timeout: 1200 })).toBeInTheDocument()
+  expect(screen.queryByText('latex')).not.toBeInTheDocument()
+  expect(await screen.findByText(outcome === 'unavailable' ? /Allergies unavailable/ : /Allergies not recorded/)).toBeInTheDocument()
 })

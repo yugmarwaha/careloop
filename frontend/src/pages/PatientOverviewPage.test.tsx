@@ -72,8 +72,12 @@ describe('the Patient overview tab', () => {
     expect(screen.getByRole('button', { name: 'Make patient overview' })).toBeDisabled()
     await act(() => vi.advanceTimersByTimeAsync(POLL_MS))
 
-    expect(await screen.findByRole('region', { name: 'What the patient will read' })).toHaveTextContent(
-      'Your records list metformin 500 mg. Your records list a penicillin allergy.')
+    const pairs = within(await screen.findByRole('region', { name: 'What the patient will read' })).getAllByRole('listitem')
+    overview().sentences.forEach((sentence, index) => {
+      expect(pairs[index]).toHaveTextContent(sentence.text)
+      expect(pairs[index]).toHaveTextContent('discharge_lakeview.pdf · p. 2')
+      expect(within(pairs[index]).getByRole('button')).toBeInTheDocument()
+    })
     expect(screen.getByText('The new overview is ready to check.')).toHaveAttribute('role', 'status')
     expect(calls).toContain('POST /api/patients/5/patient-overviews')
   })
@@ -86,7 +90,16 @@ describe('the Patient overview tab', () => {
     expect(within(sources).getAllByRole('listitem')).toHaveLength(2)
     expect(sources).toHaveTextContent('1 sentence was removed by the checks')
     expect(screen.getByRole('region', { name: 'Approval' })).toHaveTextContent(OPEN_CONFLICT)
+    expect(screen.getByRole('link', { name: 'Review conflicts' })).toHaveAttribute('href', '/patients/5/conflicts')
+    expect(within(sources).getAllByText('Staff source')).toHaveLength(2)
     expect(screen.getByRole('button', { name: 'Approve for patient' })).toBeDisabled()
+  })
+
+  it('blocks an outdated draft even when the blocker list is empty', async () => {
+    fakeServer('clinician', [{ current: overview({ out_of_date: true }), attempt: null }])
+    openTab()
+    expect(await screen.findByRole('button', { name: 'Approve for patient' })).toBeDisabled()
+    expect(screen.queryByRole('link', { name: 'Review conflicts' })).not.toBeInTheDocument()
   })
 
   it('approves, says so, and reloads the heading', async () => {

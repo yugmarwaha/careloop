@@ -27,6 +27,7 @@ import {
   type ReviewAction,
 } from '../components'
 import { factText, KIND_ORDER, kindName } from '../facts'
+import { FactInspector } from '../components/FactCard'
 import EvidenceSearch from './EvidenceSearch'
 import { usePatientId, useReloadPatient } from './workspace'
 import './FactReviewPage.css'
@@ -79,26 +80,25 @@ type Verb = 'Approved' | 'Corrected' | 'Rejected'
 /** "Undo approving …": the words of the toast's Undo button for each decision. */
 const UNDOING: Record<Verb, string> = { Approved: 'approving', Corrected: 'correcting', Rejected: 'rejecting' }
 
-/** Mock-up 2, the Facts tab: a two-pane verification workstation (proposal section 5
- * with section 10; record `sbhargava24/023`; decluttered in `ymarwaha/034`). On a wide
- * screen both panes fill the height under the chart banner and scroll on their own.
- *
- * Left, the selected fact's page in a `SourceViewer`, every quote on it marked and the
- * fact's own in full yellow, with the document picker as its title. Right, the facts:
- * a slim toolbar (a **Waiting** / **Verified** / **All** segmented filter with counts,
- * Waiting first when anything waits; an info tip with the rule that only verified or
- * corrected facts reach the summary; a search button that opens `EvidenceSearch` under
- * the toolbar, and takes focus back when it closes), then the facts in foldable groups
- * by kind, each a 44 px `FactCard` row. The selected one opens into a panel with its
- * quote, provenance and history, any open form, and for a clinician the
- * `ReviewActionBar` (Approve, Correct, Reject, Previous and Next, with the keys A, C,
- * R, J and K while focus is in the list) as its footer. The last decision can be undone
- * from the bar's pill (`POST /facts/{id}/reopen`). Approving an Unverified fact opens a
- * confirmation in its panel, and only **Approve anyway** approves (decision
- * `ymarwaha/022`). History comes from the patient's audit log, loaded once per visit
- * and again after each decision. Nurses read only. Only verified and corrected facts
- * reach the summary and the timeline. */
+/** Grouped facts and a single inspector with the quote, page, and audit trail.
+ * Nurses read only. Only clinician-approved and corrected facts enter summaries. */
 export default function FactReviewPage() {
+  const [params] = useSearchParams()
+  // Remount for a new target so the old fact's actions cannot appear while loading.
+  const patientId = usePatientId()
+  return (
+    <Review key={`${patientId}:${params}`} askedFor={linkId(params, 'fact')} linkedDocument={linkId(params, 'document')} />
+  )
+}
+
+// Only an absent parameter may default to the queue. Invalid links match no ID.
+function linkId(params: URLSearchParams, name: string) {
+  if (!params.has(name)) return null
+  const raw = params.getAll(name).join(',')
+  return /^[1-9]\d*$/.test(raw) && Number.isSafeInteger(Number(raw)) ? Number(raw) : NaN
+}
+
+function Review({ askedFor, linkedDocument }: { askedFor: number | null; linkedDocument: number | null }) {
   const patientId = usePatientId()
   // Loads the heading again after each change here, so its counts, the tab badges and
   // the allergy band follow the decision without a tab change.
@@ -111,8 +111,7 @@ export default function FactReviewPage() {
   const [attempt, setAttempt] = useState(0)
   const [documentId, setDocumentId] = useState<number | null>(null)
   const [selectedId, setSelectedId] = useState<number | null>(null)
-  const [searchParams] = useSearchParams()
-  const askedFor = Number(searchParams.get('fact')) || null
+  const [missingFact, setMissingFact] = useState(false)
   const [announcement, setAnnouncement] = useState('')
   // The card whose select button takes keyboard focus, with a counter so the same card
   // can be asked again. Without it, focus falls to the page when the pressed control goes.
@@ -144,16 +143,23 @@ export default function FactReviewPage() {
         if (!live) return
         setError(null)
         setFacts(loaded)
-        setFilter((old) => old ?? (loaded.some(waiting) ? 'waiting' : 'all'))
+
         // Open on the fact the link asked for (`?fact=12`, from a patient's concern on
         // the Documents tab), else on the first fact that needs a decision, in the order
         // the list shows, so review starts where the work is. The asked-for fact stays
         // listed whatever the filter, as a fact decided since the filter was chosen does.
         const ordered = inReviewOrder(loaded)
-        const asked = ordered.find((fact) => fact.id === askedFor)
+        const linked = ordered.filter((fact) => fact.document_id === linkedDocument)
+        const candidates = linkedDocument !== null ? linked : ordered
+        const asked = candidates.find((fact) => fact.id === askedFor)
+        if (askedFor !== null && !asked) {
+          setMissingFact(true)
+          return
+        }
         if (asked) setKept((old) => new Set(old).add(asked.id))
-        const first = asked ?? ordered.find(waiting) ?? ordered[0]
-        setDocumentId(first?.document_id ?? null)
+        setFilter((old) => linked.length ? 'all' : old ?? (loaded.some(waiting) ? 'waiting' : 'all'))
+        const first = asked ?? candidates.find(waiting) ?? candidates[0]
+        setDocumentId(first?.document_id ?? linkedDocument)
         setSelectedId(first?.id ?? null)
       },
       (caught: unknown) => live && setError(errorMessage(caught)),
@@ -161,7 +167,7 @@ export default function FactReviewPage() {
     return () => {
       live = false
     }
-  }, [patientId, attempt, askedFor])
+  }, [patientId, attempt, askedFor, linkedDocument])
 
   // The facts' history, from one request for the whole patient, split by fact.
   const loadHistory = useCallback(() => {
@@ -234,14 +240,14 @@ export default function FactReviewPage() {
   const showing: Filter = filter ?? 'all'
   const matches = FILTERS.find((option) => option.id === showing)!.matches
   // This document's facts in the list's order, grouped by kind.
-  const inDocument = inReviewOrder(all).filter((fact) => fact.document_id === documentId)
+  const inDocument = inReviewOrder(all).filter((fact) => documentId === null || fact.document_id === documentId)
   /** The rows drawn, in order: this document's facts that pass the filter (or were
    * decided since it was chosen), outside folded groups. Next, Previous and "Fact N of
    * M" follow them. */
   const rowsOf = (list: ReviewFact[], keep: ReadonlySet<number>) =>
     inReviewOrder(list).filter(
       (fact) =>
-        fact.document_id === documentId && (matches(fact) || keep.has(fact.id)) && !folded.has(fact.current.kind),
+        (documentId === null || fact.document_id === documentId) && (matches(fact) || keep.has(fact.id)) && !folded.has(fact.current.kind),
     )
   const listed = inDocument.filter((fact) => matches(fact) || kept.has(fact.id))
   const shown = rowsOf(all, kept)
@@ -273,10 +279,11 @@ export default function FactReviewPage() {
     setFocusOn((old) => ({ id, request: (old?.request ?? 0) + 1 }))
   }
 
-  function chooseDocument(id: number) {
+  function chooseDocument(id: number | null) {
+    setFolded(new Set())
     setDocumentId(id)
     setEditing(null)
-    const inDocument = inReviewOrder(all).filter((fact) => fact.document_id === id)
+    const inDocument = inReviewOrder(all).filter((fact) => id === null || fact.document_id === id)
     setSelectedId((inDocument.find(waiting) ?? inDocument[0])?.id ?? null)
   }
 
@@ -314,14 +321,17 @@ export default function FactReviewPage() {
     loadHistory()
   }
 
-  async function undoLast() {
-    if (!undo) return
-    setUndo({ ...undo, busy: true, error: null })
+  async function reopen(id: number, fromUndo = false) {
+    if (busy) return
+    setBusy(true)
+    setRefused(null)
+    if (fromUndo && undo) setUndo({ ...undo, busy: true, error: null })
     try {
-      const reopened = await api.reopenFact(undo.id)
+      const reopened = await api.reopenFact(id)
       replace(reopened)
       setKept((old) => new Set(old).add(reopened.id))
-      setDocumentId(reopened.document_id)
+      if (documentId !== null) setDocumentId(reopened.document_id)
+      setFolded((old) => new Set([...old].filter((kind) => kind !== reopened.current.kind)))
       setSelectedId(reopened.id)
       setEditing(null)
       setUndo(null)
@@ -329,7 +339,10 @@ export default function FactReviewPage() {
       focusCard(reopened.id)
       loadHistory()
     } catch (caught) {
-      setUndo({ ...undo, busy: false, error: errorMessage(caught) })
+      if (fromUndo && undo) setUndo({ ...undo, busy: false, error: errorMessage(caught) })
+      else setRefused(errorMessage(caught))
+    } finally {
+      setBusy(false)
     }
   }
 
@@ -399,7 +412,8 @@ export default function FactReviewPage() {
     return <RejectForm fact={fact} onDone={(changed) => (changed ? decided(changed, 'Rejected') : cancel('reject'))} />
   }
 
-  const pages = [...new Set(inDocument.map((fact) => fact.extracted.page))].sort((a, b) => a - b)
+  const sourceFacts = inDocument.filter((fact) => fact.document_id === selected?.document_id)
+  const pages = [...new Set(sourceFacts.map((fact) => fact.extracted.page))].sort((a, b) => a - b)
   const groups = KIND_ORDER.map((kind) => ({ kind, facts: listed.filter((fact) => fact.current.kind === kind) })).filter(
     (group) => group.facts.length > 0,
   )
@@ -428,6 +442,7 @@ export default function FactReviewPage() {
         total={shown.length}
         busy={busy}
         onAction={(action) => act(action)}
+        onReopen={!waiting(fact) && undo?.id !== fact.id ? () => void reopen(fact.id) : undefined}
         shortcuts={shortcuts}
         onShortcutsChange={setShortcuts}
         focus={barFocus}
@@ -438,11 +453,33 @@ export default function FactReviewPage() {
             label: `Undo ${UNDOING[undo.verb]} ${undo.name}`,
             busy: undo.busy,
             error: undo.error,
-            onUndo: () => void undoLast(),
+            onUndo: () => void reopen(undo.id, true),
             onDismiss: () => setUndo(null),
           }
         }
       />
+    )
+  }
+
+  if (missingFact) {
+    return (
+      <div className="card">
+        <p>The linked fact is unavailable.</p>
+        <Button onClick={() => {
+          chooseDocument(null)
+          chooseFilter('all')
+          setMissingFact(false)
+        }}>Show all facts</Button>
+      </div>
+    )
+  }
+
+  if (documentId !== null && !inDocument.length) {
+    return (
+      <div className="card">
+        <p>No facts available for this document.</p>
+        <Button onClick={() => chooseDocument(null)}>Show all documents</Button>
+      </div>
     )
   }
 
@@ -454,8 +491,9 @@ export default function FactReviewPage() {
             {...control}
             value={documentId ?? ''}
             title={documents.find((document) => document.id === documentId)?.filename}
-            onChange={(event) => chooseDocument(Number(event.target.value))}
+            onChange={(event) => chooseDocument(Number(event.target.value) || null)}
           >
+            <option value="">All documents</option>
             {documents.map((document) => (
               <option key={document.id} value={document.id}>
                 {/* The open document's own count is the Waiting filter's; leaving it off
@@ -469,7 +507,6 @@ export default function FactReviewPage() {
       <ChevronDown className="fact-review__picker-chevron" aria-hidden="true" focusable="false" size={16} strokeWidth={2} />
     </div>
   )
-  const quoted = selected ?? inDocument[0]
 
   return (
     <>
@@ -477,21 +514,12 @@ export default function FactReviewPage() {
         {announcement}
       </p>
       <div className="fact-review">
-        {/* Source first in the DOM so Tab reaches it first; the facts after it, one tab
-            stop each (record sbhargava24/023). On a wide screen both panes fill the
-            height under the banner and scroll on their own; under 1024 px they stack. */}
-        <div className="fact-review__source">
-          {quoted ? (
-            <SourceViewer fact={quoted} quotes={inDocument} pages={pages} leading={picker || undefined} />
-          ) : (
-            picker
-          )}
-        </div>
         <div className="fact-review__work" onKeyDown={onKeyDown}>
           <section className="card card--flush fact-review__facts" aria-labelledby="fact-review-heading">
             <h2 id="fact-review-heading" className="visually-hidden">
               Extracted facts ({inDocument.length})
             </h2>
+            {picker}
             <div className="fact-review__toolbar">
               {/* What the list shows: a segmented control of toggle buttons. */}
               <div className="segmented fact-review__filter" role="group" aria-label="Show facts">
@@ -583,12 +611,8 @@ export default function FactReviewPage() {
                               selected={fact.id === selected?.id}
                               onSelect={() => selectFact(fact.id)}
                               focusRequest={focusOn?.id === fact.id ? focusOn.request : 0}
-                              history={history?.get(fact.id)}
                               concern={concerns.get(fact.id)}
-                              footer={fact.id === selected?.id && footerOf(fact)}
-                            >
-                              {fact.id === selected?.id && form(fact)}
-                            </FactCard>
+                            />
                           </li>
                         ))}
                     </ol>
@@ -598,26 +622,26 @@ export default function FactReviewPage() {
             </div>
           </section>
         </div>
+        {selected && (
+          <div className="fact-review__source">
+            <div onKeyDown={onKeyDown}>
+              <FactInspector fact={selected} history={history?.get(selected.id)}
+                concern={concerns.get(selected.id)} footer={footerOf(selected)}>
+                {editing?.id === selected.id && <div key={selected.id}>{form(selected)}</div>}
+              </FactInspector>
+            </div>
+            <SourceViewer fact={selected} quotes={sourceFacts} pages={pages} />
+          </div>
+        )}
       </div>
     </>
   )
 }
 
-/** The facts in the order the list draws them: by document as the API sends them, then
- * grouped by kind in `KIND_ORDER` (diagnoses, allergies, medications, lab results),
- * keeping the extraction order inside a group. */
+/** Match keyboard navigation to the displayed groups, including across documents.
+ * Stable sort preserves extraction order within each kind. */
 function inReviewOrder(facts: ReviewFact[]): ReviewFact[] {
-  const documentRank = new Map<number, number>()
-  for (const fact of facts) if (!documentRank.has(fact.document_id)) documentRank.set(fact.document_id, documentRank.size)
-  return facts
-    .map((fact, index) => ({ fact, index }))
-    .sort(
-      (a, b) =>
-        documentRank.get(a.fact.document_id)! - documentRank.get(b.fact.document_id)! ||
-        KIND_ORDER.indexOf(a.fact.current.kind) - KIND_ORDER.indexOf(b.fact.current.kind) ||
-        a.index - b.index,
-    )
-    .map(({ fact }) => fact)
+  return [...facts].sort((a, b) => KIND_ORDER.indexOf(a.current.kind) - KIND_ORDER.indexOf(b.current.kind))
 }
 
 /** The documents that have facts, in the order the facts come, with how many wait. */

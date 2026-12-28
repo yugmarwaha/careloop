@@ -6,7 +6,7 @@ import type { Role, User } from '../api/client'
 export type Session =
   | { status: 'checking' }
   | { status: 'signed-out' }
-  | { status: 'signed-in'; user: User }
+  | { status: 'signed-in'; user: User; justSignedIn?: boolean }
   | { status: 'unreachable'; message: string }
 
 export interface Auth {
@@ -15,6 +15,7 @@ export interface Auth {
   logIn: (email: string, password: string) => Promise<void>
   /** Ends the session on the server; the app is signed out even if that call fails. */
   logOut: () => Promise<void>
+  dismissSignIn: () => void
 }
 
 export const AuthContext = createContext<Auth | null>(null)

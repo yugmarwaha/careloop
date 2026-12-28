@@ -4,9 +4,6 @@ import { messagesFor, type Language, type Messages } from './messages'
 export type Theme = 'light' | 'dark'
 /** The rail down the left: icons only, or wide with each link's words (decision ymarwaha/032). */
 export type Rail = 'collapsed' | 'expanded'
-/** The assigned patients listed under Patients in the wide rail: shown or folded away
- * (decision ymarwaha/033). */
-export type RailPatients = 'open' | 'closed'
 /** The wide rail's width in px, which the user sets by dragging its edge (decision
  * ymarwaha/035). Below `snap` a drag collapses the rail to icons instead. */
 export const RAIL_WIDTH = { min: 180, max: 360, initial: 220, snap: 140 } as const
@@ -27,15 +24,13 @@ export interface Preferences {
   /** The wide rail's width in px, always within `RAIL_WIDTH`. */
   railWidth: number
   setRailWidth: (width: number) => void
-  railPatients: RailPatients
-  setRailPatients: (railPatients: RailPatients) => void
   /** Every word the interface says, in `language`. */
   text: Messages
 }
 
 export const PreferencesContext = createContext<Preferences | null>(null)
 
-/** The theme, language, rail, its width and its patient list with their setters, for the controls that change them. Only
+/** The theme, language, rail and its width with their setters, for the controls that change them. Only
  * screens under `<PreferencesProvider>` use it, which is every screen in `routes.tsx`. */
 export function usePreferences(): Preferences {
   const preferences = useContext(PreferencesContext)

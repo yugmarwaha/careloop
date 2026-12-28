@@ -1,4 +1,5 @@
-import { useEffect, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
+import { usePageTitle } from './usePageTitle'
 
 export interface PageHeadingProps {
   title: string
@@ -14,10 +15,7 @@ export interface PageHeadingProps {
 /** The top of every screen: its one `<h1>`, and the browser tab's title, so each
  * screen has a title of its own (WCAG 2.4.2). */
 export function PageHeading({ title, subtitle, breadcrumb, documentTitle }: PageHeadingProps) {
-  const tabTitle = documentTitle ?? title
-  useEffect(() => {
-    document.title = `${tabTitle} – CareLoop`
-  }, [tabTitle])
+  usePageTitle(documentTitle ?? title)
 
   return (
     <div className="page-heading">

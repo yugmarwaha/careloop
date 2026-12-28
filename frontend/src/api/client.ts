@@ -167,6 +167,11 @@ export interface Patient {
   reading_document_count: number
   /** The patient's portal concerns no one has answered yet. */
   open_concern_count: number
+  latest_document_at?: string | null
+  work_previews?: Partial<Record<'conflicts' | 'facts' | 'concerns' | 'failed' | 'reading', {
+    issue: string | null
+    source: string
+  }>>
   summary_status: SummaryState
 }
 

@@ -4,6 +4,7 @@ import { Button } from './Button'
 import { StatusLabel, type Tone } from './StatusLabel'
 
 export interface DocumentPipelineProps {
+  compact?: boolean
   status: DocumentStatus
   /** Shown as "Done · N facts" once the document is read. Leave out to show just "Done". */
   factCount?: number
@@ -52,6 +53,7 @@ interface Step {
  * it. Progress itself adds no live region: the screen that polls announces it. */
 export function DocumentPipeline({
   status,
+  compact,
   factCount,
   failureReason,
   filename,
@@ -75,6 +77,10 @@ export function DocumentPipeline({
     { name: 'reading', tone: 'info', icon: LoaderCircle, text: 'Reading' },
     last,
   ]
+  if (compact) {
+    const step = steps[at]
+    return <StatusLabel tone={step.tone} icon={step.icon}>{step.text}</StatusLabel>
+  }
   return (
     <div className={`pipeline pipeline--${status}`}>
       <ol className="pipeline__steps">
