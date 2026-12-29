@@ -1,33 +1,8 @@
-"""The one way CareLoop calls the language model.
+"""Shared model client for the API and worker.
 
-Every caller (the API, and later the RQ worker) uses `get_model_client().generate(...)`.
-The interface contract:
-
-- `generate(task, schema, files, untrusted=...)` returns an instance of `schema`, a
-  Pydantic model, validated from the model's JSON. The model is told the schema, so it
-  answers in that shape.
-- `task` is the instruction, written in code. Text from documents or users never goes
-  in it: it goes in `untrusted`, a label-to-text mapping. Every call is sent through
-  `validation.build_prompt`, which marks the files and that text as data, never
-  instructions.
-- Every failure raises `ModelError` (or `ModelUnavailableError` once retries run out).
-  Nothing else escapes, so a model outage never crashes the caller (requirements.md,
-  T4). The message is technical; the worker shows the user plain words instead.
-- `embed(texts, purpose=...)` returns one vector of `EMBEDDING_DIMENSIONS` numbers per
-  text, in order, for retrieval: `"document"` for stored chunks, `"query"` for a
-  search. Each vector is checked (its length, finite numbers, not all zeros) before it
-  is returned. Embedding sends no prompt, so nothing in the text can instruct the
-  model; the vectors are still model output and are checked like any other.
-- `wrapped(wrap)` is a new client whose backend is `wrap(backend)`, with the same
-  embedder, retries and checks, for a caller that scripts or records one task's
-  calls (the evaluation does both).
-- Temporary failures (timeouts, rate limits, server errors) are retried up to three
-  times with a short backoff, for both calls. Anything else fails at once: retrying a
-  bad request or a wrong-shaped answer only wastes time.
-
-This module hides the provider: the SDK, credentials, model names, timeout, and how
-errors are classified. `MODEL_PROVIDER` picks the backend: `openai` for the OpenAI
-API, `mock` for a fake that needs no credentials (unit tests and CI).
+Use generate() for validated structured answers and embed() for search vectors.
+Keep task instructions in code. Pass document and user content through files or
+untrusted so the model receives it as data.
 """
 
 import base64
@@ -153,10 +128,7 @@ class ModelClient:
         return vectors
 
     def wrapped(self, wrap: Callable[[Backend], Backend]) -> "ModelClient":
-        """A new client whose backend is `wrap(this client's backend)`, with the same
-        embedder, retries and checks. This client is left as it was. The evaluation
-        uses it to give one case a scripted answer or to record the prompts it sends,
-        while embedding still goes to the real model."""
+        """Wrap generation for evaluation without changing embeddings or the original client."""
         return ModelClient(wrap(self._backend), sleep=self._sleep, embedder=self._embedder)
 
     def _with_retries[R](self, call: Callable[[], R]) -> R:
@@ -285,16 +257,7 @@ def _file_part(file: Attachment) -> dict[str, str]:
 
 
 class OpenAIBackend:
-    """Generation and embeddings on the OpenAI API, through the official SDK.
-
-    Generation uses the Responses API with a strict JSON schema (`_strict_schema`), so
-    the answer is JSON in the schema's shape; `ModelClient` still validates it. The
-    SDK's own retries are off: `ModelClient` retries, the same way for every backend.
-
-    The key is `OPENAI_API_KEY`, read from the environment (`.env` locally, the
-    server's `.env` in production), never from a committed file. The SDK client is
-    built on the first call, so importing this module needs no key.
-    """
+    """OpenAI Responses and embeddings. ModelClient handles retries, so SDK retries stay off."""
 
     def __init__(self, api_key: str, model: str, embedding_model: str):
         self._api_key = api_key
@@ -304,8 +267,7 @@ class OpenAIBackend:
 
     @classmethod
     def from_settings(cls, settings: Settings) -> "OpenAIBackend":
-        """The backend the environment describes. The one place settings become an
-        `OpenAIBackend`, shared by `get_model_client` and the response recorder."""
+        """Build from the same settings for live requests and evaluation recordings."""
         if not settings.openai_api_key:
             raise ModelError("OPENAI_API_KEY must be set when MODEL_PROVIDER=openai.")
         return cls(
@@ -344,9 +306,7 @@ class OpenAIBackend:
         return response.output_text
 
     def embed(self, text: str, purpose: EmbeddingPurpose) -> list[float]:
-        """The `Embedder` for OpenAI: one text per request, cut to
-        `EMBEDDING_DIMENSIONS` numbers by the model itself. OpenAI's embedding models
-        embed a passage and a question the same way, so `purpose` changes nothing."""
+        """OpenAI uses the same embedding method for queries and document passages."""
         with _sorted_sdk_errors("The embedding model"):
             response = self._sdk_client().embeddings.create(
                 model=self._embedding_model, input=text, dimensions=EMBEDDING_DIMENSIONS
