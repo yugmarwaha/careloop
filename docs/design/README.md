@@ -1,0 +1,34 @@
+# Workspace design reviews
+
+Start here before changing the frontend. The tables track the current review. Mark each area **Open**, **In review**, **Approved** or **Keep current**. Only the user can approve a design or choose to keep the current one.
+
+| Review | Scope |
+| --- | --- |
+| [Shared interface](shared.md) | Patterns used in more than one workspace |
+| [Patient](patient.md) | The patient's own portal |
+| [Administrator](admin.md) | Accounts, access and auditing |
+| [Clinicians and nurses](staff.md) | Staff worklists and patient charts |
+
+[Existing staff approvals](staff-baseline.md) provide context for the staff review. They do not count as approval for this round.
+
+## Review one flow at a time
+
+1. Use the [local design skills](../design-skills.md) to build isolated, interactive prototypes with synthetic data. Show each direction in context and explain its tradeoffs.
+2. Record the outcome under the relevant table. If all options are rejected, record why, keep the area open and try new directions. Choosing a prototype updates the notes only.
+3. Describe the approved design precisely enough to rebuild it after the temporary preview is removed. Link the table row to the notes.
+
+Use these headings for each flow. Omit empty sections.
+
+- **Goal** — Who is doing what?
+- **Options** — What differed, which approaches were rejected and why?
+- **Agreed design** — What stays, what changes and how do controls respond? Include role differences, narrow screens, keyboard use and applicable loading, empty, error, retry and success states.
+- **Open questions** — What still needs a prototype or a user decision?
+- **Acceptance checks** — What should the reviewer be able to see and do?
+
+Keep shared choices in one place and link to them from each workspace. When a review outgrows one page, move its table into a folder named for the area, use its README as the index and give each flow a descriptive file such as `patient/documents.md`. Keep revisions in Git.
+
+## Before implementation
+
+Review all three workspaces and shared patterns together. Resolve conflicting choices and get the user's agreement on the complete plan. Every in-scope row must be Approved or Keep current before production work starts.
+
+Agree on any behavior changes in the relevant [specs](../specs/README.md) before coding and commit them with the implementation. Follow the [decision criteria](../specs/README.md#spec-or-decision) for significant tradeoffs. Keep visual choices here.
