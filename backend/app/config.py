@@ -17,40 +17,25 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=REPO_ROOT / ".env", extra="ignore")
 
-    # SQLAlchemy URL, for example postgresql+psycopg://careloop@localhost:5432/careloop. A
-    # database that needs a password gets it after the user, in .env only, never a committed file.
-    # No default: a missing value must fail loudly, not connect somewhere unexpected.
+    # Require an explicit URL to avoid connecting to the wrong database.
     database_url: str
 
-    # Which backend app/model_client.py uses: "openai" calls the OpenAI API,
-    # "mock" returns canned answers with no credentials (unit tests and CI).
+    # Tests and CI can use mock responses without OpenAI credentials.
     model_provider: Literal["openai", "mock"] = "openai"
-    # The OpenAI API key. Required when model_provider is "openai"; it lives in .env
-    # (or the server's .env), never in a committed file.
-    openai_api_key: SecretStr | None = None  # SecretStr: never printed in a log or repr
-    # The model that reads documents and writes summaries (decision ymarwaha/039).
+    openai_api_key: SecretStr | None = None
     model_name: str = "gpt-6.1-terra"
-    # The model that embeds document chunks and search queries for retrieval
-    # (decision sbhargava24/009). Its vectors are cut to 768 numbers, the column's size.
+    # The embedding output must match the 768-dimensional database column.
     embedding_model: str = "text-embedding-3-small"
 
-    # The Redis that holds the queue of documents to read (app/queue.py).
     redis_url: str = "redis://localhost:6379/0"
-    # Where uploaded files are stored. In Docker Compose, the `uploads` volume.
     upload_dir: str = "uploads"
-    # How many documents one user may upload in any 24 hours (app/documents.py). It caps
-    # what one account, or a stolen session, can spend on the model.
+    # Limit model costs if an account is compromised.
     upload_limit_per_day: int = Field(default=50, ge=1)
 
-    # How long a sign-in lasts (app/auth.py). Logging out ends it sooner.
     session_hours: int = 12
-    # Send the session cookie over HTTPS only. Browsers treat http://localhost as
-    # secure, so this works locally; set it to false only for a site served over
-    # plain HTTP, where a Secure cookie is never sent back.
+    # Localhost supports secure cookies even during HTTP development.
     session_cookie_secure: bool = True
 
-    # The password app/seed.py gives the synthetic users it creates. Only the seed
-    # reads it, and it refuses to run without one, so no password lives in the code.
     seed_password: str | None = None
 
 
