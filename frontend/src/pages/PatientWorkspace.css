@@ -49,13 +49,16 @@
   margin-inline: auto;
   --color-accent: var(--color-brand-loop-ink);
   --color-accent-tint: color-mix(in srgb, var(--color-brand-loop-ink) 10%, var(--color-surface));
+  --color-row-selected: var(--color-accent-tint);
+  --color-focus: var(--color-brand-loop-ink);
+  min-width: 0;
+}
+/* Light only: the dark theme's own primary already is this teal, lightened. */
+:root:not([data-theme='dark']) .patient-workspace {
   --color-primary: #105854;
   --color-primary-hover: #0c4442;
   --color-primary-pressed: #0b3836;
   --color-on-primary: #fff;
-  --color-row-selected: var(--color-accent-tint);
-  --color-focus: var(--color-brand-loop-ink);
-  min-width: 0;
 }
 
 .patient-workspace__banner .tab-nav {
@@ -79,8 +82,8 @@
 .patient-workspace .tab-nav__tab:hover { background: var(--color-accent-tint); }
 /* The fill marks the current tab. A heavier label would move every following tab. */
 .patient-workspace .tab-nav__tab[aria-current='page'] {
-  background: #10484a;
-  color: white;
+  background: light-dark(#10484a, var(--color-selection-tint));
+  color: light-dark(white, var(--color-selection-ink));
   font-weight: var(--weight-medium);
 }
 .patient-workspace .tab-nav__tab[aria-current='page'] .tab-nav__icon { color: currentColor; }

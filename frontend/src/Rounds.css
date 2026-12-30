@@ -1,6 +1,6 @@
 .app-shell--rounds {
-  --ocean: linear-gradient(105deg,#0c3136,#10484a);
-  --rounds-ink: light-dark(#11625e,#77d5c5);
+  --ocean: linear-gradient(105deg,light-dark(#0c3136,#1a2a30),light-dark(#10484a,#1c3b3e));
+  --rounds-ink: light-dark(#11625e,var(--color-selection-ink));
 }
 .save-patient {
   display: inline-grid;

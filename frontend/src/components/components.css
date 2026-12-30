@@ -501,7 +501,7 @@ input[type='radio'] {
   line-height: var(--leading-tight);
   white-space: nowrap;
   color: #ffffff;
-  background: #0f1728;
+  background: light-dark(#0f1728, #3d4551);
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-float);
   pointer-events: none;

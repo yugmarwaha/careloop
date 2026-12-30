@@ -88,9 +88,9 @@ for (const role of ['patient', 'clinician', 'nurse', 'admin']) {
     await expect(menu.getByText(user.email)).toBeInViewport()
     await menu.getByRole('radio', { name: 'Light' }).press('ArrowRight')
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
-    await expect(toggle).toHaveCSS('color', 'rgb(170, 182, 200)')
-    await expect(caption).toHaveCSS('color', 'rgb(170, 182, 200)')
-    await expect(link).toHaveCSS('color', 'rgb(170, 182, 200)')
+    await expect(toggle).toHaveCSS('color', 'rgb(176, 184, 196)')
+    await expect(caption).toHaveCSS('color', 'rgb(176, 184, 196)')
+    await expect(link).toHaveCSS('color', 'rgb(176, 184, 196)')
     // The shared select rule: an open list sits beside its control, never over it.
     const language = menu.getByRole('combobox')
     const control = (await language.boundingBox())!

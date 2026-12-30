@@ -12,7 +12,7 @@
 .rounds-hero .worklist__search > input:focus {
   outline: 3px solid #50c7b960;
   outline-offset: 2px;
-  border-color: #138477;
+  border-color: light-dark(#138477,var(--color-accent));
 }
 
 .worklist__search > svg { width: 19px; height: 19px; left: 14px }
@@ -330,7 +330,7 @@
   max-height: 90dvh;
   overflow-y: auto;
   border-radius: 20px;
-  --dialog-teal: light-dark(#105951,#a5e3d7);
+  --dialog-teal: light-dark(#105951,var(--color-selection-ink));
 }
 .create-patient__actions { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px }
 .create-patient__actions > svg { background: color-mix(in srgb,var(--dialog-teal) 10%,transparent); padding: 7px; border-radius: 10px; color: var(--dialog-teal) }

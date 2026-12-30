@@ -28,4 +28,4 @@ In `../index.css`: `.muted`, `.small`, `.mono`, `.num`, `.plain-list`, `.button-
 
 In `../components/components.css`: `.button` (`--primary`, `--quiet`, `--small`), `.card` (`--flush`) and `.card__header`, `.page-heading`, `.field` (styles every input, select and textarea inside it), `.input`, `.notice`, `.tab-nav`, `.count-pill`, `.dialog`, `.tip`, `.segmented` (a filter control: buttons with `aria-pressed`), `.search-box` (an input with its icon), `.skeleton`, `.empty-art`.
 
-Dark mode (`data-theme="dark"` on `<html>`, set by `../preferences/`) changes colours only. The paper of a source page stays white in both themes.
+Dark mode (`data-theme="dark"` on `<html>`, set by `../preferences/`) changes colours only: soft slate surfaces, with teal for every control, link and selection. The paper of a source page stays white in both themes.

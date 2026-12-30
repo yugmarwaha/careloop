@@ -665,7 +665,7 @@ main:focus {
 .pr-tiles .pr-choice>span>span {display:flex;width:100%;align-items:center;padding:2px 6px;font-size:13px}
 .pr-tiles input:checked+span {color:var(--pr-accent);background:var(--pr-tint);border-color:var(--pr-accent);box-shadow:0 0 0 1px var(--pr-accent);font-weight:650}
 .pr-panel .pr-mini {display:block;width:100%;height:auto;stroke: none;border-radius:6px; --mini-bg:#eef2f6; --mini-card:#fff; --mini-text:#1a2635; --mini-detail:#bac4ce; --mini-accent:#13857b}
-.pr-panel .pr-night {--mini-bg:#0b1320; --mini-card:#1d2c41; --mini-text:#dae5f2; --mini-detail:#556880; --mini-accent:#60d4c5}
+.pr-panel .pr-night {--mini-bg:#14171c; --mini-card:#2d333d; --mini-text:#e9ecf1; --mini-detail:#808a98; --mini-accent:#80d7ca}
 @media(hover:hover) and (pointer:fine) {
   .pr-panel :is(button, a):hover,.pr-choice input:not(:checked)+span:hover {background:var(--color-row-hover)}
 }
