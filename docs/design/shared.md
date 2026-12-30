@@ -2,10 +2,10 @@
 
 | Review area | Status |
 | --- | --- |
-| Sign-in | Open |
+| Sign-in | Keep current |
 | [Navigation and account menu across roles](#rail) | Approved |
-| Account settings | Open |
-| Appearance and language controls | Open |
+| [Account settings](#inline) | Approved |
+| [Appearance and language controls](#preview) | Approved |
 
 ## Rail
 
@@ -21,7 +21,7 @@
 
 These labels give context for each workspace review. The administrator review still needs to settle whether the three sections stay on one page or become separate destinations.
 
-**Account menu.** Anchor the initials, name, role and chevrons at the bottom of the sidebar. Open a rounded popover above the trigger. Show the full identity and email, a close button, My account, language and appearance controls, then Log out. A long name may truncate in the trigger and must wrap in the popover. Account settings and the detailed preference controls remain open for review.
+**Account menu.** Anchor the initials, name, role and chevrons at the bottom of the sidebar. Open a rounded popover above the trigger. Show the full identity and email, a close button, My account, language and appearance controls, then Log out. A long name may truncate in the trigger and must wrap in the popover.
 
 **Small screens.** At widths up to 820 px or heights up to 500 px, use a top bar with the brand at left and avatar at right. Put the labeled destinations in a horizontally scrollable row underneath. Open the account menu from the top right and let its contents scroll on short screens.
 
@@ -30,3 +30,15 @@ These labels give context for each workspace review. The administrator review st
 - Switching destinations updates the active marker. Collapsing and expanding preserves the current page.
 - All destinations have accessible names and visible keyboard focus. Opening the menu moves focus inside. Escape, Close and clicking outside dismiss it and return focus to the trigger.
 - Check each role in both themes and languages. Verify that long identities remain readable and every menu action stays reachable on a phone.
+
+## Inline
+
+**Account settings.** Open My account inside Rail for every role. Place a smaller identity card with initials, full name, role and email beside the change-password form. Stack identity above the form on narrow screens. Keep all fields visible together. The alternatives put the form in a dialog or split it into steps.
+
+**Acceptance checks.** Label current password, new password and confirmation. Give each a visibility toggle. Show the 12-character minimum near the new password and explain the effect on other sessions before submission. Focus the first invalid field, keep the error beside it and allow retry. Disable repeat submissions while saving. On success clear the fields and announce confirmation. Exclude prototype sample controls.
+
+## Preview
+
+**Appearance and language.** Inside the Rail account menu, place a labeled English/Español selector above two side-by-side miniature workspace previews for Light and Dark. Use a border, label and checkmark for the selected theme. The alternatives used text segments or nested lists.
+
+**Acceptance checks.** Changing either setting updates the visible workspace immediately without closing the menu. Keep the existing browser preferences and leave clinical text unchanged. Support radio arrow keys and keyboard selection of language. Both previews and the logout action must remain reachable on small screens.
