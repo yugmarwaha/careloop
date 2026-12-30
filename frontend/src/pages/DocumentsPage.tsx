@@ -29,6 +29,7 @@ import {
   StateMessage,
 } from '../components'
 import { documentTypeName, formatDate } from '../format'
+import { revealBelow } from '../reveal'
 import { PatientConcernsPanel } from './PatientConcernsPanel'
 import { PortalBadge, PortalVisibility } from './PortalVisibility'
 import { highlight } from '../evidence'
@@ -248,6 +249,7 @@ export default function DocumentsPage() {
   const missing = selected !== null && documents !== null && !documents.some(doc => String(doc.id) === selected)
   const current = missing ? undefined : rows?.find(doc => String(doc.id) === selected) ?? rows?.[0]
   const preview = useRef<HTMLElement>(null)
+  const library = useRef<HTMLDivElement>(null)
   const unavailable = useRef<HTMLParagraphElement>(null)
   const requestedSource = useRef<number | null>(null)
 
@@ -305,7 +307,7 @@ export default function DocumentsPage() {
           {formOpen && <Button disabled={sending} onClick={() => closeForm()}>Close upload</Button>}
         </header>
         <div className="document-reader">
-          <div className="document-library card card--flush">
+          <div ref={library} className="document-library card card--flush">
             {!documents ? (
               error ? <StateMessage variant="error" onRetry={tryAgain}>{error}</StateMessage>
                 : <StateMessage variant="loading" label="Loading documents" rows={4} />
@@ -338,7 +340,7 @@ export default function DocumentsPage() {
                       if (formOpen) closeForm(false, doc.id)
                       else select(doc.id)
                       requestAnimationFrame(() => {
-                        if (window.innerWidth < 840) preview.current?.scrollIntoView?.({ block: 'start' })
+                        revealBelow(preview.current, library.current)
                       })
                     }}>
                     <FileIcon filename={doc.filename} />

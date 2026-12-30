@@ -434,7 +434,6 @@
 
 .conflict-fields th {
   width: 7rem;
-  padding-left: 0;
   font-size: var(--text-12);
   font-weight: var(--weight-semibold);
   letter-spacing: var(--tracking-label);
@@ -687,6 +686,7 @@
 
 .ledger-dock {
   align-self: start;
+  scroll-margin-top: calc(var(--sticky-top, var(--topbar-height)) + var(--space-4));
 }
 
 .ledger-dock--empty {

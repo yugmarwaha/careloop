@@ -28,7 +28,8 @@ These rules hold on every chart tab, on top of the shared rule that nothing move
 - **News and refusals.** Show them beside or under the button that caused them, never above it. Summary and Patient overview hold a line under their header for them. A writing notice stays, with keyboard focus, when a check on it fails.
 - **Closing a source.** Where the dock sits beside the ledger, its place stays, with a line saying what to select.
 - **Selection.** Use a tint and a thin ring, so it does not rely on colour. A side stripe means risk or caution, never selection or decoration.
-- **Full length.** Show a document's transcription in full, in the app font, under its links to facts and conflicts. No inner scroll box.
+- **Full length.** Show a document's transcription in full, in the app font, under its links to facts and conflicts. No inner scroll box, on the text or on a stacked document list.
+- **Stacked.** Where a source or document opens under its list, scroll to it. Beside the list, do not scroll.
 - **Repetition.** Name a file, patient or decision once per view. With one document picked, a fact's row gives only its page.
 
 Check positions in numbers at 900, 1060, 1280 and 1440 px.

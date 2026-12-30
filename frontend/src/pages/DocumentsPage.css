@@ -238,7 +238,7 @@
   margin-top: var(--space-1);
   font-size: var(--text-13);
 }
-.reader-pane { scroll-margin-top: 12rem; }
+.reader-pane { scroll-margin-top: calc(var(--sticky-top, var(--topbar-height)) + var(--space-4)); }
 .reader-pane > header {
   padding: var(--space-3) var(--space-5);
   background: var(--color-surface-subtle);
@@ -300,8 +300,6 @@
 }
 @container (max-width: 52.5rem) {
   .document-reader { grid-template-columns: minmax(0, 1fr); }
-  .document-library { max-height: 18rem; overflow-y: auto; }
-  .document-library:has(.document-sort) { scrollbar-gutter: stable; }
   .document-reader .upload-form { grid-row: 1; }
   .documents-search { order: 1; width: 100%; }
   .reader-body, .upload-form.card { padding: var(--space-4); }

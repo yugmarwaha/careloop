@@ -32,6 +32,7 @@ import { Field } from './Field'
 import { Notice } from './Notice'
 import { SourceViewer } from './SourceViewer'
 import { StatusLabel, type Tone } from './StatusLabel'
+import { revealBelow } from '../reveal'
 import './ConflictComparison.css'
 
 const DECIDED: Record<'resolved' | 'dismissed', { tone: Tone; icon: LucideIcon; label: string }> = {
@@ -135,7 +136,18 @@ export function ConflictComparison({
   const sourceButtons = useRef(new Map<number, HTMLButtonElement>())
   const nextSource = selected && facts.length > 1 ? facts[(facts.indexOf(selected) + 1) % facts.length] : null
 
+  const main = useRef<HTMLDivElement>(null)
+  const dock = useRef<HTMLElement>(null)
+  // The height the dock had when closed, which its empty place keeps.
+  const [held, setHeld] = useState<number>()
+  // Counts the sources opened from the ledger, each shown once it is drawn.
+  const [opened, setOpened] = useState(0)
+  useEffect(() => {
+    if (opened) revealBelow(dock.current, main.current)
+  }, [opened])
+
   function closeDock() {
+    setHeld(dock.current?.offsetHeight || undefined)
     select(null)
     if (selected) sourceButtons.current.get(selected.id)?.focus()
   }
@@ -268,7 +280,7 @@ export function ConflictComparison({
       )}
 
       <div id={detailsId} className="conflict-row__body" hidden={!expanded}>
-        <div className="conflict-row__main">
+        <div className="conflict-row__main" ref={main}>
           {expanded && (
             <>
               <Details conflict={conflict} />
@@ -280,7 +292,7 @@ export function ConflictComparison({
                   const date = dateOf(fact)
                   return (
                     <button key={fact.id} type="button" aria-pressed={selected?.id === fact.id}
-                      className="ledger__entry" onClick={() => select(fact.id)}
+                      className="ledger__entry" onClick={() => { select(fact.id); setOpened(opened + 1) }}
                       ref={(button) => {
                         if (button) sourceButtons.current.set(fact.id, button)
                         else sourceButtons.current.delete(fact.id)
@@ -327,7 +339,7 @@ export function ConflictComparison({
           )}
         </div>
         {expanded && selected && (
-          <aside className="ledger-dock" aria-label="Source document"
+          <aside ref={dock} className="ledger-dock" aria-label="Source document"
             onKeyDown={(event) => {
               if (event.key === 'Escape' && !event.defaultPrevented && !event.currentTarget.querySelector('dialog[open]')) {
                 closeDock()
@@ -352,7 +364,7 @@ export function ConflictComparison({
         )}
         {/* Holds the dock's place beside the ledger, so closing it moves nothing. */}
         {expanded && !selected && (
-          <div className="ledger-dock ledger-dock--empty"><p>Select a source to read it here.</p></div>
+          <div className="ledger-dock ledger-dock--empty" style={{ minHeight: held }}><p>Select a source to read it here.</p></div>
         )}
       </div>
     </section>
