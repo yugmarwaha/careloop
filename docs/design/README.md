@@ -11,10 +11,10 @@ Start here before changing the frontend. The tables track the current review. Ma
 
 [Existing staff approvals](staff-baseline.md) provide context for the staff review. They do not count as approval for this round.
 
-## Review one flow at a time
+## Review independent flows in parallel
 
 1. Use the [local design skills](../design-skills.md) to build isolated, interactive prototypes with synthetic data. Show each direction in context and explain its tradeoffs.
-2. Record the outcome under the relevant table. If all options are rejected, record why, keep the area open and try new directions. Choosing a prototype updates the notes only.
+2. Record the outcome under the relevant table. If all options are rejected, record why, keep the area open and try new directions. Mark selected designs Approved and start the next open reviews. Skip completed screens unless the user reopens them.
 3. Describe the approved design precisely enough to rebuild it after the temporary preview is removed. Link the table row to the notes.
 
 Use these headings for each flow. Omit empty sections.
@@ -29,6 +29,6 @@ Keep shared choices in one place and link to them from each workspace. When a re
 
 ## Before implementation
 
-Review all three workspaces and shared patterns together. Resolve conflicting choices and get the user's agreement on the complete plan. Every in-scope row must be Approved or Keep current before production work starts.
+Use the design chat for comparisons and feedback. In a separate implementation chat in this project, build approved designs as they become available. Keep existing screens marked Keep current. Leave open choices unchanged and resolve any dependency on an undecided design before implementing that part.
 
 Agree on any behavior changes in the relevant [specs](../specs/README.md) before coding and commit them with the implementation. Follow the [decision criteria](../specs/README.md#spec-or-decision) for significant tradeoffs. Keep visual choices here.
