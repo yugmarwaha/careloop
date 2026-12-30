@@ -2,7 +2,7 @@
 
 The patient portal: what a patient sees of their own record after signing in (decision `raggarwal24/015`, behavior in `docs/specs/patient-portal.md`). Every page sits under `RequireRole roles={['patient']}` in `../../routes.tsx` and calls only `api.portal` in `../../api/client.ts`, whose URLs hold no patient id: the backend takes the patient from the session (`backend/app/portal.py`).
 
-Every word a patient reads is fixed here, the document's own text, or a fact's values, except the overview's sentences, which a clinician approved. The portal gives no advice, no reference ranges and no "high" or "low". An empty list says what the records hold ("No allergies are listed in the records your clinic has."), never "None" (decision `sbhargava24/028`). Text from people and documents is rendered as text, never HTML (decision `raggarwal24/011`), and each page's test feeds it markup. After an action, focus moves to where the work continues and a status region on the page from the start announces it (decision `raggarwal24/010`). Home, My health and Documents follow the selected language. Clinical text stays as written.
+Every word a patient reads is fixed here, the document's own text, or a fact's values, except the overview's sentences, which a clinician approved. The portal gives no advice, no reference ranges and no "high" or "low". An empty list says what the records hold ("No allergies are listed in the records your clinic has."), never "None" (decision `sbhargava24/028`). Text from people and documents is rendered as text, never HTML (decision `raggarwal24/011`), and each page's test feeds it markup. After an action, focus moves to where the work continues and a status region on the page from the start announces it (decision `raggarwal24/010`). All five portal pages follow the selected language. Clinical text and messages stay as written.
 
 | File | What it is |
 |---|---|
@@ -20,7 +20,7 @@ Every word a patient reads is fixed here, the document's own text, or a fact's v
 | `ClosingNote.tsx` | The fixed note that ends every portal page, in a quiet panel. |
 | `PortalArt.tsx` | Home's illustration, drawn in code: a record card with a heart, a pulse line and a clinician's check, coloured by the `.pa-*` classes. |
 | `useLoaded.ts`, `PageState.tsx` | What every portal page does first: load its data once, keep the answer or the error, and show the heading with loading, or the error with **Try again**, until it is there. |
-| `words.ts` | The portal's words built from data: `itemDetails`, `amount`, `count`, `documentTitle` ("Lab report, 2 Oct 2026"), `DOCUMENT_STATES` and `openConcernDates`. |
+| `words.ts` | Localized dates and document types (`portalDate`, `portalType`) and words built from data, including `itemDetails`, `amount`, `count`, `documentTitle` ("Lab report, 2 Oct 2026"), `DOCUMENT_STATES` and `openConcernDates`. |
 | `portal.css` | The Home switcher, overview illustration, document grid, shared item and verification labels, disclaimer and print rules. |
 | `portal.testing.ts` | For the tests: `portalItem`, a record, a profile and an overview, `portalDocument`, and `fakePortal`, a fake backend for a signed-in patient that records each request. |
 | `*.test.tsx` | Each page and component against `fakePortal`. |
