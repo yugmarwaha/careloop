@@ -86,7 +86,7 @@ export default function Layout() {
 
   return (
     <SavedPatients owner={user?.id}>
-      <div className={shellClass} style={{ '--rail-width-expanded': `${railWidth}px` } as CSSProperties}>
+      <div className={shellClass} style={staff ? undefined : { '--rail-width-expanded': `${railWidth}px` } as CSSProperties}>
         <a className="skip-link" href="#main">
           {text.skipLink}
         </a>
@@ -96,6 +96,7 @@ export default function Layout() {
         {user && (
           <header className="app-rail">
             <div className="app-rail__top">
+              <Brand className="app-rail__brand" />
               {/* Icon only in both widths: the hidden words are its one name, the tip shows
                   them on hover and focus. */}
               <button
@@ -107,9 +108,8 @@ export default function Layout() {
               >
                 <PanelLeft aria-hidden="true" size={18} />
                 <span className="visually-hidden">{text.railToggle}</span>
-                <Tip placement={rail === 'expanded' ? 'start' : 'side'}>{text.railToggle}</Tip>
+                <Tip placement="side">{text.railToggle}</Tip>
               </button>
-              <Brand className="app-rail__brand" />
             </div>
             <div className="app-rail__area">
               {staff ? text.clinicalWorkspace : user.role === 'patient' ? text.patientPortal : text.administration}

@@ -46,6 +46,15 @@ afterEach(() => {
 })
 
 describe('the app shell', () => {
+  it.each(['clinician', 'nurse'] as const)('keeps the default rail width for a %s despite a saved resize', async role => {
+    window.localStorage.setItem('careloop.railWidth', '220')
+    renderAt('/patients', { ...CLINICIAN, role }, PATIENTS)
+    const nav = await screen.findByRole('navigation', { name: 'Main' })
+    const shell = nav.closest<HTMLElement>('.app-shell')!
+    expect(shell.style.getPropertyValue('--rail-width-expanded')).toBe('')
+    expect(window.localStorage.getItem('careloop.railWidth')).toBe('220')
+  })
+
   it('offers one direct path to the directory when no work is pending', async () => {
     renderAt('/patients', CLINICIAN, [patient(1,'Ada West')])
     const main = within(await screen.findByRole('main'))
@@ -140,7 +149,7 @@ describe('the app shell', () => {
 
     const rail = await screen.findByRole('navigation', { name: 'Main' })
     const toggle = screen.getByRole('button', { name: 'Sidebar' })
-    expect(toggle).toAppearBefore(screen.getByRole('link', { name: 'CareLoop' }))
+    expect(screen.getByRole('link', { name: 'CareLoop' })).toAppearBefore(toggle)
     expect(toggle).toHaveAttribute('aria-expanded', 'true')
     fireEvent.click(toggle)
     expect(toggle).toHaveAttribute('aria-expanded', 'false')
