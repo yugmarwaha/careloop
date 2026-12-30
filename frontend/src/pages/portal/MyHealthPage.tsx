@@ -120,7 +120,7 @@ function Health({ me, record, overview, concerns }: HealthData) {
         {(['all', 'verified', 'not_yet_verified'] as const).map(id => (
           <label key={id}>
             <input type="radio" name="health-filter" value={id} checked={filter === id} onChange={() => setFilter(id)} />
-            <span>{words.filters[id]}</span>
+            <span data-label={words.filters[id]}>{words.filters[id]}</span>
           </label>
         ))}
       </fieldset>
@@ -154,7 +154,6 @@ function Health({ me, record, overview, concerns }: HealthData) {
           <div className="health-heading">
             <Icon size={19} aria-hidden="true" />
             <h2 id={id}>{title}</h2>
-            <span>{items.length.toLocaleString(language)}</span>
           </div>
           {!items.length
             ? <p className="health-empty">{empty ? words.empty(title) : words.filtered(title)}</p>

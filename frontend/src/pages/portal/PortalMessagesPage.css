@@ -51,7 +51,7 @@
   gap: 18px;
 }
 
-.pm-top, .pm-by, .pm-badge, .pm-guide, .pm-links {
+.pm-by, .pm-badge, .pm-guide, .pm-links {
   display: flex;
   align-items: center;
   gap: 8px 12px;
@@ -59,12 +59,12 @@
 }
 
 .pm-top {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px 12px;
   padding: 18px var(--p-pad);
   border-bottom: 1px solid var(--p-edge);
-}
-
-.pm-top h2 {
-  flex: 1 1 130px;
 }
 
 .pm-icon {
@@ -171,6 +171,14 @@
 @media (hover: hover) and (pointer: fine) {
   .pm-links a:hover {
     text-decoration: underline;
+  }
+}
+
+/* A long title gets the full row on a phone, whatever the length of the status. */
+@container (max-width: 520px) {
+  .pm-badge {
+    grid-column: 2;
+    justify-self: start;
   }
 }
 

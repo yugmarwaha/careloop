@@ -24,12 +24,6 @@
 
 .health-header .page-heading { margin: 0; }
 
-.health-header .button {
-  min-height: 38px;
-  padding-inline: 14px;
-  border-radius: 9px;
-}
-
 .health-filter {
   display: flex;
   flex-wrap: wrap;
@@ -61,6 +55,17 @@
   border-radius: 9px;
   color: var(--color-ink-muted);
   font-size: 14px;
+  text-align: center;
+}
+
+/* Selecting makes a label bold. Keep room for the bold width so its neighbors stay put. */
+.health-filter span::after {
+  content: attr(data-label);
+  display: block;
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  font-weight: 600;
 }
 
 .health-filter input:checked + span {
@@ -134,14 +139,6 @@
   font-weight: 600;
   letter-spacing: -.018em;
   margin: 0;
-}
-
-.health-heading span {
-  margin-left: auto;
-  font-size: 13px;
-  background: var(--health-tint);
-  border-radius: 20px;
-  padding: 1px 8px;
 }
 
 .health-tests {
@@ -221,29 +218,40 @@
   font-size: 13px;
 }
 
-.health-record .portal-item__quote,
 .health-record .portal-item__hidden {
-  padding: 4px 12px;
-  background: none;
-  border-left: 3px solid var(--color-border-strong);
   font-size: 14px;
 }
 
-.health-record .portal-item__actions .button {
-  white-space: normal;
-  min-height: 38px;
+/* The button and the longer confirmation get the same row, so sending never wraps it. */
+.health-record .portal-item__foot {
+  flex-wrap: nowrap;
+}
+
+.health-record .portal-item__source {
+  flex: none;
 }
 
 @container (max-width: 680px) {
   .health-header { align-items: start; }
-  .health-header .button { padding-inline: 9px; }
   .health-filter span { padding: 8px 7px; font-size: 13px; }
-  .health-categories { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .health-categories { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 18px; }
   .health-categories button { padding: 7px 4px; }
   .health-categories span { margin-left: auto; }
   .health-heading, .health-record .portal-items > li { padding: 15px; }
   .health-record .portal-item__head { grid-template-columns: minmax(0, 1fr); }
   .health-record .status-label { grid-area: 2 / 1; justify-self: start; }
+}
+
+@container (max-width: 560px) {
+  .health-categories { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+  .health-record .portal-item__foot {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+  }
+
+  .health-record .portal-item__source { flex: initial; }
 }
 
 @media print {

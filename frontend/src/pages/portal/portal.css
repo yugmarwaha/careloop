@@ -24,6 +24,7 @@
 
 .portal-empty {
   margin: 0;
+  text-wrap: pretty;
   color: var(--color-ink-muted);
 }
 
@@ -139,11 +140,23 @@
 
 .portal-overview {
   padding-block: 32px 10px;
-  position: relative;
-  isolation: isolate;
   container-type: inline-size;
   background: linear-gradient(120deg, var(--color-selection-tint), color-mix(in srgb, var(--color-selection-tint) 54%, var(--color-surface)));
   border-color: color-mix(in srgb, var(--color-selection-ink) 13%, transparent);
+}
+
+/* The illustration sits in the row above the foot, so a short overview cannot let the
+   divider run through it. */
+.portal-overview__top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.portal-overview__body {
+  flex: 1;
+  min-width: 0;
 }
 
 .portal-overview__body p[lang] {
@@ -155,15 +168,17 @@
   letter-spacing: -.025em;
 }
 
-.portal-home .portal-overview__verified,
-.portal-home .status-label--human {
+.portal-home :is(.portal-overview__verified, .status-label) {
   background: none;
+  border: 0;
   color: var(--color-selection-ink);
   font-size: 13px;
   font-weight: 600;
   gap: 6px;
   padding: 0;
 }
+
+.portal-home .status-label--ai { color: var(--color-caution-text) }
 
 .portal-home .status-label {
   white-space: normal;
@@ -189,11 +204,9 @@
 .portal-overview__foot span { flex: 1 1 200px }
 
 .portal-art {
-  position: absolute;
-  right: 3%;
-  top: 10%;
+  flex: none;
   width: 27%;
-  z-index: -1;
+  margin-top: -8px;
 }
 
 .pa-halo, .pa-shadow { fill: var(--color-selection-ink); opacity: .12 }
@@ -298,10 +311,6 @@
 .portal-home__mail span { flex: 1 }
 .portal-home strong { color: var(--color-ink); font-size: 15px; font-weight: 600 }
 .portal-home .portal-allergy strong { font-size: 17px }
-
-@container (min-width: 450px) {
-  .portal-overview__body { width: 71% }
-}
 
 @container (max-width: 715px) {
   .portal-home__stack { gap: 16px }
@@ -420,8 +429,7 @@
   font-size: var(--text-14);
   color: var(--color-ink-muted);
   background: var(--color-surface-subtle);
-  border-left: 3px solid var(--color-border-strong);
-  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  border-radius: var(--radius-md);
   overflow-wrap: anywhere;
 }
 
@@ -435,7 +443,6 @@
   color: var(--color-caution-text);
   background: var(--color-caution-bg);
   border-radius: var(--radius-md);
-  box-shadow: inset 3px 0 0 var(--color-caution-border);
 }
 
 .portal-item__conflict svg {
@@ -465,7 +472,21 @@
   color: var(--color-ink-subtle);
 }
 
+/* The action and the confirmation that replaces it share one row height, with room for
+   two lines, so sending a concern moves nothing else. */
+.portal-item__actions,
+.portal-told {
+  min-height: 44px;
+}
+
+.portal-item__actions {
+  display: flex;
+  align-items: center;
+}
+
+/* Line the label up with the text above it, not with the button's edge. */
 .portal-item__actions .button {
+  margin-inline: calc(-1 * var(--space-2));
   color: var(--color-ink-muted);
 }
 
@@ -564,7 +585,6 @@
 .portal-document__body small { margin-top: 3px; color: var(--color-ink-subtle) }
 .portal-document__body h2 { margin-top: 4px }
 
-.portal-document a,
 .portal-document__state {
   display: flex;
   align-items: center;
@@ -572,18 +592,27 @@
   font-weight: 550;
 }
 
+/* The arrow follows the last word of a name that wraps. */
 .portal-document a {
-  width: fit-content;
+  display: inline-block;
   max-width: 100%;
   min-height: 34px;
+  padding: 7px 20px 7px 0;
   font-size: 13px;
+  font-weight: 550;
   color: var(--color-selection-ink);
+}
+
+/* It takes no room on the line, which the link's padding keeps, so it never wraps alone. */
+.portal-document a svg {
+  margin-inline: 5px -20px;
+  vertical-align: -3px;
 }
 
 .portal-document__by {
   font-size: 13px;
   color: var(--color-ink-muted);
-  margin: 4px 0 18px;
+  margin: 0 0 18px;
 }
 
 .portal-document__state--ready { color: var(--color-selection-ink) }
@@ -592,20 +621,17 @@
 
 .portal-document > footer {
   border-top: 1px solid var(--color-border);
-  padding: 9px 21px;
+  padding: 4px 21px;
 }
-
-.portal-document .portal-item__actions > .button {
-  white-space: normal;
-  height: auto;
-  min-height: 34px;
-  line-height: 1.35;
-}
-
-.portal-document .portal-item__actions .button { margin-left: -8px }
 
 @media (pointer: coarse) {
-  .portal-document :is(a, .portal-item__actions > .button) { min-height: 44px }
+  /* A 44px target without a gap under the name. */
+  .portal-document a { padding-block: 13px; margin-block: -6px }
+}
+
+/* The only size the portal sets on buttons: a touch target on phones, for all of them. */
+@media (max-width: 39.9375rem) {
+  .portal-approved .button { min-height: 44px }
 }
 
 /* ---- The closing note --------------------------------------------------------------- */

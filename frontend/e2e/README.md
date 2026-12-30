@@ -11,4 +11,5 @@ Playwright runs these checks in CI with synthetic API responses. See the [fronte
 | `controls.pw.ts` | Dropdown, button and calendar sizes and behavior, and the invalid field's edge, that hold on every screen. |
 | `my-health.pw.ts` | Category navigation at phone width and printed coverage of all categories. |
 | `portal-home.pw.ts` | Portal heading alignment through loading and retry, keyboard navigation, document cards and the two-step concern dialog. |
+| `portal-stability.pw.ts` | Positions of the Home illustration, My health filter, concern dialog and item and document cards through every state, at seven sizes in both languages. |
 | `reader-controls.pw.ts` | Staff Reader keyboard navigation, inline replies on a phone in dark mode, and portal visibility confirmation, retry and restoration. |

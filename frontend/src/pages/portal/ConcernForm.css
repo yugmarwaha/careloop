@@ -2,8 +2,12 @@
   --concern-accent: var(--color-brand-loop-ink);
   width: min(510px, 100vw - 24px);
   max-width: 100%;
-  max-height: calc(100dvh - 24px);
+  /* A fixed top edge: a long message grows the dialog down without moving its heading. */
+  --concern-top: clamp(12px, (100dvh - 620px) / 2, 14dvh);
+  margin-top: var(--concern-top);
+  max-height: calc(100dvh - var(--concern-top) - 12px);
   overflow: auto;
+  scrollbar-gutter: stable both-edges;
   overscroll-behavior: contain;
   overflow-wrap: anywhere;
   border: 1px solid var(--color-border);
@@ -35,6 +39,11 @@
 
 .concern-form__top {
   justify-content: space-between;
+}
+
+/* Line the X up with the edge of the message box. */
+.concern-form__top .button {
+  margin-right: calc(-1 * var(--space-3) - 1px);
 }
 
 .concern-form svg {
@@ -102,12 +111,17 @@
   font-size: 12px;
 }
 
+/* Both steps use these rows: label, message, count, error. The last always has room
+   for the longest refusal, the daily limit, which takes three or four lines on a phone. */
 .concern-form .field {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  gap: 8px;
+  grid-template-rows: auto auto minmax(1lh, auto) minmax(var(--error-lines, 2lh), auto);
+  gap: 6px 8px;
   margin: 0;
 }
+
+.concern-form :is(.field__label, .field__hint, .field__error) { line-height: 1.45 }
 
 .concern-form .field__label,
 .concern-form strong {
@@ -146,34 +160,44 @@
 }
 
 .concern-form .field__error {
-  grid-area: 3 / 1;
+  grid-area: 4 / 1 / auto / -1;
 }
 
 .concern-form__review {
   white-space: pre-wrap;
   background: var(--color-surface-subtle);
-  margin-top: 10px;
+  border: 1px solid transparent;
 }
 
 .concern-form__actions {
   flex-wrap: wrap;
   justify-content: flex-end;
-  margin-top: 22px;
+  margin-top: 6px;
+}
+
+.concern-form__label {
+  display: grid;
+}
+
+/* The words stay next to the icon that follows them. */
+.concern-form .button--primary .concern-form__label { justify-items: end }
+
+.concern-form__label > span {
+  grid-area: 1 / 1;
+}
+
+.concern-form__spare {
+  visibility: hidden;
+}
+
+.concern-form__spare::after {
+  content: attr(data-label);
 }
 
 .concern-form .button {
-  min-height: 44px;
-  height: auto;
-  padding: 10px 15px;
   border-radius: 10px;
   font-weight: 600;
-  white-space: normal;
-  line-height: 1.45;
   box-shadow: none;
-}
-
-.concern-form__top .button {
-  padding: 10px;
 }
 
 .concern-form .button--primary:enabled {
@@ -191,14 +215,14 @@
   .concern-form__steps {
     gap: 5px;
   }
+}
 
-  .concern-form .field__error {
-    grid-column: 1 / -1;
-  }
+@media (max-width: 479px) {
+  .concern-form { --error-lines: 3lh; }
+}
 
-  .concern-form .field:has(.field__error) .field__hint {
-    grid-row: 4;
-  }
+@media (max-width: 359px) {
+  .concern-form { --error-lines: 4lh; }
 }
 
 @media (hover: hover) and (pointer: fine) {
