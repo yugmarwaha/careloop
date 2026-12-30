@@ -401,10 +401,13 @@ main:focus {
   gap: 13px;
   min-height: 44px;
   padding: 6px 14px;
-  color: var(--color-ink-muted);
+  color: var(--color-rail-ink);
   border-radius: 9px;
 }
 .app-rail__item:hover { text-decoration: none; color: inherit }
+:root:not([data-theme='dark']) :is(.app-rail__toggle, .app-rail__area, .app-rail__item:not([aria-current]):hover) {
+  color: var(--color-rail-ink);
+}
 .app-rail__item[aria-current], .account__avatar {
   color: var(--color-selection-ink);
   background: var(--color-selection-tint);

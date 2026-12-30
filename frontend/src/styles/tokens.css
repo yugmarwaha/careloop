@@ -3,6 +3,7 @@
 :root {
   /* Neutral base. */
   --color-ink: #0f1728; /* text and headings */
+  --color-rail-ink: #000000;
   --color-ink-muted: #475467; /* labels and secondary text */
   --color-ink-subtle: #5d6779; /* metadata, column headers; still AA on every surface */
   --color-page: #f3f5f8; /* the workspace behind cards */
@@ -142,6 +143,7 @@
 :root[data-theme='dark'] {
   color-scheme: dark;
   --color-ink: #e8edf5;
+  --color-rail-ink: #aab6c8;
   --color-ink-muted: #aab6c8;
   --color-ink-subtle: #98a5b9;
   --color-page: #0a111e;

@@ -23,6 +23,13 @@ for (const role of ['patient', 'clinician', 'nurse', 'admin']) {
     const before = await positions()
     for (const [x] of before) expect(Math.abs(x - 38.5)).toBeLessThan(1)
     const rail = page.getByRole('banner')
+    const link = rail.locator('nav a:not([aria-current])').first()
+    const caption = rail.locator('.app-rail__area')
+    for (const element of [toggle.locator('svg'), caption, link.locator('svg'), link.locator('.app-rail__label')]) {
+      await expect(element).toHaveCSS('color', 'rgb(0, 0, 0)')
+    }
+    await link.hover()
+    await expect(link).toHaveCSS('color', 'rgb(0, 0, 0)')
     await expect(rail).toHaveCSS('width', '248px')
     await expect(rail.getByRole('navigation').getByRole('link').first()).toHaveCSS('font-size', '14px')
     if (role === 'admin' || role === 'patient') {
@@ -67,6 +74,9 @@ for (const role of ['patient', 'clinician', 'nurse', 'admin']) {
     await expect(menu.getByText(user.email)).toBeInViewport()
     await menu.getByRole('radio', { name: 'Light' }).press('ArrowRight')
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+    await expect(toggle).toHaveCSS('color', 'rgb(152, 165, 185)')
+    await expect(caption).toHaveCSS('color', 'rgb(152, 165, 185)')
+    await expect(link).toHaveCSS('color', 'rgb(170, 182, 200)')
     await menu.getByRole('combobox').selectOption('es')
     await expect(menu.getByRole('link', { name: 'Mi cuenta' })).toBeVisible()
     await page.keyboard.press('Escape')

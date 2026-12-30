@@ -67,6 +67,8 @@ const pairs: [foreground: string, background: string, minimum: number][] = [
   ...['color-page', 'color-surface', 'color-surface-subtle', 'color-row-hover', 'color-row-selected'].map(
     (bg): [string, string, number] => ['color-ink-subtle', bg, TEXT],
   ),
+  ['color-rail-ink', 'color-surface', TEXT],
+  ['color-rail-ink', 'color-row-hover', TEXT],
   // Shared navigation, portal and admin selection states.
   ['color-selection-ink', 'color-selection-tint', TEXT],
   ['color-selection-ink', 'color-surface', TEXT],
@@ -118,6 +120,11 @@ describe.each(Object.entries(themes))('%s colour tokens', (_theme, colors) => {
 })
 
 describe('colour tokens', () => {
+  it('uses black for the light sidebar without changing its teal selection', () => {
+    expect(light['color-rail-ink']).toBe('#000000')
+    expect(light['color-selection-ink']).toBe('#096b63')
+  })
+
   it('has a dark block that only overrides colours light defines', () => {
     expect(darkStart, `${DARK} is missing from tokens.css`).toBeGreaterThan(0)
     expect(Object.keys(darkOverrides).filter((name) => !(name in light))).toEqual([])
