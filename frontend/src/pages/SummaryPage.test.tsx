@@ -59,11 +59,11 @@ function fakeServer(options: { facts?: object[]; role?: Role; views: (SummaryVie
 }
 
 /** What a printed page shows of `element`: the print stylesheets (SummaryPage.css,
- * CitationChip.css) hide the chips' buttons and popovers and the AI mark, and show
+ * CitationChip.css) hide the chips' buttons and popovers, and show
  * each chip's "[1]". jsdom applies no print media, so this drops the same parts. */
 function printedText(element: HTMLElement): string {
   const copy = element.cloneNode(true) as HTMLElement
-  copy.querySelectorAll('.citation-chip__button, .citation-chip__popover, .summary-page__ai-mark').forEach((part) => part.remove())
+  copy.querySelectorAll('.citation-chip__button, .citation-chip__popover').forEach((part) => part.remove())
   return (copy.textContent ?? '').replace(/\s+/g, ' ')
 }
 
@@ -180,6 +180,40 @@ describe('the Summary tab', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Print' }))
     expect(print).toHaveBeenCalledOnce()
+  })
+
+  it('says it copied while a new summary is written, and not beside the new one', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: vi.fn(async () => {}) }, configurable: true })
+    fakeServer({ views: [
+      { current: summary(), attempt: attempt('generating') },
+      { current: summary({ id: 5 }), attempt: null },
+    ] })
+    openSummary()
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Copy to clinic note' }))
+    expect(await screen.findByText('Copied to the clipboard, with its sources.')).toHaveAttribute('role', 'status')
+    expect(screen.getByText(/Writing a new summary/)).toBeInTheDocument()
+
+    await act(() => vi.advanceTimersByTimeAsync(POLL_MS))
+    expect(await screen.findByText('The new summary is ready: 2 sentences.')).toBeInTheDocument()
+    expect(screen.queryByText('Copied to the clipboard, with its sources.')).not.toBeInTheDocument()
+  })
+
+  it('keeps the writing notice and its focus when one check on it fails', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    fakeServer({ views: [
+      { current: summary(), attempt: attempt('generating') },
+      Response.json({ detail: 'The server had a problem.' }, { status: 500 }),
+    ] })
+    openSummary()
+
+    const writing = (await screen.findByText(/Writing a new summary/)).closest('.summary-page__writing')
+    act(() => (writing as HTMLElement).focus())
+    await act(() => vi.advanceTimersByTimeAsync(POLL_MS))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('The server had a problem.')
+    expect(writing).toHaveFocus()
   })
 
   it('lets a nurse read the summary but not ask for one', async () => {

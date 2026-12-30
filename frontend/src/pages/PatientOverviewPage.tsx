@@ -1,6 +1,6 @@
 import { Link } from 'react-router'
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode, type RefObject } from 'react'
-import { CircleCheck, CircleDashed, LoaderCircle, RefreshCw, TriangleAlert } from 'lucide-react'
+import { CircleCheck, LoaderCircle, RefreshCw, TriangleAlert } from 'lucide-react'
 import {
   api,
   documentPageUrl,
@@ -122,12 +122,18 @@ export default function PatientOverviewPage() {
   )
   const problem = refused?.action === 'make' ? refused.message : error
   // Inside the card, in room it already holds, so news of the last action moves nothing.
-  const news = problem ? <Notice tone="error">{problem}</Notice> : generating && (
-    <div ref={writing} tabIndex={-1} className="patient-overview-page__writing">
-      <Notice icon={LoaderCircle}>
-        <p>Writing an overview from the verified facts the patient can see. This takes up to a minute.</p>
-      </Notice>
-    </div>
+  // The writing notice holds keyboard focus, so a failed poll joins it.
+  const news = (
+    <>
+      {generating && (
+        <div ref={writing} tabIndex={-1} className="patient-overview-page__writing">
+          <Notice icon={LoaderCircle}>
+            <p>Writing an overview from the verified facts the patient can see. This takes up to a minute.</p>
+          </Notice>
+        </div>
+      )}
+      {problem && <Notice tone="error">{problem}</Notice>}
+    </>
   )
   return (
     <div className="patient-overview-page">
@@ -197,19 +203,12 @@ function Overview({ overview, makeButton, news, approveRefused, canApprove, busy
             <div className="overview-doc__heading">
               <h2 id={readId}>What the patient will read</h2>
               <p className="overview-doc__meta num">
-                Written {formatDateTime(overview.finished_at ?? overview.created_at)} · asked for by{' '}
-                {overview.requested_by_name}
+                AI-written · {formatDateTime(overview.finished_at ?? overview.created_at)} · {overview.requested_by_name}
               </p>
             </div>
             {makeButton}
           </header>
-          <div className="overview-doc__paper overview-doc__top">
-            <p className="overview-doc__ai-mark">
-              <CircleDashed aria-hidden="true" focusable="false" size={14} />
-              AI-written in plain language
-            </p>
-            <div className="overview-doc__news">{news}</div>
-          </div>
+          <div className="overview-doc__news">{news}</div>
           <section aria-labelledby={sourcesId}>
             <div className="overview-doc__labels">
               <span aria-hidden="true">Patient wording</span>

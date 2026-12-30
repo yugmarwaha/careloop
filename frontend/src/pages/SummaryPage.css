@@ -60,23 +60,17 @@
   gap: var(--space-2);
 }
 
-/* The AI mark, then room for two lines of news (writing, copied, refused), so a message
-   that comes or goes moves nothing. */
-.summary-doc__top {
+/* Room for news (writing, copied, refused), so a message that comes or goes moves nothing. */
+.summary-doc__news {
   display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--space-4);
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px var(--space-5);
   min-height: 2.75rem;
 }
 
-.summary-doc__news {
-  min-width: 0;
-  max-width: 34rem;
-}
-
 .summary-doc__news .notice {
-  padding: 2px 0 0;
+  padding: 0;
   gap: var(--space-2);
   font-size: var(--text-13);
   line-height: 1.125rem;
@@ -91,7 +85,6 @@
 
 .summary-doc__copied {
   margin: 0;
-  padding-top: 2px;
   font-size: var(--text-13);
   line-height: 1.125rem;
   color: var(--color-ink-muted);
@@ -101,23 +94,6 @@
 .summary-doc__paper {
   margin: 0 auto;
   padding: var(--space-5);
-}
-
-/* The AI marker: violet on a dashed edge, as every piece of model output is. */
-.summary-page__ai-mark {
-  display: inline-flex;
-  align-items: center;
-  flex: none;
-  gap: var(--space-1);
-  margin: 0;
-  padding: 2px var(--space-2);
-  font-size: var(--text-12);
-  font-weight: var(--weight-medium);
-  line-height: var(--leading-tight);
-  color: var(--color-ai-text);
-  background: var(--color-ai-bg);
-  border: 1px dashed var(--color-ai-border);
-  border-radius: var(--radius-sm);
 }
 
 .summary-doc__body {
@@ -239,12 +215,12 @@
 }
 
 /* Paper gets the summary and its sources, with any notice (an out-of-date summary must
-   say so on paper too), but no buttons, AI chip or links; the sources go under the
+   say so on paper too), but no buttons, or links; the sources go under the
    summary, and the chips print as "[1]" (CitationChip.css). */
 @media print {
   .summary-page .button,
   .summary-doc__actions,
-  .summary-doc__top,
+  .summary-doc__news,
   .summary-sources__view {
     display: none;
   }

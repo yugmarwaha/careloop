@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react'
-import { CircleDashed, ClipboardCopy, ExternalLink, LoaderCircle, Printer, RefreshCw } from 'lucide-react'
+import { ClipboardCopy, ExternalLink, LoaderCircle, Printer, RefreshCw } from 'lucide-react'
 import { api, documentPageUrl, errorMessage, type Summary, type SummaryView } from '../api/client'
 import { useAuth } from '../auth/context'
 import { Button, CitationChip, Card, CountPill, Notice, StateMessage } from '../components'
@@ -127,7 +127,7 @@ export default function SummaryPage() {
     </div>
   )
   const problem = refused ?? error
-  const news = problem ? <Notice tone="error">{problem}</Notice> : null
+  const problemNotice = problem && <Notice tone="error">{problem}</Notice>
   // An out-of-date summary has a notice above it, whose place the writing one takes.
   // Otherwise news goes inside the card, in room it already holds, and moves nothing.
   const writingAbove = !current || current.out_of_date
@@ -160,8 +160,11 @@ export default function SummaryPage() {
       )}
       {current ? (
         <SummaryCard
+          // A new summary starts afresh: "Copied" was about the one before it.
+          key={current.id}
           summary={current}
-          news={news ?? (!writingAbove && writing)}
+          // The writing notice holds keyboard focus, so a failed poll joins it.
+          news={<>{!writingAbove && writing}{problemNotice}</>}
           onCopy={() => { setRefused(null); setError(null) }}
           newButton={!current.out_of_date && attempt?.status !== 'failed' && generateButton('Generate new summary')}
         />
@@ -182,17 +185,17 @@ export default function SummaryPage() {
           </Card>
         )
       )}
-      {!current && news}
+      {!current && problemNotice}
     </div>
   )
 }
 
-/** The paper's AI mark: the model wrote it, and how many reviewed facts it cites. Only
+/** The subtitle's first words: the model wrote it, and how many reviewed facts it cites. Only
  * approved and corrected facts reach the model (backend/app/summary.py), so every cited
  * fact is one a clinician confirmed; the screen calls an approved fact "verified". */
 function writtenBy(summary: Summary): string {
   const count = new Set(summary.sentences.flatMap((s) => s.citations.map((c) => c.fact_id))).size
-  return `AI-written · cites ${count} verified ${count === 1 ? 'fact' : 'facts'}`
+  return `AI-written from ${count} verified ${count === 1 ? 'fact' : 'facts'}`
 }
 
 /** The summary as plain text for a clinic note: each sentence with its source numbers,
@@ -220,7 +223,7 @@ function clinicNoteText(summary: Summary): string {
 function SummaryCard({ summary, newButton, news, onCopy }: {
   summary: Summary
   newButton: ReactNode
-  /** What the last action or load came to, beside the AI mark. */
+  /** What is being written, and what the last action or load came to. */
   news: ReactNode
   onCopy: () => void
 }) {
@@ -248,7 +251,7 @@ function SummaryCard({ summary, newButton, news, onCopy }: {
           <div className="summary-doc__heading">
             <h2 id={headingId}>Patient record summary</h2>
             <p className="summary-doc__meta num">
-              Generated {formatDateTime(summary.finished_at ?? summary.created_at)} by {summary.requested_by_name}
+              {writtenBy(summary)} · {formatDateTime(summary.finished_at ?? summary.created_at)} · {summary.requested_by_name}
             </p>
           </div>
           <div className="summary-doc__actions">
@@ -262,15 +265,9 @@ function SummaryCard({ summary, newButton, news, onCopy }: {
           </div>
         </header>
         <div className="summary-doc__paper">
-          <div className="summary-doc__top">
-            <p className="summary-page__ai-mark">
-              <CircleDashed aria-hidden="true" focusable="false" size={14} />
-              {writtenBy(summary)}
-            </p>
-            <div className="summary-doc__news">
-              {news}
-              <p className="summary-doc__copied" role="status">{!news && copied}</p>
-            </div>
+          <div className="summary-doc__news">
+            {news}
+            <p className="summary-doc__copied" role="status">{copied}</p>
           </div>
           <div className="summary-doc__body">
             {sections.map(([category, sentences]) => (

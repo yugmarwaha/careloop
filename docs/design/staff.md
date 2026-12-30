@@ -25,7 +25,7 @@ These rules hold on every chart tab, on top of the shared rule that nothing move
 
 - **Header.** While the patient and allergies load, the header holds their room. At 70rem and below, birth date, sex and MRN take their own row whatever the name's length. Review allergies keeps its place on Facts, where it is not offered. Tabs reserve room for one count.
 - **Refreshing.** Evidence stays on screen while it loads again. Only a fact decision made here, or a failed reload, clears it.
-- **News and refusals.** Show them beside or under the button that caused them, never above it. Summary and Patient overview hold a line beside the AI mark for them.
+- **News and refusals.** Show them beside or under the button that caused them, never above it. Summary and Patient overview hold a line under their header for them. A writing notice stays, with keyboard focus, when a check on it fails.
 - **Closing a source.** Where the dock sits beside the ledger, its place stays, with a line saying what to select.
 - **Selection.** Use a tint and a thin ring, so it does not rely on colour. A side stripe means risk or caution, never selection or decoration.
 - **Full length.** Show a document's transcription in full, in the app font, under its links to facts and conflicts. No inner scroll box.
