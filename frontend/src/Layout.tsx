@@ -1,6 +1,6 @@
 import {
   Bookmark, Check, FlaskConical, Inbox, PanelLeft, Files, HeartPulse, History as HistoryIcon, House, Mail,
-  Users, X, type LucideIcon,
+  ScrollText, ShieldCheck, Users, X, type LucideIcon,
 } from 'lucide-react'
 import { useCallback, useEffect, useId, useRef, useState, useContext, type CSSProperties } from 'react'
 import { Link, NavLink, Outlet, useMatch, useNavigate } from 'react-router'
@@ -29,7 +29,11 @@ interface RailLink {
 const RAIL_LINKS: Record<Role, readonly RailLink[]> = {
   nurse: [],
   clinician: [],
-  admin: [{ to: '/admin', label: 'navUsers', icon: Users }],
+  admin: [
+    { to: '/admin', label: 'navUsers', icon: Users, end: true },
+    { to: '/admin/access', label: 'navAccess', icon: ShieldCheck },
+    { to: '/admin/audit', label: 'navAudit', icon: ScrollText },
+  ],
   // The patient portal (decision raggarwal24/015); its pages are in pages/portal/.
   patient: [
     { to: '/portal', label: 'navHome', icon: House, end: true },
@@ -68,6 +72,7 @@ export default function Layout() {
     user && 'app-shell--with-rail',
     user && rail === 'expanded' && 'app-shell--rail-expanded',
     staff && 'app-shell--rounds',
+    user?.role === 'admin' && 'app-shell--admin',
     resizing && 'app-shell--rail-resizing',
     onSignIn && 'app-shell--sign-in',
   ]

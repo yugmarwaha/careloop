@@ -1,207 +1,176 @@
-/* The admin console: users on 8 of 12 columns, patient access on the other 4, audit
-   events full width under both (.grid-12 in index.css). Every card is flush with a
-   .card__header row; tables are the shared .data-table. Tokens only. */
-
-.admin-page > .notice {
-  margin-bottom: var(--space-4);
-}
-
-/* --- The cards' shared parts. --- */
-.admin-card__title {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.admin-card__state,
-.admin-card__notice {
-  padding: var(--space-4) var(--space-5);
-}
-
-.admin-card__state .state-message {
-  margin: 0;
-}
-
-.admin-card .state-message--art {
-  padding: var(--space-8) var(--space-6);
-}
-
-/* The tables' headers stick inside their card, not under the top bar. */
-.admin-table thead th {
-  position: static;
-}
-
-.admin-table tbody td {
-  padding-top: 6px;
-  padding-bottom: 6px;
-}
-
-/* The first and last columns line up with the card header's words. */
-.admin-table :is(th, td):first-child {
-  padding-left: var(--space-5);
-}
-
-.admin-table :is(th, td):last-child {
-  padding-right: var(--space-5);
-}
-
-/* Row actions sit at the row's end and never wrap under each other. */
-.admin-table__action {
-  width: 1%;
-  text-align: right;
-  white-space: nowrap;
-}
-
-/* --- Users. --- */
-.admin-person {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  min-width: 0;
-}
-
-.admin-person__avatar {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: 1.75rem;
-  height: 1.75rem;
-  font-size: var(--text-12);
-  font-weight: var(--weight-semibold);
-  letter-spacing: 0.02em;
-  color: var(--color-accent);
-  background: var(--color-accent-tint);
-  border-radius: 50%;
-}
-
-.admin-person__who {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  min-width: 0;
-}
-
-.admin-person__name {
-  font-weight: var(--weight-semibold);
-}
-
-.admin-person__email {
-  font-size: var(--text-12);
-  color: var(--color-ink-subtle);
+.admin-users {
+  --line: var(--color-border);
+  --card: var(--color-surface);
+  --muted: var(--color-ink-muted);
+  max-width: 1160px;
+  margin: auto;
+  line-height: 1.45;
   overflow-wrap: anywhere;
+  container-type: inline-size;
 }
 
-/* A deactivated account recedes: grey initials, muted name. */
-.admin-users__inactive .admin-person__avatar {
-  color: var(--color-ink-subtle);
-  background: var(--color-neutral-bg);
+.users-head :is(h1,h2) {
+  margin: 0;
+  line-height: 1.22;
+  letter-spacing: -.03em;
+  font-size: 20px;
+  font-weight: 640;
+}
+.users-head h1 { font-size: clamp(26px,3vw,34px) }
+.users-head h1 span {
+  display: inline-block;
+  font-size: 14px;
+  font-weight: 570;
+  letter-spacing: 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--muted);
+  padding: 4px 9px;
+  vertical-align: middle;
+  margin-left: 6px;
 }
 
-.admin-users__inactive .admin-person__name {
-  font-weight: var(--weight-medium);
-  color: var(--color-ink-muted);
+.users-head, .users-actions, .users-person, .users-detail dl div,
+.admin-users > [role=status], .users-empty {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.users-head, .users-detail dl div { justify-content: space-between; flex-wrap: wrap }
+.admin-users > .users-head { margin-bottom: 24px }
+.admin-users button {
+  height: auto;
+  font-size: 14px;
+  min-height: 38px;
+  font-weight: 550;
+  padding: 8px 13px;
+  background: none;
+  border-radius: 9px;
+  border: 1px solid transparent;
+  line-height: inherit;
+  white-space: normal;
+  box-shadow: none;
+  cursor: pointer;
+}
+.admin-users button:disabled { cursor: default; opacity: .62 }
+.admin-users svg { flex: none; width: 17px; height: 17px; stroke-width: 1.9 }
+.admin-users .users-main { background: var(--teal); color: var(--card); padding: 10px 16px }
+.admin-users > [role=status]:not(:empty) {
+  padding: 13px 18px;
+  background: var(--soft);
+  color: var(--teal);
+  border-radius: 11px;
+  margin-bottom: 16px;
 }
 
-/* The Add user form, opened inside the Users card above the table. */
-.admin-add {
-  padding: var(--space-4) var(--space-5) var(--space-5);
-  background: var(--color-surface-subtle);
-  border-bottom: 1px solid var(--color-border);
-}
-
-.admin-add > h3 {
-  margin: 0 0 var(--space-3);
-}
-
-.admin-add__fields {
+.users-columns {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0 var(--space-4);
+  grid-template-columns: minmax(0,1fr) minmax(0,1.15fr);
+  align-items: start;
+  gap: 20px;
 }
-
-.admin-add__wide {
-  grid-column: 1 / -1;
-}
-
-.admin-add .notice {
-  margin-bottom: var(--space-3);
-}
-
-.admin-add__actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: var(--space-2);
-}
-
-/* --- Patient access. --- */
-.admin-access__pick {
-  padding: var(--space-4) var(--space-5) 0;
-}
-
-.admin-access__pick .notice {
-  margin-bottom: var(--space-4);
-}
-
-.admin-access__none {
-  margin: 0;
-  padding: var(--space-3) var(--space-5) var(--space-4);
-  font-size: var(--text-13);
-  color: var(--color-ink-muted);
-}
-
-.admin-access__staff {
-  border-top: 1px solid var(--color-border);
-  border-bottom: 1px solid var(--color-border);
-}
-
-
-.admin-access__grant {
-  display: flex;
-  align-items: flex-end;
-  gap: var(--space-2);
-  padding: var(--space-4) var(--space-5) var(--space-5);
-}
-
-.admin-access__grant .field {
-  flex: 1;
+.users-panel {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 16px;
   min-width: 0;
-  margin: 0;
+  box-shadow: 0 1px 2px #0f172805;
 }
-
-/* --- Audit. --- */
-.admin-audit__time {
-  width: 10rem;
-  font-size: var(--text-13);
-  color: var(--color-ink-muted);
+.users-list { padding: 0 11px 11px; max-height: max(245px, 100dvh - 150px); overflow: auto }
+.users-find {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--card);
+  padding: 14px 3px 12px;
 }
-
-.admin-audit__none {
-  color: var(--color-ink-subtle);
+.users-find svg {
+  position: absolute;
+  left: 17px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--muted);
+  pointer-events: none;
 }
-
-@media (max-width: 47.9375rem) {
-  .admin-add__fields {
-    grid-template-columns: 1fr;
-  }
-}
-
-/* Users and Patient access side by side only where the users table has room. */
-@media (max-width: 89.9375rem) {
-  .admin-page .grid-12 > .col-8,
-  .admin-page .grid-12 > .col-4 {
-    grid-column: span 12;
-  }
-}
-
-/* A name or email never breaks mid-word: it ends in an ellipsis instead. */
-.admin-person__who {
+.admin-users .field { margin-bottom: 0; min-width: 0 }
+.admin-users .field :is(input,select) {
+  font: inherit;
   min-width: 0;
+  max-width: 100%;
+  border-radius: 9px;
+  padding: 10px 12px;
+  min-height: 43px;
+}
+.admin-users .users-find input[type=search] { padding-left: 40px }
+.users-list > button {
+  width: 100%;
+  text-align: left;
+  padding: 12px 10px;
+  scroll-margin-top: 80px;
+}
+.users-list [aria-pressed=true] { background: var(--soft) }
+.users-list [aria-pressed=true] .users-initials { background: var(--card) }
+.users-empty { padding: 38px 16px; flex-direction: column; color: var(--muted) }
+.users-empty button { color: var(--teal) }
+
+.users-person { min-width: 0; gap: 12px }
+.users-person > span:last-child { min-width: 0; max-width: 100% }
+.users-initials {
+  display: grid;
+  place-items: center;
+  background: var(--soft);
+  color: var(--teal);
+  border-radius: 50%;
+  width: 38px;
+  height: 38px;
+  flex: none;
+  font-size: 13px;
+  font-weight: 620;
+}
+.users-person strong { font-size: 15px; font-weight: 600 }
+.users-panel small { display: block; color: var(--muted); font-size: 13px; font-weight: 400; margin-top: 3px }
+
+.users-detail { padding: 26px }
+.users-detail > .users-person { flex-direction: column; text-align: center; margin: 11px 0 24px }
+.users-detail .users-initials { width: 66px; height: 66px; font-size: 20px }
+.users-detail strong { font-size: 21px; letter-spacing: -.03em }
+.users-detail dl, .users-detail dd { margin: 0 }
+.users-detail dl div { border-top: 1px solid var(--line); padding-block: 18px }
+.users-active, .users-off { display: flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 560 }
+.users-active { color: var(--teal) }
+.users-off { color: var(--muted) }
+.users-active::before, .users-off::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  flex: none;
+  border-radius: 50%;
+  background: currentColor;
+}
+.users-detail .users-deactivate {
+  font-size: 13px;
+  border-color: var(--line);
+  padding-inline: 9px;
+  margin-top: 10px;
+  color: var(--color-risk-text);
 }
 
-.admin-person__email {
-  display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.users-detail form { display: grid; grid-template-columns: minmax(0,1fr); gap: 16px }
+.users-detail form label { flex-wrap: wrap; font-size: 14px; font-weight: 560; margin-bottom: 2px }
+.users-detail form .field__hint { order: 1 }
+.users-actions { justify-content: flex-end; flex-wrap: wrap; margin-top: 6px }
+.users-actions button:first-child { border-color: var(--line) }
+
+@container (max-width: 730px) {
+  .users-columns { grid-template-columns: minmax(0,1fr) }
+  .users-detail { padding: 18px }
+  .users-columns:has(form) .users-list { display: none }
+  .users-list { max-height: max(165px, 32dvh) }
+  .admin-users .field :is(input,select) { font-size: 16px }
+}
+@media (hover:hover) and (pointer:fine) {
+  .admin-users button:enabled:hover { background-color: var(--color-row-hover) }
+  .admin-users button.users-main:hover { background: var(--color-ink) }
+  .admin-users button.users-deactivate:hover { background: var(--color-risk-bg); color: var(--color-risk-text) }
 }

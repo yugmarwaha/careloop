@@ -6,6 +6,7 @@ Playwright runs these checks in CI with synthetic API responses. See the [fronte
 | --- | --- |
 | `sign-in.pw.ts`, `sign-in-states.pw.ts` | Sign-in, autofill, redirects, errors, retries and the signed-in notification. |
 | `patient-header.pw.ts`, `patient-chart.pw.ts` | Staff navigation, directory search, responsive rows and chart interactions. |
+| `admin.pw.ts` | Inline user creation on phones, pending assignments and keyboard confirmation. |
 | `account.pw.ts` | Keyboard navigation, the account menu and preferences for all roles, password validation, saving and retry. |
 | `my-health.pw.ts` | Category navigation at phone width and printed coverage of all categories. |
 | `portal-home.pw.ts` | Home loading and retry, keyboard navigation, document cards and the two-step concern dialog. |

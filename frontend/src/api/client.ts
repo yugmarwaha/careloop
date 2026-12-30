@@ -615,7 +615,8 @@ export const api = {
     post<StaffAccess>(`/admin/patients/${patientId}/assignments`, { user_id: userId }),
   removeAccess: (patientId: number, userId: number) =>
     request<void>(`/admin/patients/${patientId}/assignments/${userId}`, { method: 'DELETE' }),
-  recentAudit: (limit = 10) => request<AuditEvent[]>(`/audit?limit=${limit}`),
+  recentAudit: (limit = 10, beforeId?: number) =>
+    request<AuditEvent[]>(`/audit?limit=${limit}${beforeId === undefined ? '' : '&before_id=' + beforeId}`),
   /** The whole patient's audit log, newest first. Callers filter by `target_type` and
    * `target_id` for the fact or conflict they show (AuditTrailStrip). */
   patientAudit: (patientId: number, limit = 200) =>

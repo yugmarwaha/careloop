@@ -36,6 +36,8 @@ describe('routes', () => {
       { user: PATIENT, from: '/', to: '/portal' },
       { user: PATIENT, from: '/patients', to: '/portal' },
       { user: PATIENT, from: '/admin', to: '/portal' },
+      { user: PATIENT, from: '/admin/access', to: '/portal' },
+      { user: NURSE, from: '/admin/audit', to: '/patients' },
       { user: NURSE, from: '/portal', to: '/patients' },
       { user: NURSE, from: '/portal/health', to: '/patients' },
     ] as const) {

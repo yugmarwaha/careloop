@@ -4,6 +4,8 @@ import { AuthProvider } from './auth/AuthProvider'
 import { HomeRedirect, RequireRole } from './auth/RequireRole'
 import Layout from './Layout'
 import AccountPage from './pages/AccountPage'
+import AdminAccess from './pages/AdminAccess'
+import AdminAudit from './pages/AdminAudit'
 import AdminPage from './pages/AdminPage'
 import ConflictsPage from './pages/ConflictsPage'
 import DocumentsPage from './pages/DocumentsPage'
@@ -67,7 +69,11 @@ export const routes: RouteObject[] = [
       },
       {
         element: <RequireRole roles={['admin']} />,
-        children: [{ path: 'admin', element: <AdminPage /> }],
+        children: [
+          { path: 'admin', element: <AdminPage /> },
+          { path: 'admin/access', element: <AdminAccess /> },
+          { path: 'admin/audit', element: <AdminAudit /> },
+        ],
       },
       {
         // The patient's own portal (decision raggarwal24/015): one page per rail link.

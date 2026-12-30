@@ -124,6 +124,17 @@ describe('the app shell', () => {
     expect(fetch.mock.calls.filter(([url]) => url === '/api/patients')).toHaveLength(1)
   })
 
+  it('marks only the current admin destination in the shared rail', async () => {
+    renderAt('/admin', { ...CLINICIAN, role: 'admin' })
+    const nav = within(await screen.findByRole('navigation', { name: 'Main' }))
+    for (const name of ['Patient access', 'Audit log', 'Users']) {
+      const link = nav.getByRole('link', { name })
+      fireEvent.click(link)
+      expect(await nav.findByRole('link', { name, current: 'page' })).toBe(link)
+      expect(nav.getAllByRole('link', { current: 'page' })).toHaveLength(1)
+    }
+  })
+
   it('widens the rail to show the words, remembers it, and narrows it again', async () => {
     renderAt('/admin', { ...CLINICIAN, role: 'admin' })
 

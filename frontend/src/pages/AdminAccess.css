@@ -1,0 +1,97 @@
+.access-matrix {
+  --assigned: var(--color-brand-loop-ink);
+  --tint: color-mix(in srgb, var(--assigned) 10%, var(--color-surface));
+  container-type: inline-size;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.access-matrix h1 { margin: 0; font-size: 31px; letter-spacing: -.035em; line-height: 1.2 }
+.access-matrix > p { margin: 7px 0 24px; color: var(--color-ink-muted); font-size: 15px }
+.access-matrix svg { width: 17px; height: 17px; flex: none }
+.access-card { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 16px }
+.access-empty { padding: 52px 15px; text-align: center; color: var(--color-ink-muted) }
+.access-empty svg { width: 29px; height: 29px; color: var(--assigned) }
+.access-empty h2 { margin: 8px 0; color: var(--color-ink); font-size: 20px; letter-spacing: -.025em }
+
+.access-toast, .access-legend, .access-legend :is(span, label), .access-grid button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.access-toast {
+  color: var(--assigned);
+  background: var(--tint);
+  padding: 11px 15px;
+  border-radius: 10px;
+  margin-bottom: 16px;
+}
+.access-legend { padding: 16px clamp(16px, 2vw, 26px); gap: 12px 18px; flex-wrap: wrap }
+.access-legend span:first-child { color: var(--assigned) }
+.access-legend label { flex-wrap: wrap }
+.access-legend input { flex: 1 1 210px; min-width: 0; max-width: 320px; margin-left: auto }
+.access-legend :is(input, select), .access-grid button {
+  font-size: 16px;
+  padding: 9px 12px;
+  background: var(--color-surface);
+  min-height: 44px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 9px;
+}
+.access-grid {
+  overflow: auto;
+  border-radius: 0 0 16px 16px;
+  max-height: 65vh;
+  scroll-padding: calc(20dvh + 60px) 4px 4px 194px;
+}
+.access-grid table { border-spacing: 0; border-collapse: separate }
+.access-grid :is(th, td) {
+  padding: 14px 10px;
+  min-width: 130px;
+  max-width: 220px;
+  font: inherit;
+  font-weight: 620;
+  text-align: center;
+  text-transform: none;
+  letter-spacing: normal;
+  color: inherit;
+  border-top: 1px solid var(--color-border);
+  border-bottom: 0;
+}
+.access-grid th:first-child {
+  position: sticky;
+  left: 0;
+  min-width: 146px;
+  max-width: 190px;
+  text-align: left;
+  padding-left: 18px;
+  border-right: 1px solid var(--color-border);
+  background: var(--color-surface);
+  z-index: 1;
+}
+/* An unusually long name or duplicate-name email must not push the entire grid
+   below its sticky heading. Keep the full identity readable by scrolling. */
+.access-identity { max-height: 20dvh; overflow: auto }
+.access-grid thead th { position: sticky; top: 0; background: var(--color-surface-subtle); z-index: 2 }
+.access-grid thead th:first-child { z-index: 3 }
+.access-grid small { display: block; color: var(--color-ink-muted); font-size: 13px; font-weight: 400 }
+.access-grid button { cursor: pointer; color: var(--color-ink-muted); justify-content: center }
+.access-grid td button { width: 64px; margin: auto; padding: 6px }
+.access-grid th button { margin-top: 8px; font-size: 14px }
+.access-grid button.is-assigned { background: var(--tint); color: var(--assigned); border-color: transparent }
+.access-grid button[aria-disabled=true] { cursor: wait }
+.access-grid button[aria-busy=true] { width: auto; font-size: 13px }
+
+@media (hover: hover) and (pointer: fine) {
+  .access-grid button:not([aria-disabled=true]):hover { box-shadow: inset 0 0 0 2px currentColor }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .access-grid button { transition: transform 160ms var(--ease-out) }
+  .access-grid button:not([aria-disabled=true]):active { transform: scale(.97) }
+}
+@container (max-width: 730px) {
+  .access-grid { scroll-padding-left: 132px }
+  .access-grid th:first-child { min-width: 116px; max-width: 128px; padding-left: 10px }
+  .access-grid :is(td, th) { min-width: 110px }
+  .access-legend input { max-width: none }
+}

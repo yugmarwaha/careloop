@@ -788,3 +788,29 @@ main:focus {
     padding: 0;
   }
 }
+
+.app-shell--admin {
+  --soft: #def3ef;
+  --teal: #096b63;
+}
+
+[data-theme="dark"] .app-shell--admin {
+  --soft: #173e42;
+  --teal: #72e3d1;
+}
+
+/* Both admin confirmations render in a portal outside the shell. */
+.dialog-backdrop:has(.users-confirm, .access-confirm) {
+  grid-template-columns: minmax(0, 1fr);
+}
+.dialog:has(.users-confirm, .access-confirm) {
+  overflow-wrap: anywhere;
+  max-height: calc(100dvh - 2 * var(--space-6));
+  overflow: auto;
+}
+.dialog:has(.users-confirm, .access-confirm) .dialog__actions { flex-wrap: wrap }
+.dialog:has(.users-confirm, .access-confirm) .button--primary {
+  background: var(--color-risk-strong);
+  border-color: transparent;
+  color: var(--color-surface);
+}
