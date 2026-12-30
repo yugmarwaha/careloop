@@ -25,9 +25,8 @@ export interface CitationChipProps {
   facts: CitedFact[]
 }
 
-/** A citation to one source page, "1 · p.2", set small and raised like a superscript
- * after the sentence, in the AI's violet on a dashed edge: the chip belongs to the model's
- * sentence. It opens a popover with the cited facts and **Open original**, so a claim and
+/** A citation to one source page: its number in the Sources list, as a quiet button
+ * after the sentence. It opens a popover with the cited facts and **Open original**, so a claim and
  * its source are on one screen. The facts themselves are clinician-verified, so the
  * popover is neutral, with the reviewer in the human green. A disclosure, not a dialog:
  * Enter or Space toggles it, focus stays on the chip and Tab goes on into the popover,
@@ -74,7 +73,7 @@ export function CitationChip({ number, filename, page, href, facts }: CitationCh
         aria-controls={popoverId}
         onClick={() => setOpen((was) => !was)}
       >
-        {number} · p.{page}
+        {number}
       </button>
       {/* Spans, not divs: the chip sits inside a sentence's <p>. */}
       <span id={popoverId} className="citation-chip__popover" role="group" aria-label={`Source ${number}`} hidden={!open}>

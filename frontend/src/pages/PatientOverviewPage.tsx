@@ -1,6 +1,6 @@
 import { Link } from 'react-router'
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode, type RefObject } from 'react'
-import { CircleCheck, CircleDashed, LoaderCircle, RefreshCw, TriangleAlert } from 'lucide-react'
+import { CircleCheck, LoaderCircle, RefreshCw, TriangleAlert } from 'lucide-react'
 import {
   api,
   documentPageUrl,
@@ -187,18 +187,11 @@ function Overview({ overview, makeButton, canApprove, busy, onApprove, approvedL
             <div className="overview-doc__heading">
               <h2 id={readId}>What the patient will read</h2>
               <p className="overview-doc__meta num">
-                Written {formatDateTime(overview.finished_at ?? overview.created_at)} · asked for by{' '}
-                {overview.requested_by_name}
+                AI-written · {formatDateTime(overview.finished_at ?? overview.created_at)} · {overview.requested_by_name}
               </p>
             </div>
             {makeButton}
           </header>
-          <div className="overview-doc__paper">
-            <p className="overview-doc__ai-mark">
-              <CircleDashed aria-hidden="true" focusable="false" size={14} />
-              AI-written in plain language
-            </p>
-          </div>
           <section aria-labelledby={sourcesId}>
             <div className="overview-doc__labels">
               <span aria-hidden="true">Patient wording</span>
@@ -226,9 +219,11 @@ function Overview({ overview, makeButton, canApprove, busy, onApprove, approvedL
                 </li>
               ))}
             </ol>
-            <p className="overview-doc__checks">
-              {dropped === 1 ? '1 sentence was' : `${dropped} sentences were`} removed by the checks
-            </p>
+            {dropped > 0 && (
+              <p className="overview-doc__checks">
+                {dropped === 1 ? '1 sentence was' : `${dropped} sentences were`} removed by the checks
+              </p>
+            )}
           </section>
         </section>
       </div>

@@ -79,49 +79,32 @@
   padding: var(--space-5);
 }
 
-/* The AI marker: violet on a dashed edge, as every piece of model output is. */
-.summary-page__ai-mark {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  margin: 0 0 var(--space-5);
-  padding: 2px var(--space-2);
-  font-size: var(--text-12);
-  font-weight: var(--weight-medium);
-  line-height: var(--leading-tight);
-  color: var(--color-ai-text);
-  background: var(--color-ai-bg);
-  border: 1px dashed var(--color-ai-border);
-  border-radius: var(--radius-sm);
-}
-
 .summary-doc__body {
   margin: 0;
   font-size: var(--text-16);
-  line-height: 1.75;
+  line-height: var(--leading-prose);
   color: var(--color-ink);
 }
 
-/* A sentence lights up faintly with the AI's tint while its chip or text is pointed
-   at, so a claim and its citations read as one. */
+/* A sentence is tinted while its citation or text is pointed at, so a claim and its citations read as one. */
 .summary-page__sentence {
   border-radius: var(--radius-sm);
   display: grid;
   grid-template-columns: minmax(0, 1fr) 8rem auto;
   align-items: center;
-  gap: .25rem .75rem;
-  padding: .65rem 0;
+  gap: .25rem var(--space-4);
+  padding: .375rem var(--space-2);
   overflow-wrap: anywhere;
 }
 
 .summary-page__sentence:hover,
 .summary-page__sentence:has(.citation-chip__button[aria-expanded='true']) {
-  background: var(--color-ai-bg);
+  background: var(--color-row-hover);
 }
 
 .summary-doc__footer {
-  margin: var(--space-8) 0 0;
-  padding-top: var(--space-3);
+  margin: var(--space-2) 0 0;
+  padding-top: var(--space-4);
   font-size: var(--text-13);
   color: var(--color-ink-subtle);
   border-top: 1px solid var(--color-border);
@@ -158,7 +141,7 @@
   width: 1%;
   padding-left: var(--space-4);
   font-weight: var(--weight-semibold);
-  color: var(--color-ai-text);
+  color: var(--color-ink-muted);
   white-space: nowrap;
 }
 
@@ -214,13 +197,12 @@
 }
 
 /* Paper gets the summary and its sources, with any notice (an out-of-date summary must
-   say so on paper too), but no buttons, AI chip or links; the sources go under the
+   say so on paper too), but no buttons or links; the sources go under the
    summary, and the chips print as "[1]" (CitationChip.css). */
 @media print {
   .summary-page .button,
   .summary-doc__actions,
   .summary-doc__copied,
-  .summary-page__ai-mark,
   .summary-sources__view {
     display: none;
   }
@@ -257,15 +239,15 @@
   }
 }
 
-.summary-group { display: grid; grid-template-columns: 22% minmax(0, 1fr); gap: 1rem; border-top: 1px solid var(--color-border); padding: .75rem 0; }
-.summary-group h3 { margin: .65rem 0 0; font-size: var(--text-16); color: var(--color-accent); }
+.summary-group { display: grid; grid-template-columns: 11rem minmax(0, 1fr); gap: var(--space-4); padding: var(--space-4) 0; }
+.summary-group:first-child { padding-top: 0; }
+.summary-group + .summary-group { border-top: 1px solid var(--color-border); }
+.summary-group h3 { margin: 0; padding: .375rem 0; font-size: var(--text-16); line-height: var(--leading-prose); }
 .summary-page__when { grid-area: 1 / 2; color: var(--color-ink-muted); font-size: var(--text-13); text-align: right; }
-.summary-page__citations { grid-area: 1 / 3; display: flex; gap: .2rem; flex-wrap: wrap; justify-content: end; max-width: 8rem; }
+.summary-page__citations { grid-area: 1 / 3; display: flex; gap: var(--space-1); flex-wrap: wrap; justify-content: end; max-width: 8rem; }
 .summary-page__citations .citation-chip__popover:not([hidden]) { right: 0; left: auto; }
 @media (max-width: 48rem) {
   .summary-group { display: block; }
-  .summary-page__sentence { grid-template-columns: 1fr auto; }
-  .summary-page__sentence > :first-child { grid-column: 1 / -1; }
+  .summary-page__sentence { grid-template-columns: minmax(0, 1fr) auto; padding-inline: 0; }
   .summary-page__when { grid-area: 2 / 1; text-align: left; }
-  .summary-page__citations { grid-area: 2 / 2; }
 }

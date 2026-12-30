@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react'
-import { CircleDashed, ClipboardCopy, ExternalLink, LoaderCircle, Printer, RefreshCw } from 'lucide-react'
+import { ClipboardCopy, ExternalLink, LoaderCircle, Printer, RefreshCw } from 'lucide-react'
 import { api, documentPageUrl, errorMessage, type Summary, type SummaryView } from '../api/client'
 import { useAuth } from '../auth/context'
 import { Button, CitationChip, Card, CountPill, Notice, StateMessage } from '../components'
@@ -178,12 +178,12 @@ export default function SummaryPage() {
   )
 }
 
-/** The paper's AI mark: the model wrote it, and how many reviewed facts it cites. Only
+/** The subtitle's first words: the model wrote it, and how many reviewed facts it cites. Only
  * approved and corrected facts reach the model (backend/app/summary.py), so every cited
  * fact is one a clinician confirmed; the screen calls an approved fact "verified". */
 function writtenBy(summary: Summary): string {
   const count = new Set(summary.sentences.flatMap((s) => s.citations.map((c) => c.fact_id))).size
-  return `AI-written · cites ${count} verified ${count === 1 ? 'fact' : 'facts'}`
+  return `AI-written from ${count} verified ${count === 1 ? 'fact' : 'facts'}`
 }
 
 /** The summary as plain text for a clinic note: each sentence with its source numbers,
@@ -232,7 +232,7 @@ function SummaryCard({ summary, newButton }: { summary: Summary; newButton: Reac
           <div className="summary-doc__heading">
             <h2 id={headingId}>Patient record summary</h2>
             <p className="summary-doc__meta num">
-              Generated {formatDateTime(summary.finished_at ?? summary.created_at)} by {summary.requested_by_name}
+              {writtenBy(summary)} · {formatDateTime(summary.finished_at ?? summary.created_at)} · {summary.requested_by_name}
             </p>
           </div>
           <div className="summary-doc__actions">
@@ -249,10 +249,6 @@ function SummaryCard({ summary, newButton }: { summary: Summary; newButton: Reac
           {copied}
         </p>
         <div className="summary-doc__paper">
-          <p className="summary-page__ai-mark">
-            <CircleDashed aria-hidden="true" focusable="false" size={14} />
-            {writtenBy(summary)}
-          </p>
           <div className="summary-doc__body">
             {sections.map(([category, sentences]) => (
               <section key={category} className="summary-group">
@@ -277,9 +273,7 @@ function SummaryCard({ summary, newButton }: { summary: Summary; newButton: Reac
                             )
                           })}
                         </span>
-                        <span className="summary-page__when">
-                          {date ? formatDate(date) : numbers.length === 1 ? '1 source' : numbers.length + ' sources'}
-                        </span>
+                        {date && <span className="summary-page__when num">{formatDate(date)}</span>}
                       </div>
                     )
                   })}
@@ -288,8 +282,8 @@ function SummaryCard({ summary, newButton }: { summary: Summary; newButton: Reac
             ))}
           </div>
           <p className="summary-doc__footer">
-            Rejected and pending facts are not included.{' '}
-            {dropped === 1 ? '1 sentence was' : `${dropped} sentences were`} removed by the citation check.
+            Rejected and pending facts are not included.
+            {dropped > 0 && ` ${dropped === 1 ? '1 sentence was' : `${dropped} sentences were`} removed by the citation check.`}
           </p>
         </div>
       </section>

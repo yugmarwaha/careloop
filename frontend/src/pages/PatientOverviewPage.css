@@ -48,27 +48,6 @@
   color: var(--color-ink-subtle);
 }
 
-/* The paper: the patient's words at 18/1.7, one reading column centred on the card. */
-.overview-doc__paper {
-  margin: 0 auto;
-  padding: var(--space-4) var(--space-5) 0;
-}
-
-.overview-doc__ai-mark {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  margin: 0 0 var(--space-5);
-  padding: 2px var(--space-2);
-  font-size: var(--text-12);
-  font-weight: var(--weight-medium);
-  line-height: var(--leading-tight);
-  color: var(--color-ai-text);
-  background: var(--color-ai-bg);
-  border: 1px dashed var(--color-ai-border);
-  border-radius: var(--radius-sm);
-}
-
 .patient-overview-page__patient-view {
   margin: 0;
   font-size: var(--text-18);
@@ -86,15 +65,14 @@
   border-top: 1px solid var(--color-border);
   overflow-wrap: anywhere;
 }
-.overview-doc__labels { background: var(--color-accent-tint); color: var(--color-accent); font-size: var(--text-14); font-weight: var(--weight-semibold); padding-block: .6rem; }
+.overview-doc__labels { background: var(--color-surface-subtle); color: var(--color-ink-muted); font-size: var(--text-13); font-weight: var(--weight-semibold); padding-block: .6rem; }
 .overview-doc__labels h3 { font: inherit; margin: 0; }
 .overview-doc__checks { margin: 0; padding: 1rem 1.25rem; border-top: 1px solid var(--color-border); }
 .overview-doc__sources, .overview-doc__checks { font-size: var(--text-13); color: var(--color-ink-muted); }
 .overview-doc__mobile-label { display: none; }
-.overview-doc__sources { padding: .75rem; border-radius: var(--radius-md); background: var(--color-accent-tint); }
 .overview-doc__sources > div { display: flow-root; }
 .overview-doc__sources > div + div { margin-top: .75rem; }
-.overview-doc__sources blockquote { font-size: var(--text-14); margin: 0 0 .4rem; padding-left: .75rem; border-left: 2px solid var(--color-accent); color: var(--color-ink); }
+.overview-doc__sources blockquote { font-size: var(--text-14); margin: 0 0 .4rem; color: var(--color-ink); }
 .overview-doc__sources .citation-chip { float: right; }
 .overview-doc__sources .citation-chip__popover:not([hidden]) { right: 0; left: auto; }
 @media (max-width: 48rem) {

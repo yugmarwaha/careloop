@@ -1,12 +1,11 @@
-/* CitationChip: a small raised citation after a sentence, in the AI's violet on a dashed
-   edge (the AI marker, as on StatusLabel's ai tone), with its popover. The popover floats,
+/* CitationChip: a source's number after a sentence, with its popover. The popover floats,
    so it casts a shadow (--shadow-float). Every part is a span, since the chip sits inside
    a <p>. Values come from styles/tokens.css. */
 .citation-chip {
   position: relative;
   display: inline-block;
   margin-left: 2px;
-  vertical-align: 0.4em;
+  vertical-align: middle;
   line-height: 1;
 }
 
@@ -19,31 +18,28 @@
   flex: none;
 }
 
-/* 18 px high, 12 px figures: it reads as a footnote mark, yet keeps a usable target
-   through its padding. */
+/* 24 px, the smallest comfortable target (WCAG 2.5.8). */
 .citation-chip__button {
-  display: inline-flex;
-  align-items: center;
-  height: 1.125rem;
-  padding: 0 5px;
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.5rem;
+  height: 1.5rem;
+  padding: 0 var(--space-1);
   font: inherit;
-  font-family: var(--font-sans);
-  font-size: var(--text-12);
-  font-weight: var(--weight-semibold);
-  font-variant-numeric: var(--font-numeric);
+  font-size: var(--text-13);
+  font-weight: var(--weight-medium);
   line-height: 1;
-  white-space: nowrap;
-  color: var(--color-ai-text);
-  background: var(--color-ai-bg);
-  border: 1px dashed var(--color-ai-border);
-  border-radius: var(--radius-sm);
+  color: var(--color-neutral-text);
+  background: var(--color-neutral-bg);
+  border: 0;
+  border-radius: var(--radius-md);
   cursor: pointer;
 }
 
 .citation-chip__button:hover,
 .citation-chip__button[aria-expanded='true'] {
-  border-style: solid;
-  border-color: var(--color-ai-text);
+  color: var(--color-selection-ink);
+  background: var(--color-selection-tint);
 }
 
 .citation-chip__button:focus-visible {
@@ -102,9 +98,8 @@
   padding: 0 4px;
   font-size: var(--text-12);
   font-weight: var(--weight-semibold);
-  color: var(--color-ai-text);
-  background: var(--color-ai-bg);
-  border: 1px dashed var(--color-ai-border);
+  color: var(--color-neutral-text);
+  background: var(--color-neutral-bg);
   border-radius: var(--radius-sm);
 }
 
@@ -154,7 +149,7 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .citation-chip__button {
-    transition: border-color var(--motion-fast);
+    transition: color var(--motion-fast), background var(--motion-fast);
   }
 }
 
