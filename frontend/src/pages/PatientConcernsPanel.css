@@ -1,106 +1,168 @@
-/* Patient concerns: a compact inbox above the Documents card. Each concern is one
-   row: what it is about and when, the patient's words, the fact link, and an answer
-   line. Caution amber marks only the title icon and the count. */
-.patient-concerns__card {
-  margin-bottom: var(--space-4);
+.patient-concerns {
+  --reply-accent: var(--color-brand-loop-ink);
+  --reply-pad: clamp(15px, 2vw, 22px);
+  container-type: inline-size;
+  border: 1px solid var(--color-border);
+  border-radius: 15px;
+  background: var(--color-surface);
+  margin-bottom: 20px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
 }
 
-.patient-concerns__title {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.patient-concerns__title-icon {
+.patient-concerns svg {
   flex: none;
+  stroke-width: 1.85;
+}
+
+.patient-concerns__header,
+.patient-concerns__sent,
+.patient-concern__head,
+.patient-concern__actions,
+.patient-concern__links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.patient-concerns__header {
+  padding: 15px var(--reply-pad);
+}
+
+.patient-concerns__header h2 {
+  font-size: 17px;
+  letter-spacing: -.02em;
+  margin: 0;
+}
+
+.patient-concerns__header svg,
+.patient-concern__head svg {
+  color: var(--reply-accent);
+}
+
+.patient-concerns__header span {
+  background: var(--color-caution-bg);
   color: var(--color-caution-text);
+  padding: 3px 9px;
+  border-radius: 30px;
+  font-size: 12px;
+  font-weight: 600;
 }
 
-.patient-concerns__card .card__header {
-  justify-content: flex-start;
+.patient-concerns__sent:not(:empty),
+.patient-concerns__empty {
+  padding: 12px var(--reply-pad);
+  border-radius: 10px;
+  margin: 0 12px 12px;
 }
 
-.patient-concerns__list > li + li {
+.patient-concerns__sent {
+  color: var(--reply-accent);
+  background: color-mix(in srgb, var(--reply-accent) 9%, var(--color-surface));
+  scroll-margin-top: var(--sticky-top, var(--topbar-height));
+}
+
+.patient-concerns__empty {
+  color: var(--color-ink-muted);
+  background: var(--color-page);
+}
+
+.patient-concern {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 24px;
+  padding: 17px var(--reply-pad);
   border-top: 1px solid var(--color-border);
 }
 
-/* A concern: what it is about and the patient's words on the left, the answer on the
-   right, so each concern is one compact row. */
-.patient-concern {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(18rem, 28rem);
-  gap: var(--space-3) var(--space-6);
-  align-items: start;
-  padding: var(--space-4) var(--space-5);
-}
-
-.patient-concern__body {
-  display: grid;
-  gap: var(--space-1);
-  min-width: 0;
-}
-
-.patient-concern__head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0 var(--space-2);
-}
-
-.patient-concern__about {
+.patient-concern__head h3 {
   margin: 0;
-  font-size: var(--text-14);
-  font-weight: var(--weight-semibold);
-  color: var(--color-ink);
+  font-size: 15px;
+  font-weight: 600;
 }
 
-.patient-concern__meta {
-  font-size: var(--text-13);
-  color: var(--color-ink-subtle);
+.patient-concern__head time {
+  color: var(--color-ink-muted);
+  font-size: 13px;
 }
 
-/* The patient's own words, quoted under a hairline rule, never styled as staff text. */
 .patient-concern__message {
-  margin: var(--space-1) 0 0;
-  padding-left: var(--space-3);
-  max-width: var(--measure);
-  font-size: var(--text-14);
-  line-height: var(--leading-prose);
-  color: var(--color-ink);
+  margin: 7px 0 0;
+  font-size: 14px;
+  line-height: 1.5;
   white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  border-left: 2px solid var(--color-border-strong);
+  max-width: 76ch;
 }
 
-.patient-concern__fact {
+.patient-concern__links :is(button, a) {
   display: inline-flex;
   align-items: center;
-  gap: 2px;
-  justify-self: start;
-  margin-top: var(--space-1);
-  font-size: var(--text-13);
-  font-weight: var(--weight-medium);
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--reply-accent);
+  font: 600 13px/1.45 var(--font-sans);
+  min-height: 32px;
+  cursor: pointer;
 }
 
-/* The answer: a short textarea that grows by hand, with Answer at its foot. */
-.patient-concern__answer {
-  display: flex;
-  align-items: flex-end;
-  gap: var(--space-2);
+.patient-concern__links button:disabled {
+  opacity: .65;
+  cursor: wait;
 }
 
-.patient-concern__answer .field {
-  flex: 1;
-  min-width: 0;
+.patient-concern .field {
   margin: 0;
 }
 
-.patient-concern__answer .field textarea {
-  min-height: 3.5rem;
+.patient-concern .field textarea {
+  display: block;
+  font: inherit;
+  min-height: 64px;
+  padding: 10px 12px;
+  border-radius: 9px;
+  scroll-margin-top: var(--sticky-top, var(--topbar-height));
 }
 
-@media (max-width: 63.9375rem) {
-  .patient-concern {
-    grid-template-columns: 1fr;
-  }
+.patient-concern__actions {
+  margin-top: 7px;
+  justify-content: flex-end;
+}
+
+.patient-concern__actions small {
+  margin-right: auto;
+  font-size: 12px;
+  color: var(--color-ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.patient-concern__actions .button {
+  min-height: 35px;
+  height: auto;
+  padding: 7px 11px;
+  font-size: 13px;
+  white-space: normal;
+  border-radius: 8px;
+}
+
+.patient-concern__actions .button:enabled {
+  color: var(--color-surface);
+  background: var(--reply-accent);
+  border-color: transparent;
+}
+
+@container (max-width: 650px) {
+  .patient-concern { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .patient-concern .field textarea { font-size: 16px; }
+}
+
+@media (pointer: coarse) {
+  .patient-concern__actions .button, .patient-concern__links :is(button, a) { min-height: 44px; }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .patient-concern__links button:enabled:hover { text-decoration: underline; text-underline-offset: 3px; }
+  .patient-concern__actions .button:enabled:hover { background: var(--color-ink); }
 }

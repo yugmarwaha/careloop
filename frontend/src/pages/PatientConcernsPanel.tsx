@@ -1,158 +1,168 @@
-import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
-import { ArrowUpRight, MessageCircleWarning } from 'lucide-react'
-import { api, CONCERN_MAX, errorMessage, type Concern } from '../api/client'
-import { Button, CountPill, Field, Notice } from '../components'
-import { documentTypeName, formatDate } from '../format'
+import { ArrowUpRight, CheckCircle2, FileText, MessagesSquare, Pill, Send } from 'lucide-react'
+import { api, CONCERN_MAX, errorMessage, type Concern, type PatientDocument } from '../api/client'
+import { Button, Field, StateMessage } from '../components'
+import { usePreferences, useText } from '../preferences/context'
+import { portalDate, portalType } from './portal/words'
 import './PatientConcernsPanel.css'
 
-/** **Patient concerns** above the Documents card (decision raggarwal24/015): an inbox of
- * each open "Something looks wrong" from the patient's portal, with what it is about,
- * the patient's message, when, a link to the fact, and **Answer**, which the patient
- * reads in Messages. A concern changes no fact: a clinician who finds it right corrects
- * the fact through the normal review, or staff hide the document.
- *
- * With nothing open the panel shows nothing, but its status region stays on the page,
- * so the answer to the last one is still announced (decision raggarwal24/010). */
-export function PatientConcernsPanel({ patientId, onAnswered, focusWhenEmpty }: {
+interface PanelProps {
+  documents: PatientDocument[] | null
   patientId: number
-  /** After an answer: the heading's count and the tab badge go down by one. */
+  patientName?: string
   onAnswered: () => void
-  /** The id of the element to focus once the last concern is answered. */
-  focusWhenEmpty: string
-}) {
+  onSource: (documentId: number) => void
+  sourceDisabled: boolean
+}
+
+function subject(concern: Concern) {
+  return concern.fact_name || concern.document_filename
+}
+
+/** Keep drafts in rows keyed to their concern. Sending removes only the answered row. */
+export function PatientConcernsPanel({ documents, onAnswered, ...props }: PanelProps) {
+  const { patientId, patientName } = props
+  const words = useText().staffReplies
   const headingId = useId()
   const [concerns, setConcerns] = useState<Concern[] | null>(null)
-  const [error, setError] = useState<string | null>(null)
-  const [announcement, setAnnouncement] = useState('')
-  const [answeredCount, setAnsweredCount] = useState(0)
-  const panel = useRef<HTMLDivElement>(null)
+  const [error, setError] = useState<string>()
+  const [attempt, retry] = useState(0)
+  const [sending, setSending] = useState<number | null>(null)
+  const [sent, setSent] = useState<Concern>()
+  const status = useRef<HTMLDivElement>(null)
 
-  const load = useCallback(() => {
-    api.patientConcerns(patientId, 'open').then(
-      (open) => {
-        setConcerns(open)
-        setError(null)
-      },
-      (caught: unknown) => setError(errorMessage(caught)),
-    )
-  }, [patientId])
-  useEffect(load, [load])
-
-  // After an answer the form is gone, so focus goes to the next concern's heading, or,
-  // with none left, to the documents below.
   useEffect(() => {
-    if (answeredCount === 0) return
-    const next = panel.current?.querySelector<HTMLElement>('.patient-concern h3')
-    ;(next ?? document.getElementById(focusWhenEmpty))?.focus()
-  }, [answeredCount, focusWhenEmpty])
+    let live = true
+    api.patientConcerns(patientId, 'open').then(
+      rows => { if (live) setConcerns(rows) },
+      caught => { if (live) setError(errorMessage(caught)) },
+    )
+    return () => { live = false }
+  }, [patientId, attempt])
 
-  function answered(concern: Concern) {
-    const rest = (concerns ?? []).filter((c) => c.id !== concern.id)
-    setConcerns(rest)
-    setAnnouncement('Your answer is sent. The patient reads it in Messages.')
-    onAnswered()
-    setAnsweredCount((n) => n + 1)
+  useEffect(() => {
+    if (sent) status.current?.focus()
+  }, [sent])
+
+  async function reply(concern: Concern, answer: string) {
+    if (sending !== null) return
+    setSending(concern.id)
+    try {
+      await api.answerConcern(concern.id, answer)
+      setConcerns(rows => rows?.filter(row => row.id !== concern.id) ?? [])
+      setSent(concern)
+      onAnswered()
+    } finally {
+      setSending(null)
+    }
   }
 
+  const source = sent && documents?.find(doc => doc.id === sent.document_id)
+  const confirmation = !source ? words.saved : source.portal_hidden_at ? words.hidden : words.sent(patientName)
+
   return (
-    <div ref={panel} className="patient-concerns">
-      <p className="visually-hidden" role="status">
-        {announcement}
-      </p>
-      {error && concerns === null && (
-        <Notice tone="error">The patient's concerns could not be loaded. {error}</Notice>
-      )}
-      {concerns && concerns.length > 0 && (
-        <section className="card card--flush patient-concerns__card" aria-labelledby={headingId}>
-          <header className="card__header">
-            <h2 id={headingId} className="patient-concerns__title">
-              <MessageCircleWarning className="patient-concerns__title-icon" aria-hidden="true" focusable="false" size={16} />
-              Patient concerns
-            </h2>
-            <CountPill count={concerns.length} unit="open" tone="caution" />
-          </header>
-          <ul className="plain-list patient-concerns__list">
-            {concerns.map((concern) => (
-              <li key={concern.id}>
-                <ConcernItem patientId={patientId} concern={concern} onAnswered={answered} />
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-    </div>
+    <section className="patient-concerns" aria-labelledby={headingId}>
+      <header className="patient-concerns__header">
+        <MessagesSquare size={19} aria-hidden="true" />
+        <h2 id={headingId}>{words.title}</h2>
+        {concerns && <span>{words.open(concerns.length)}</span>}
+      </header>
+      <div role="status" ref={status} tabIndex={-1} className="patient-concerns__sent">
+        {sent && <><CheckCircle2 size={17} aria-hidden="true" />{subject(sent)} · {confirmation}</>}
+      </div>
+      {error ? (
+        <StateMessage variant="error" onRetry={() => { setError(undefined); retry(n => n + 1) }}>
+          {words.failed} {error}
+        </StateMessage>
+      ) : !concerns ? (
+        <StateMessage variant="loading" label={words.loading} rows={1} />
+      ) : !concerns.length && !sent ? (
+        <p className="patient-concerns__empty">{words.empty(patientName)}</p>
+      ) : concerns.map(concern => (
+        <ConcernItem key={concern.id} {...props} concern={concern} sending={sending} onReply={reply} />
+      ))}
+    </section>
   )
 }
 
-/** What a concern is about, for staff: the fact's name, or the document. */
-function concernSubject(concern: Concern): string {
-  return concern.fact_name ?? `${documentTypeName(concern.doc_type)} ${concern.document_filename}`
+interface RowProps extends Omit<PanelProps, 'onAnswered' | 'documents'> {
+  concern: Concern
+  sending: number | null
+  onReply: (concern: Concern, answer: string) => Promise<void>
 }
 
-function ConcernItem({ patientId, concern, onAnswered }: {
-  patientId: number
-  concern: Concern
-  onAnswered: (concern: Concern) => void
-}) {
-  const titleId = useId()
+function ConcernItem({ patientId, patientName, concern, onSource, sourceDisabled, sending, onReply }: RowProps) {
+  const { text: { staffReplies: words }, language } = usePreferences()
+  const countId = useId()
+  const input = useRef<HTMLTextAreaElement>(null)
   const [answer, setAnswer] = useState('')
-  const [refused, setRefused] = useState<string | null>(null)
-  const [sending, setSending] = useState(false)
+  const [refused, setRefused] = useState<string>()
+  const title = subject(concern)
+  const spanish = language === 'es'
+  const source = portalType(concern.doc_type, spanish)
+  const busy = sending === concern.id
+  const Icon = concern.fact_id === null ? FileText : Pill
 
   async function send(event: FormEvent) {
     event.preventDefault()
-    if (!answer.trim()) {
-      setRefused('Write an answer for the patient.')
+    if (sending !== null) return
+    if (!answer.trim() || answer.length > CONCERN_MAX) {
+      setRefused(words.required(CONCERN_MAX))
+      input.current?.focus()
       return
     }
-    setSending(true)
+    setRefused(undefined)
     try {
-      onAnswered(await api.answerConcern(concern.id, answer))
+      await onReply(concern, answer.trim())
     } catch (caught) {
       setRefused(errorMessage(caught))
-      setSending(false)
+      input.current?.focus()
     }
   }
 
   return (
-    <article className="patient-concern" aria-labelledby={titleId}>
-      <div className="patient-concern__body">
+    <article className="patient-concern" aria-label={words.subject(title)}>
+      <div>
         <div className="patient-concern__head">
-          <h3 id={titleId} tabIndex={-1} className="patient-concern__about">
-            About {concernSubject(concern)}
-          </h3>{' '}
-          <span className="patient-concern__meta">
-            Sent <time dateTime={concern.created_at} className="num">{formatDate(concern.created_at)}</time>
-          </span>
+          <Icon size={17} aria-hidden="true" />
+          <h3>{title}</h3>
+          <time dateTime={concern.created_at}>{portalDate(concern.created_at, spanish)}</time>
         </div>
         <p className="patient-concern__message">{concern.message}</p>
-        {concern.fact_id !== null && (
-          <Link className="patient-concern__fact" to={`/patients/${patientId}/facts?fact=${concern.fact_id}`}>
-            See {concern.fact_name ?? 'the fact'} on the Facts tab
-            <ArrowUpRight aria-hidden="true" focusable="false" size={14} />
-          </Link>
-        )}
+        <div className="patient-concern__links">
+          <button type="button" disabled={sourceDisabled} onClick={() => onSource(concern.document_id)}
+            aria-label={`${source} · ${concern.document_filename}`}>
+            {source}<ArrowUpRight aria-hidden="true" size={15} />
+          </button>
+          {concern.fact_id !== null && (
+            <Link to={`/patients/${patientId}/facts?fact=${concern.fact_id}`}>{words.fact(concern.fact_name)}</Link>
+          )}
+        </div>
       </div>
-      <form className="patient-concern__answer" onSubmit={send} noValidate>
-        <Field label="Answer for the patient" error={refused ?? undefined} required labelHidden>
-          {(control) => (
+      <form onSubmit={send} noValidate>
+        <Field label={words.label(title)} error={refused} labelHidden>
+          {control => (
             <textarea
               {...control}
+              aria-describedby={[control['aria-describedby'], countId].filter(Boolean).join(' ')}
+              required
               rows={2}
+              ref={input}
+              readOnly={busy}
               maxLength={CONCERN_MAX}
-              placeholder="Answer for the patient…"
+              placeholder={words.placeholder(patientName)}
               value={answer}
-              onChange={(event) => {
-                setAnswer(event.target.value)
-                setRefused(null)
-              }}
+              onChange={event => { setAnswer(event.target.value); setRefused(undefined) }}
             />
           )}
         </Field>
-        <Button type="submit" disabled={sending}>
-          {sending ? 'Sending…' : 'Answer'}
-        </Button>
+        <div className="patient-concern__actions">
+          <small id={countId}>{answer.length}/{CONCERN_MAX}</small>
+          <Button type="submit" icon={busy ? undefined : Send} variant="primary" disabled={sending !== null}>
+            {busy ? words.sending : words.send}
+          </Button>
+        </div>
       </form>
     </article>
   )

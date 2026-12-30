@@ -10,3 +10,4 @@ Playwright runs these checks in CI with synthetic API responses. See the [fronte
 | `account.pw.ts` | Keyboard navigation, the account menu and preferences for all roles, password validation, saving and retry. |
 | `my-health.pw.ts` | Category navigation at phone width and printed coverage of all categories. |
 | `portal-home.pw.ts` | Home loading and retry, keyboard navigation, document cards and the two-step concern dialog. |
+| `reader-controls.pw.ts` | Staff Reader keyboard navigation, inline replies on a phone in dark mode, and portal visibility confirmation, retry and restoration. |

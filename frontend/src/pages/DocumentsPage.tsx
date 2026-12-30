@@ -30,7 +30,7 @@ import {
 } from '../components'
 import { documentTypeName, formatDate } from '../format'
 import { PatientConcernsPanel } from './PatientConcernsPanel'
-import { PortalHiddenNote, PortalToggle } from './PortalVisibility'
+import { PortalBadge, PortalVisibility } from './PortalVisibility'
 import { highlight } from '../evidence'
 import { useChartEvidence, type WorkspaceContext } from './workspace'
 import './DocumentsPage.css'
@@ -39,14 +39,13 @@ import './DocumentsPage.css'
  * takes 10 to 60 seconds, so 2 seconds shows each change soon without loading the API. */
 export const POLL_MS = 2000
 
-/** The Documents card's heading, which `PatientConcernsPanel` focuses after the last answer. */
-export const DOCUMENTS_HEADING = 'documents-heading'
+const DOCUMENTS_HEADING = 'documents-heading'
 
 /** The files the picker offers; the backend still checks the type from the first bytes. */
 const ACCEPT = '.pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg'
 
 export default function DocumentsPage() {
-  const { patientId, reloadPatient } = useOutletContext<WorkspaceContext>()
+  const { patientId, patient, reloadPatient } = useOutletContext<WorkspaceContext>()
   const [params, setParams] = useSearchParams()
   const selected = params.get('document')
   const select = useCallback((id: number | null) => {
@@ -70,6 +69,7 @@ export default function DocumentsPage() {
   // Read to screen readers: an upload, a Retry, and a document finishing reading. A
   // failed document outside the active pane also needs its status announced.
   const [announcement, setAnnouncement] = useState('')
+  const [portalNotice, setPortalNotice] = useState<{ id: number; hiddenAt: string | null; words: string }>()
   const statuses = useRef(new Map<number, DocumentStatus>())
 
   // The upload form: whether it is open, the file picked or dropped for it, and the
@@ -87,10 +87,17 @@ export default function DocumentsPage() {
     openButton.current?.focus()
   }, [formOpen])
 
+  // A poll can finish after a later poll or a visibility change. Apply snapshots in
+  // request order without discarding every response when a load takes over two seconds.
+  const requests = useRef(0)
+  const applied = useRef(0)
   const load = useCallback(
-    () =>
-      api.documents(patientId).then(
+    () => {
+      const request = ++requests.current
+      return api.documents(patientId).then(
         (list) => {
+          if (request < applied.current) return
+          applied.current = request
           const finished = list.filter(
             (d) => d.status === 'done' && ['queued', 'reading'].includes(statuses.current.get(d.id) ?? ''),
           )
@@ -102,8 +109,11 @@ export default function DocumentsPage() {
           setDocuments(list)
           setError(null)
         },
-        (caught: unknown) => setError(errorMessage(caught)),
-      ),
+        (caught: unknown) => {
+          if (request >= applied.current) setError(errorMessage(caught))
+        },
+      )
+    },
     [patientId],
   )
 
@@ -171,7 +181,8 @@ export default function DocumentsPage() {
   const portalChanged = useCallback(
     (document: PatientDocument, words: string) => {
       replace(document)
-      setAnnouncement(words)
+      applied.current = ++requests.current
+      setPortalNotice({ id: document.id, hiddenAt: document.portal_hidden_at, words })
     },
     [replace],
   )
@@ -237,6 +248,36 @@ export default function DocumentsPage() {
   const missing = selected !== null && documents !== null && !documents.some(doc => String(doc.id) === selected)
   const current = missing ? undefined : rows?.find(doc => String(doc.id) === selected) ?? rows?.[0]
   const preview = useRef<HTMLElement>(null)
+  const unavailable = useRef<HTMLParagraphElement>(null)
+  const requestedSource = useRef<number | null>(null)
+
+  if (portalNotice && (formOpen || current?.id !== portalNotice.id || current.portal_hidden_at !== portalNotice.hiddenAt)) {
+    setPortalNotice(undefined)
+  }
+
+  function openSource(documentId: number) {
+    if (!formOpen && !query && selected === String(documentId)) {
+      const target = missing ? unavailable.current : preview.current
+      target?.focus()
+      target?.scrollIntoView?.({ block: 'start' })
+      return
+    }
+    requestedSource.current = documentId
+    search('')
+    if (formOpen) closeForm(false, documentId)
+    else select(documentId)
+  }
+
+  // Focus only after the URL and the filtered list both point at the requested source.
+  useEffect(() => {
+    const id = requestedSource.current
+    if (id === null || params.get('document') !== String(id) || formOpen) return
+    const target = missing ? unavailable.current : current?.id === id ? preview.current : null
+    if (!target) return
+    requestedSource.current = null
+    target.focus()
+    target.scrollIntoView?.({ block: 'start' })
+  }, [params, current, missing, formOpen, query])
 
   return (
     <div className="documents-page">
@@ -245,7 +286,9 @@ export default function DocumentsPage() {
       </p>
       {/* A failed reload keeps the list it has and says so above it. */}
       {error && documents !== null && <Notice tone="error">{error}</Notice>}
-      <PatientConcernsPanel patientId={patientId} onAnswered={reloadPatient} focusWhenEmpty={DOCUMENTS_HEADING} />
+      <PatientConcernsPanel patientId={patientId} patientName={patient?.full_name} onAnswered={reloadPatient}
+        documents={documents} onSource={openSource} sourceDisabled={sending || !documents} />
+      <div role="status" className="documents-portal-notice">{portalNotice?.words}</div>
       <section className="documents-card" aria-labelledby={DOCUMENTS_HEADING} {...dropHandlers}>
         <header className="documents-toolbar">
           <h2 id={DOCUMENTS_HEADING} tabIndex={-1} className="documents-card__title">
@@ -290,6 +333,7 @@ export default function DocumentsPage() {
                 </div>
                 {rows.map(doc => (
                   <button key={doc.id} className="document-record" type="button" aria-label={doc.filename}
+                    aria-describedby={`portal-status-${doc.id}`}
                     disabled={sending} aria-pressed={!formOpen && current === doc}
                     onClick={() => {
                       if (formOpen) closeForm(false, doc.id)
@@ -303,7 +347,7 @@ export default function DocumentsPage() {
                       <strong>{doc.filename}</strong>
                       <small><span>{typeText(doc)}</span> · {doc.document_date
                         ? formatDate(doc.document_date) : 'Uploaded ' + formatDate(doc.created_at.slice(0, 10))}</small>
-                      {doc.portal_hidden_at && <small>Hidden from patient</small>}
+                      <PortalBadge document={doc} id={`portal-status-${doc.id}`} />
                     </span>
                     <DocumentPipeline status={doc.status} factCount={doc.fact_count} compact />
                     <ChevronRight size={16} aria-hidden />
@@ -318,11 +362,11 @@ export default function DocumentsPage() {
               sending={sending} setSending={setSending} multiple={multiple} />
           ) : missing ? (
             <div className="card">
-              <p role="alert">This document is unavailable in this chart.</p>
+              <p role="alert" ref={unavailable} tabIndex={-1}>This document is unavailable in this chart.</p>
               <Button onClick={() => { search(''); select(null) }}>Show all</Button>
             </div>
           ) : current && (
-            <article className="reader-pane card card--flush" ref={preview} aria-label={current.filename}>
+            <article className="reader-pane card card--flush" ref={preview} tabIndex={-1} aria-label={current.filename}>
               <DocumentDetail key={current.id} document={current} onRetried={retried}
                 onUploadAgain={openForm} onPortalChanged={portalChanged} />
             </article>
@@ -579,7 +623,6 @@ function DocumentDetail({
 }) {
   const [retrying, setRetrying] = useState(false)
   const [retryError, setRetryError] = useState<string | null>(null)
-  const [portalError, setPortalError] = useState<string | null>(null)
   const link = useRef<HTMLAnchorElement>(null)
 
   async function retry() {
@@ -620,7 +663,6 @@ function DocumentDetail({
       <header>
         <span>{typeText(document)} · {document.document_date ? formatDate(document.document_date)
           : 'Uploaded ' + formatDate(document.created_at.slice(0, 10))}</span>
-        <PortalToggle document={document} onChanged={onPortalChanged} onFailed={setPortalError} />
         <a ref={link} href={documentFileUrl(document.id)} target="_blank" rel="noreferrer">
           Original <ExternalLink size={15} aria-hidden />
         </a>
@@ -629,8 +671,7 @@ function DocumentDetail({
         <h3>{document.filename}</h3>
         {patient && <span>{patient.full_name} · {patient.mrn}</span>}
         <small>Uploaded by {document.uploaded_by_name}</small>
-        <PortalHiddenNote document={document} />
-        {portalError && <p role="alert">{portalError}</p>}
+        <PortalVisibility document={document} patient={patient} onChanged={onPortalChanged} />
         {!done ? (
           <DocumentPipeline status={document.status}
             failureReason={document.failure_reason ?? `${document.filename} could not be read.`}

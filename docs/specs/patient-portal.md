@@ -58,8 +58,8 @@ Each sentence the patient will read sits beside its source quote, file and page,
 
 For: nurse, clinician.
 
-- **Patient concerns**, above the documents on the Documents tab, lists the patient's open messages: what each is about, the words, when, a link to the fact, and **Answer**, which the patient reads in Messages.
-- **Hiding a document.** Each document has a button that hides it from the patient after asking for a reason. While hidden it shows "Hidden from patient" with who, when and why, and the same button shows it again.
+- **Patient concerns** sits above Reader on the Documents tab. Each open concern shows the subject, date, patient’s words and a way to open its source in Reader. Keep the Facts link for a fact. Each row has its own reply field, character count and **Send reply**. Accept 1 to 1,000 characters and keep the draft for retry on failure. Send only once, remove the answered row and confirm the reply. A hidden file’s reply appears in Messages only when staff restore the file. Other drafts stay with their concerns.
+- **Patient portal** shows visibility in the document list and on the selected file. Only the selected file has a visibility action. Confirm the file, patient and effect before either change. Hiding requires a staff-only reason of 1 to 1,000 characters. Show staff who hid the file, when and why while hidden. Confirm before restoring. Keep failures recoverable and show the server’s saved visibility after success.
 - The Documents tab and the worklist count open concerns.
 
 ## Patient overview
