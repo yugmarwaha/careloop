@@ -61,6 +61,17 @@
   border-radius: 9px;
   color: var(--color-ink-muted);
   font-size: 14px;
+  text-align: center;
+}
+
+/* Selecting makes a label bold. Keep room for the bold width so its neighbors stay put. */
+.health-filter span::after {
+  content: attr(data-label);
+  display: block;
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  font-weight: 600;
 }
 
 .health-filter input:checked + span {
