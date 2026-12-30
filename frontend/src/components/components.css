@@ -2,16 +2,20 @@
    composes these; a screen's own file holds only its layout. */
 
 /* ---- Button ---------------------------------------------------------------------- */
+/* Buttons side by side are always the same height. !important keeps a screen's rule from
+   resizing one of them. To resize a group, set --control-height on its container. */
 .button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
-  height: var(--control-height);
+  height: auto !important;
+  min-height: var(--control-height) !important;
   padding: 0 var(--space-3);
+  padding-block: 0 !important;
   font-size: var(--text-14);
   font-weight: var(--weight-medium);
-  line-height: 1;
+  line-height: 1.2;
   white-space: nowrap;
   color: var(--color-ink);
   background: var(--color-surface);
@@ -66,10 +70,17 @@
 }
 
 .button--small {
-  height: 1.75rem;
+  --control-height: 1.75rem;
+
   padding: 0 var(--space-2);
   font-size: var(--text-13);
   gap: var(--space-1);
+}
+
+@media (pointer: coarse) {
+  .button {
+    --control-height: 2.75rem;
+  }
 }
 
 .button:disabled,

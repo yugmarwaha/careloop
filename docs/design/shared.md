@@ -43,6 +43,10 @@ See the [administrator review](admin.md) for the three administrator destination
 
 Every `select` gets its look from one rule in [`index.css`](../../frontend/src/index.css). The list opens below the control, or above it when there is no room, and never over it. The current choice has a checkmark. Choosing an option does not resize the control.
 
+## Buttons
+
+Buttons and inputs are 36 px high, 44 px for touch. A container can set `--control-height` for its whole group. A screen cannot resize one button.
+
 ## Preview
 
 **Appearance and language.** Inside the Rail account menu, place a labeled English/Español selector above two side-by-side miniature workspace previews for Light and Dark. Use a border, label and checkmark for the selected theme. The alternatives used text segments or nested lists.

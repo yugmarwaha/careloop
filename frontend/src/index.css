@@ -840,7 +840,8 @@ main:focus {
 }
 
 .sign-in__submit.button {
-  height: 3rem;
+  --control-height: 3rem;
+
   margin-top: var(--space-2);
   font-size: var(--text-16);
   border-radius: var(--radius-lg);
