@@ -52,6 +52,8 @@ Open a two-step dialog from “Something looks wrong” on a health item or docu
 1. **Write.** Focus the message field. Start blank for an item and prefill “This is not my document.” for a file. Show the character count, reject blank or over-limit messages and explain that sending does not change the record.
 2. **Review.** Show the full message and move focus to the review heading. Edit message restores the text. Only the final send submits. Prevent duplicate sends while waiting.
 
+Keep the heading, subject, message box and buttons in the same place across both steps, validation, sending and refusal. Reserve room for the longest refusal, and let a long message in Review grow the dialog downward only. The sent acknowledgement takes the space of the action it replaces.
+
 Check that cancellation returns focus to the trigger. Preserve text on failure and allow retry. On success show the dated acknowledgement on the correct subject and make the new waiting message available in Messages.
 
 ## Shared checks

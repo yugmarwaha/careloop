@@ -16,7 +16,7 @@ export interface ConcernFormProps {
 }
 
 export function ConcernForm({ about, targetName, suggestion = '', onSent, onCancel, spanish = false }: ConcernFormProps) {
-  const { portalConcern: words, cancel, rounds } = messagesFor(spanish ? 'es' : 'en')
+  const { portalConcern: words, cancel, required, rounds } = messagesFor(spanish ? 'es' : 'en')
   const [message, setMessage] = useState(suggestion)
   const [error, setError] = useState<string>()
   const [review, setReview] = useState(false)
@@ -109,8 +109,12 @@ export function ConcernForm({ about, targetName, suggestion = '', onSent, onCanc
           </div>
         </div>
         {review ? (
-          <div>
-            <strong>{words.prompt}</strong>
+          <div className="field">
+            <strong className="field__label">
+              {words.prompt}
+              {/* Holds the space of Write's label, which may wrap. */}
+              <span className="concern-form__spare" aria-hidden="true" data-label={required} />
+            </strong>
             <div className="concern-form__review" dir="auto">{message.trim()}</div>
           </div>
         ) : (
@@ -132,14 +136,27 @@ export function ConcernForm({ about, targetName, suggestion = '', onSent, onCanc
         )}
         <div className="concern-form__actions">
           <Button onClick={review ? () => setReview(false) : close} disabled={sending}>
-            {review ? words.edit : cancel}
+            <StableLabel options={[words.edit, cancel]}>{review ? words.edit : cancel}</StableLabel>
           </Button>
           <Button type="submit" variant="primary" disabled={sending}>
-            <span aria-live="polite">{sending ? words.sending : review ? words.send : words.preview}</span>
-            {!sending && (review ? <Send size={16} aria-hidden="true" /> : <ArrowRight size={17} aria-hidden="true" />)}
+            <StableLabel live options={[words.sending, words.send, words.preview]}>
+              {sending ? words.sending : review ? words.send : words.preview}
+            </StableLabel>
+            {review ? <Send size={17} aria-hidden="true" /> : <ArrowRight size={17} aria-hidden="true" />}
           </Button>
         </div>
       </form>
     </dialog>
+  )
+}
+
+/** A button label that keeps the width of its longest wording, so the buttons stay put
+ * when it changes. The spare wordings are drawn by CSS, never read out. */
+function StableLabel({ options, live, children }: { options: string[]; live?: boolean; children: string }) {
+  return (
+    <span className="concern-form__label">
+      <span aria-live={live ? 'polite' : undefined}>{children}</span>
+      {options.map((option) => <span key={option} className="concern-form__spare" aria-hidden="true" data-label={option} />)}
+    </span>
   )
 }
