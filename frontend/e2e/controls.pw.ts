@@ -16,6 +16,18 @@ test('a dropdown keeps its size for every choice and opens beside itself', async
   await page.goto('/patients')
   const dropdowns = page.locator('main select')
   await expect(dropdowns.first()).toBeVisible()
+  await page.getByRole('button', { name: /Demo User/ }).click()
+  const language = page.getByLabel('Language')
+  const spare = await language.evaluate(el => {
+    const width = el.getBoundingClientRect().width
+    el.style.width = 'max-content'
+    const needed = el.getBoundingClientRect().width
+    el.style.width = ''
+    return width - needed
+  })
+  expect(spare).toBeLessThan(1) // no wider than its longest option
+  await expect(language).toHaveCSS('display', /grid/)
+  await page.keyboard.press('Escape')
   for (const dropdown of await dropdowns.all()) {
     const before = (await dropdown.boundingBox())!
     // Choose as a person does: a value set by script is measured before its label changes.
