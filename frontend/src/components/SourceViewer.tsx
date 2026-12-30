@@ -6,6 +6,7 @@ import {
 import { api, documentPageUrl, errorMessage, type PageText, type ReviewFact } from '../api/client'
 import { highlight } from '../evidence'
 import { Button } from './Button'
+import { Select } from './Select'
 import { Tip } from './Tip'
 import './SourceViewer.css'
 
@@ -211,14 +212,14 @@ export function SourceViewer({ fact, quotes, pageCount, pages, leading }: Source
               </Button>
               <label className="source-viewer__select">
                 <span className="visually-hidden">Page</span>
-                <select value={page} onChange={(event) => show(Number(event.target.value))}>
+                <Select value={page} onChange={(event) => show(Number(event.target.value))}>
                   {!pageList.includes(page) && <option value={page}>{page}</option>}
                   {pageList.map((option) => (
                     <option key={option} value={option}>
                       {option}
                     </option>
                   ))}
-                </select>
+                </Select>
               </label>
               <span className="num source-viewer__total">
                 <span aria-hidden="true">/ </span>

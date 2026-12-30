@@ -3,7 +3,7 @@ import { Check, Search, UserMinus, UserPlus, Users, X } from 'lucide-react'
 import { api, errorMessage, type AdminUser, type NewUser, type Role } from '../api/client'
 import { useAuth } from '../auth/context'
 import { useText } from '../preferences/context'
-import { Button, ConfirmDialog, Field, Notice, StateMessage } from '../components'
+import { Button, ConfirmDialog, Field, Notice, StateMessage, Select } from '../components'
 import { formatDate, initials } from '../format'
 import './AdminPage.css'
 
@@ -218,7 +218,7 @@ function PatientPicker({ error, disabled }: { error?: string; disabled: boolean 
     <Field label={labels.patient} required error={error}
       hint={labels.patientHint}>
       {(control) => (
-        <select {...control} name="patient_id" defaultValue="" disabled={disabled}>
+        <Select {...control} name="patient_id" defaultValue="" disabled={disabled}>
           <option value="">{!patients.rows ? labels.loadingPatients
             : patients.rows.length ? labels.choosePatient : labels.noPatients}</option>
           {patients.rows?.map((p) => (
@@ -226,7 +226,7 @@ function PatientPicker({ error, disabled }: { error?: string; disabled: boolean 
               {p.full_name} · {p.mrn}{p.date_of_birth && ' · ' + labels.born + formatDate(p.date_of_birth)}
             </option>
           ))}
-        </select>
+        </Select>
       )}
     </Field>
   )
@@ -288,9 +288,9 @@ function AddUserForm({ onAdded, onCancel }: { onAdded: (user: AdminUser) => void
       </Field>
       <Field label={labels.role} required>
         {(control) => (
-          <select {...control} value={role} disabled={sending} onChange={(e) => setRole(e.target.value as Role)}>
+          <Select {...control} value={role} disabled={sending} onChange={(e) => setRole(e.target.value as Role)}>
             {Object.entries(roles).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
-          </select>
+          </Select>
         )}
       </Field>
       {role === 'patient' && <PatientPicker disabled={sending} error={error.patient_id} />}

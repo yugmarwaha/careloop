@@ -6,6 +6,30 @@ const signIn = (page: Page, role: string) => page.route('**/api/auth/me', route 
   json: { id: 1, email: 'demo@clinic.example', full_name: 'Demo User', role, is_active: true },
 }))
 
+test('a dropdown keeps its size for every choice and opens beside itself', async ({ page }) => {
+  await signIn(page, 'clinician')
+  await page.route('**/api/patients', route => route.fulfill({ json: [{
+    id: 1, full_name: 'Demo Patient', mrn: 'SYN-00001', age: null, sex: null, date_of_birth: null,
+    waiting_count: 2, open_conflict_count: 0, failed_document_count: 0, reading_document_count: 0,
+    open_concern_count: 0, summary_status: 'none',
+  }] }))
+  await page.goto('/patients')
+  const dropdowns = page.locator('main select')
+  await expect(dropdowns.first()).toBeVisible()
+  for (const dropdown of await dropdowns.all()) {
+    const before = (await dropdown.boundingBox())!
+    // Choose as a person does: a value set by script is measured before its label changes.
+    for (const index of (await dropdown.locator('option').all()).keys()) {
+      await dropdown.click()
+      const option = dropdown.locator('option').nth(index)
+      const list = (await option.boundingBox())!
+      expect(list.y >= before.y + before.height || list.y + list.height <= before.y).toBe(true)
+      await option.click()
+      expect(await dropdown.boundingBox()).toEqual(before)
+    }
+  }
+})
+
 test('buttons side by side are the same height', async ({ page }) => {
   await signIn(page, 'admin')
   await page.route('**/api/admin/users', route => route.fulfill({ json: [

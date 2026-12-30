@@ -25,6 +25,7 @@ import {
   useShortcutSetting,
   type AuditEvent,
   type ReviewAction,
+  Select,
 } from '../components'
 import { factText, KIND_ORDER, kindName } from '../facts'
 import { FactInspector } from '../components/FactCard'
@@ -466,7 +467,7 @@ function Review({ askedFor, linkedDocument }: { askedFor: number | null; linkedD
     <div className="fact-review__picker">
       <Field label="Document" labelHidden>
         {(control) => (
-          <select
+          <Select
             {...control}
             value={documentId ?? ''}
             title={documents.find((document) => document.id === documentId)?.filename}
@@ -480,7 +481,7 @@ function Review({ askedFor, linkedDocument }: { askedFor: number | null; linkedD
                 {document.id === documentId ? document.filename : `${document.filename} (${document.waiting} waiting)`}
               </option>
             ))}
-          </select>
+          </Select>
         )}
       </Field>
       <ChevronDown className="fact-review__picker-chevron" aria-hidden="true" focusable="false" size={16} strokeWidth={2} />
@@ -785,11 +786,11 @@ function CorrectionForm({ fact, onDone }: { fact: ReviewFact; onDone: (changed: 
         {kind === 'medication' && (
           <Field label="Taking it now?">
             {(control) => (
-              <select {...control} value={draft.active} onChange={(e) => set('active')(e.target.value)}>
+              <Select {...control} value={draft.active} onChange={(e) => set('active')(e.target.value)}>
                 <option value="">Not stated</option>
                 <option value="true">Yes</option>
                 <option value="false">No, stopped</option>
-              </select>
+              </Select>
             )}
           </Field>
         )}

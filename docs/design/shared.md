@@ -41,7 +41,7 @@ See the [administrator review](admin.md) for the three administrator destination
 
 ## Dropdowns
 
-Every `select` gets its look from one rule in [`index.css`](../../frontend/src/index.css). The list opens below the control, or above it when there is no room, and never over it. The current choice has a checkmark. Choosing an option does not resize the control.
+Every `select` gets its look from one rule in [`index.css`](../../frontend/src/index.css). The list opens below the control, or above it when there is no room, and never over it. The current choice has a checkmark. The control is as wide as its longest option, so a choice never resizes it.
 
 ## Buttons
 

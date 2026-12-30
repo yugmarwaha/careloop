@@ -53,6 +53,7 @@ export {
   type ReviewAction,
 } from "./reviewShortcuts";
 export { SourceViewer, type SourceViewerProps } from "./SourceViewer";
+export { Select } from "./Select";
 export { StateMessage, type StateMessageProps } from "./StateMessage";
 export { StatusLabel, type Tone } from "./StatusLabel";
 export { TabNav, type Tab } from "./TabNav";

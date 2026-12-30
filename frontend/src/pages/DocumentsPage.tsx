@@ -27,6 +27,7 @@ import {
   Field,
   Notice,
   StateMessage,
+  Select,
 } from '../components'
 import { documentTypeName, formatDate } from '../format'
 import { PatientConcernsPanel } from './PatientConcernsPanel'
@@ -319,14 +320,14 @@ export default function DocumentsPage() {
             ) : (
               <>
                 <div className="document-sort">
-                  <select aria-label="Sort documents" value={sort}
+                  <Select aria-label="Sort documents" value={sort}
                     onChange={event => { sortBy(event.target.value as SortKey); reverse(false) }}>
                     <option value="uploaded">Upload date</option>
                     <option value="document">File name</option>
                     <option value="date">Document date</option>
                     <option value="uploadedBy">Uploaded by</option>
                     <option value="status">Status</option>
-                  </select>
+                  </Select>
                   <Button size="small" variant="quiet" onClick={() => reverse(!reversed)}>
                     {(sort === 'uploaded') !== reversed ? 'Descending ↓' : 'Ascending ↑'}
                   </Button>
@@ -547,7 +548,7 @@ function UploadForm({
           <strong>{file.name} · {sizeOf(file.size)}</strong>
           <Field label="Document type">
             {(control) => (
-              <select
+              <Select
                 {...control}
                 ref={typeInput}
                 disabled={sending}
@@ -559,7 +560,7 @@ function UploadForm({
                     {choice.label}
                   </option>
                 ))}
-              </select>
+              </Select>
             )}
           </Field>
           <Field label="Document date (if known)">
@@ -681,9 +682,9 @@ function DocumentDetail({
         ) : (
           <>
             {pages.length > 1 && (
-              <select className="input" aria-label="Preview page" value={page} onChange={event => choose(Number(event.target.value))}>
+              <Select className="input" aria-label="Preview page" value={page} onChange={event => choose(Number(event.target.value))}>
                 {pages.map(n => <option key={n} value={n}>Page {n}</option>)}
-              </select>
+              </Select>
             )}
             <ReaderText key={page} documentId={document.id} page={page}
               quotes={facts.filter(f => f.extracted.page === page).map(f => f.extracted.quote)} />

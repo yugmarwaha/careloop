@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Check, CircleCheck, Plus, ShieldCheck } from 'lucide-react'
 import { api, errorMessage, type AdminPatient, type AdminUser } from '../api/client'
-import { ConfirmDialog, StateMessage } from '../components'
+import { ConfirmDialog, StateMessage, Select } from '../components'
 import { useText } from '../preferences/context'
 import { matchesPatient } from './worklist'
 import './AdminAccess.css'
@@ -74,7 +74,7 @@ function Matrix({ patients, staff }: { patients: AdminPatient[], staff: Staff[] 
     if (total <= size) return null
     return (
       <label>{label}
-        <select disabled={saving} value={first} onChange={event => {
+        <Select disabled={saving} value={first} onChange={event => {
           move(Number(event.target.value))
           if (grid.current) {
             grid.current.scrollTop = 0
@@ -84,7 +84,7 @@ function Matrix({ patients, staff }: { patients: AdminPatient[], staff: Staff[] 
           {Array.from({ length: Math.ceil(total / size) }, (_, i) => (
             <option key={i} value={i * size}>{i * size + 1}–{Math.min((i + 1) * size, total)} / {total}</option>
           ))}
-        </select>
+        </Select>
       </label>
     )
   }

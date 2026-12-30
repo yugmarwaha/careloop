@@ -8,7 +8,7 @@ Playwright runs these checks in CI with synthetic API responses. See the [fronte
 | `patient-header.pw.ts`, `patient-chart.pw.ts` | Staff navigation, list alignment, directory search, empty card spacing, responsive rows, chart loading, tab alignment, chart interactions and Spotlight search with controlled loading, retry, source links and focus for both staff roles. |
 | `admin.pw.ts` | Shared admin and account alignment, inline creation on phones, pending assignments and keyboard confirmation. |
 | `account.pw.ts` | Sidebar alignment across roles and widths, keyboard navigation, account preferences, password validation, saving and retry. |
-| `controls.pw.ts` | Button sizes that hold on every screen. |
+| `controls.pw.ts` | Dropdown and button sizes and behavior that hold on every screen. |
 | `my-health.pw.ts` | Category navigation at phone width and printed coverage of all categories. |
 | `portal-home.pw.ts` | Portal heading alignment through loading and retry, keyboard navigation, document cards and the two-step concern dialog. |
 | `reader-controls.pw.ts` | Staff Reader keyboard navigation, inline replies on a phone in dark mode, and portal visibility confirmation, retry and restoration. |

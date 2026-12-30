@@ -91,7 +91,22 @@ textarea {
 @supports (appearance: base-select) {
   select:not([multiple], [size]) {
     appearance: base-select !important;
+    display: inline-grid;
+    grid-template: auto 0 / minmax(0, 1fr) auto;
+    align-content: center;
     align-items: center;
+    column-gap: var(--space-2);
+    row-gap: 0 !important; /* the hidden row must not push the words up */
+    white-space: nowrap;
+  }
+  /* Every option's words, in a row with no height: the control is as wide as the longest. */
+  select[data-labels]::before {
+    content: attr(data-labels);
+    grid-area: 2 / 1;
+    height: 0;
+    overflow: hidden;
+    visibility: hidden;
+    white-space: pre;
   }
   select::picker-icon {
     content: '';
@@ -108,7 +123,7 @@ textarea {
     position-try-order: normal; /* below unless it does not fit */
     margin-block: var(--space-1);
     padding: var(--space-1);
-    max-height: 20rem;
+    max-height: min(20rem, 100%); /* 100% is the room beside the control */
     color: var(--color-ink);
     background: var(--color-surface);
     border: 1px solid var(--color-border-strong);
@@ -116,6 +131,7 @@ textarea {
     box-shadow: var(--shadow-float);
     font-weight: var(--weight-regular);
     text-align: left;
+    white-space: normal;
   }
   select option {
     min-height: 2.25rem;

@@ -36,6 +36,11 @@ export default tseslint.config(
           selector,
           message: 'Render text as text: CareLoop shows no HTML from people, files or the model.',
         })),
+        // A bare select resizes with its choice (components/Select.tsx).
+        {
+          selector: "JSXOpeningElement[name.name='select']",
+          message: 'Use <Select> (components/Select.tsx), not a bare select.',
+        },
       ],
     },
   },

@@ -2,7 +2,7 @@ import { Check, ChevronRight, ChevronsUpDown, Languages, LogOut, UserRound, X } 
 import { useId, useLayoutEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import type { User } from './api/client'
-import { Tip } from './components'
+import { Tip, Select } from './components'
 import { initials } from './format'
 import { usePreferences } from './preferences/context'
 import { LANGUAGES, type Language } from './preferences/messages'
@@ -75,9 +75,9 @@ export function AccountMenu({ user, onLogOut }: { user: User; onLogOut: () => vo
             <div className="pr-section">
               <label className="pr-select">
                 <Languages aria-hidden="true" />{text.language}
-                <select value={language} onChange={event => setLanguage(event.target.value as Language)}>
+                <Select value={language} onChange={event => setLanguage(event.target.value as Language)}>
                   {LANGUAGES.map(({ id, name }) => <option key={id} lang={id} value={id}>{name}</option>)}
-                </select>
+                </Select>
               </label>
             </div>
             <div className="pr-section">

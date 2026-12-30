@@ -69,7 +69,8 @@
 .fact-review__picker .field select {
   min-height: 2.25rem;
   padding: 0 1.75rem 0 var(--space-2);
-  overflow: hidden;
+  overflow: clip;
+  overflow-clip-margin: content-box; /* a long name stops before the chevron */
   font-weight: var(--weight-semibold);
   text-overflow: ellipsis;
   white-space: nowrap;

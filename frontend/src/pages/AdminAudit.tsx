@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { ScrollText, Search, ShieldCheck, ShieldMinus, UserMinus, UserPlus, X } from 'lucide-react'
 import { api, errorMessage, type AuditEvent } from '../api/client'
-import { Button, StateMessage } from '../components'
+import { Button, StateMessage, Select } from '../components'
 import { usePreferences } from '../preferences/context'
 import './AdminAudit.css'
 
@@ -99,10 +99,10 @@ export default function AdminAudit() {
               onChange={e => setSearch(e.target.value)} />
             {search && <button aria-label={text.clearSearch} onClick={clearSearch}><X size={17} aria-hidden /></button>}
           </div>
-          <select value={filter} aria-label={words.filter} onChange={e => setFilter(e.target.value)}>
+          <Select value={filter} aria-label={words.filter} onChange={e => setFilter(e.target.value)}>
             <option value="">{words.all}</option>
             {Array.from(actions, ([code, label]) => <option key={code} value={code}>{label}</option>)}
-          </select>
+          </Select>
           <span role="status" ref={resultCount} tabIndex={-1}>{words.count(matches.length)}</span>
         </div>
       )}

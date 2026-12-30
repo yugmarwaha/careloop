@@ -12,6 +12,7 @@ import { PatientBrief } from './PatientBrief'
 import {
   Button, Card, Field, Notice, StateMessage, StatusLabel, Tip,
   summaryLabel, workCounts, type WorkCount,
+  Select,
 } from '../components'
 import { ageAndSex, initials } from '../format'
 import { useText } from '../preferences/context'
@@ -316,15 +317,15 @@ export default function PatientListPage() {
               <div className="rounds-filters">
                 <label>
                   <CalendarDays aria-hidden="true" size={15} />
-                  <select value={period} aria-label={labels.received} onChange={e => setPeriod(e.target.value)}>
+                  <Select value={period} aria-label={labels.received} onChange={e => setPeriod(e.target.value)}>
                     {(['any','today','yesterday'] as const).map(key => <option key={key} value={key}>{labels[key]}</option>)}
-                  </select>
+                  </Select>
                 </label>
                 <label>
                   <ArrowUpDown aria-hidden="true" size={15} />
-                  <select value={order} aria-label={labels.sort} onChange={e => setOrder(e.target.value)}>
+                  <Select value={order} aria-label={labels.sort} onChange={e => setOrder(e.target.value)}>
                     {(['newest','oldest','az','za'] as const).map(key => <option key={key} value={key}>{labels[key]}</option>)}
-                  </select>
+                  </Select>
                 </label>
               </div>
             </div>
@@ -665,7 +666,7 @@ function CreatePatientDialog({
             </Field>
             <Field label={words.form.sex}>
               {(control) => (
-                <select {...control} value={draft.sex}
+                <Select {...control} value={draft.sex}
                   onChange={(event) => set('sex')(event.target.value as Sex | '')}>
                   <option value="">{text.notKnown}</option>
                   {(Object.keys(text.sex) as Sex[]).map((sex) => (
@@ -673,7 +674,7 @@ function CreatePatientDialog({
                       {text.sex[sex]}
                     </option>
                   ))}
-                </select>
+                </Select>
               )}
             </Field>
           </div>
