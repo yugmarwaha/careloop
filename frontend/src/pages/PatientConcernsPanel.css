@@ -30,6 +30,10 @@
   padding: 15px var(--reply-pad);
 }
 
+.patient-concerns > .notice {
+  margin: 0 var(--reply-pad) 15px;
+}
+
 .patient-concerns__header h2 {
   font-size: 17px;
   letter-spacing: -.02em;
@@ -66,6 +70,17 @@
 .patient-concerns__empty {
   color: var(--color-ink-muted);
   background: var(--color-page);
+}
+
+/* As tall as what is coming: the empty line, or a row per concern the header counts. */
+.patient-concerns__loading {
+  min-height: max(3.5rem, var(--expected) * 9.75rem);
+}
+
+/* The line an error under a reply will take, held so it pushes nothing down. */
+.patient-concern .field:not(:has(.field__error))::after {
+  content: '\a0';
+  font-size: var(--text-13);
 }
 
 .patient-concern {
@@ -127,7 +142,7 @@
 }
 
 .patient-concern__actions {
-  margin-top: 7px;
+  margin-top: 0;
   justify-content: flex-end;
 }
 

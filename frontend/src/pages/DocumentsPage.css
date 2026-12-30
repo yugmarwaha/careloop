@@ -161,6 +161,7 @@
   padding: 12px 16px;
   border-radius: 10px;
   margin-bottom: 14px;
+  font-size: var(--text-14);
   overflow-wrap: anywhere;
 }
 
@@ -176,7 +177,8 @@
 .documents-search { display: flex; align-items: center; position: relative; max-width: 100%; }
 .documents-search svg { position: absolute; left: var(--space-3); pointer-events: none; color: var(--color-ink-muted); }
 .documents-search input { min-height: 2.5rem; padding-left: 2.25rem; width: 100%; }
-.documents-toolbar .button { min-height: 2.5rem; }
+/* One width for Upload document and Close upload, so the search beside them stays put. */
+.documents-toolbar .button { min-width: 10.5rem; min-height: 2.5rem; }
 .document-record strong { font-size: 1rem; font-weight: var(--weight-semibold); }
 .document-record .status-label--neutral:has(.lucide-check) { color: var(--color-brand-loop-ink); }
 .document-record .status-label--caution { color: var(--color-caution-text); }
@@ -198,6 +200,8 @@
 .document-library > p { padding: var(--space-4); }
 .document-sort { padding: var(--space-2) var(--space-4); justify-content: space-between; }
 .document-sort select, .reader-body select { width: auto; font-size: var(--text-13); }
+/* One width for Ascending and Descending. */
+.document-sort .button { min-width: 7rem; justify-content: flex-end; }
 .document-sort select { background-color: transparent; border: none; box-shadow: none; color: var(--color-ink-muted); }
 .document-record {
   display: grid;
@@ -219,8 +223,9 @@
 .document-record:focus-visible { outline-offset: -3px; }
 .document-record:hover { background: var(--color-row-hover); }
 .document-record[aria-pressed=true] {
-  background: color-mix(in srgb, var(--color-brand-loop-ink) 8%, transparent);
-  box-shadow: inset 3px 0 var(--color-brand-loop-ink);
+  background: color-mix(in srgb, var(--color-brand-loop-ink) 12%, transparent);
+  /* The ring marks it without relying on colour. */
+  box-shadow: inset 0 0 0 1px var(--color-brand-loop-ink);
 }
 .document-record .status-label {
   background: transparent;
@@ -252,13 +257,14 @@
 .reader-body { padding: var(--space-6); overflow-wrap: anywhere; }
 .reader-body h3, .upload-form h3 { font-size: 1.4375rem; margin: 0 0 var(--space-1); }
 .reader-body > span, .upload-form header span { color: var(--color-ink-muted); font-size: var(--text-14); }
-.reader-body > :is(.pipeline, select, footer, .reader-source) { margin-top: var(--space-5); }
+.reader-body footer { min-height: 2.25rem; }
+.reader-body footer select { margin-left: auto; }
+.reader-body > :is(.pipeline, footer, .reader-page) { margin-top: var(--space-5); }
 .reader-source p {
-  font: 1.0625rem/1.75 Georgia, serif;
+  font-size: 1rem;
+  line-height: 1.7;
   white-space: pre-wrap;
-  margin: var(--space-2) 0;
-  max-height: 40vh;
-  overflow: auto;
+  margin: var(--space-2) 0 0;
 }
 .reader-source mark { background: var(--color-mark); color: var(--color-paper-ink); }
 .upload-form.card, .upload-form__row {
@@ -275,13 +281,19 @@
   color: var(--color-brand-loop-ink);
   font-weight: var(--weight-semibold);
 }
+.document-library > .notice { margin: var(--space-3); }
+/* The line an error under the file will take, held so it pushes nothing down. */
+.upload-form > .field:not(:has(.field__error))::after { content: '\a0'; font-size: var(--text-13); }
+/* As tall as step 2, so Continue and Upload share a place. */
 .upload-form .drop-zone {
-  min-height: 10rem;
+  min-height: 10.1rem;
   flex-direction: column;
   justify-content: center;
   text-align: center;
   background: var(--color-surface-subtle);
 }
+/* Two lines for the file name, so a long one makes this step no taller. */
+.upload-form__row > strong { min-height: 2lh; }
 @container (max-width: 27rem) {
   .document-record { grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--space-2); }
   .document-record .status-label { grid-row: 2; grid-column: 2; justify-self: start; }
@@ -289,6 +301,7 @@
 @container (max-width: 52.5rem) {
   .document-reader { grid-template-columns: minmax(0, 1fr); }
   .document-library { max-height: 18rem; overflow-y: auto; }
+  .document-library:has(.document-sort) { scrollbar-gutter: stable; }
   .document-reader .upload-form { grid-row: 1; }
   .documents-search { order: 1; width: 100%; }
   .reader-body, .upload-form.card { padding: var(--space-4); }

@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useId, useRef, useState, type CSSProperties, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import { ArrowUpRight, CheckCircle2, FileText, MessagesSquare, Pill, Send } from 'lucide-react'
 import { api, CONCERN_MAX, errorMessage, type Concern, type PatientDocument } from '../api/client'
@@ -11,6 +11,8 @@ interface PanelProps {
   documents: PatientDocument[] | null
   patientId: number
   patientName?: string
+  /** How many concerns the chart header counts, to hold their room while they load. */
+  expected?: number
   onAnswered: () => void
   onSource: (documentId: number) => void
   sourceDisabled: boolean
@@ -21,7 +23,7 @@ function subject(concern: Concern) {
 }
 
 /** Keep drafts in rows keyed to their concern. Sending removes only the answered row. */
-export function PatientConcernsPanel({ documents, onAnswered, ...props }: PanelProps) {
+export function PatientConcernsPanel({ documents, expected = 0, onAnswered, ...props }: PanelProps) {
   const { patientId, patientName } = props
   const words = useText().staffReplies
   const headingId = useId()
@@ -66,7 +68,7 @@ export function PatientConcernsPanel({ documents, onAnswered, ...props }: PanelP
       <header className="patient-concerns__header">
         <MessagesSquare size={19} aria-hidden="true" />
         <h2 id={headingId}>{words.title}</h2>
-        {concerns && <span>{words.open(concerns.length)}</span>}
+        {!!concerns?.length && <span>{words.open(concerns.length)}</span>}
       </header>
       <div role="status" ref={status} tabIndex={-1} className="patient-concerns__sent">
         {sent && <><CheckCircle2 size={17} aria-hidden="true" />{subject(sent)} · {confirmation}</>}
@@ -76,7 +78,9 @@ export function PatientConcernsPanel({ documents, onAnswered, ...props }: PanelP
           {words.failed} {error}
         </StateMessage>
       ) : !concerns ? (
-        <StateMessage variant="loading" label={words.loading} rows={1} />
+        <div className="patient-concerns__loading" style={{ '--expected': expected } as CSSProperties}>
+          <span className="visually-hidden" role="status">{words.loading}</span>
+        </div>
       ) : !concerns.length && !sent ? (
         <p className="patient-concerns__empty">{words.empty(patientName)}</p>
       ) : concerns.map(concern => (
@@ -86,7 +90,7 @@ export function PatientConcernsPanel({ documents, onAnswered, ...props }: PanelP
   )
 }
 
-interface RowProps extends Omit<PanelProps, 'onAnswered' | 'documents'> {
+interface RowProps extends Omit<PanelProps, 'onAnswered' | 'documents' | 'expected'> {
   concern: Concern
   sending: number | null
   onReply: (concern: Concern, answer: string) => Promise<void>

@@ -181,3 +181,82 @@ for (const [width, language] of [[1440, 'en'], [1170, 'es'], [390, 'en'], [320, 
     }
   })
 }
+
+// Nothing on the chart moves unless the user acts on it, and then only what they acted on.
+for (const width of [900, 1060, 1280, 1440]) {
+  test(`the chart holds still through loading, refusals and closed panels at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 })
+    const waiting = { ...facts[0], id: 3, status: 'pending', review: null, extracted: { ...facts[0].extracted, page: 2 } }
+    let releaseFacts!: () => void
+    let releaseText!: () => void
+    const factsHeld = new Promise<void>(resolve => { releaseFacts = resolve })
+    const textHeld = new Promise<void>(resolve => { releaseText = resolve })
+    let releasePatient!: () => void
+    const patientHeld = new Promise<void>(resolve => { releasePatient = resolve })
+    await page.route(url => url.pathname.startsWith('/api/'), async route => {
+      const key = new URL(route.request().url()).pathname.slice(5)
+      if (route.request().method() !== 'GET') return route.fulfill({ status: 503, json: { detail: 'Refused for this test.' } })
+      if (key === 'patients/5') await patientHeld
+      if (key === 'patients/5/facts') await factsHeld
+      if (/^documents\/\d+\/pages/.test(key)) await textHeld
+      if (key === 'patients/5/facts') return route.fulfill({ json: [...facts, waiting] })
+      if (key === 'patients/5/patient-overview') {
+        return route.fulfill({ json: { current: { ...draft, approval_blockers: [] }, attempt: null } })
+      }
+      return responses.has(key) ? route.fulfill({ json: responses.get(key) }) : route.fulfill({ status: 404 })
+    })
+    const at = (selector: string) => page.locator(selector).evaluateAll(async nodes => {
+      await document.fonts.ready
+      return nodes.map(node => {
+        const { x, y } = node.getBoundingClientRect()
+        return [Math.round(x + scrollX), Math.round(y + scrollY)]
+      })
+    })
+    const tabs = '.tab-nav__tab'
+
+    // Loading: the patient, then the allergies, then the page text.
+    await page.goto('/patients/5/documents?document=1')
+    await expect(page.locator(tabs)).toHaveCount(6)
+    const loadingTabs = await at(tabs)
+    releasePatient()
+    await expect(page.getByRole('heading', { level: 1, name: patient.full_name })).toBeVisible()
+    expect(await at(tabs)).toEqual(loadingTabs)
+    const links = page.locator('.reader-body footer')
+    await expect(links).toBeVisible()
+    const footer = await at('.reader-body footer')
+    releaseFacts()
+    await expect(page.locator('.allergy-band--caution')).toBeVisible()
+    releaseText()
+    await expect(page.locator('.reader-source')).toBeVisible()
+    expect(await at(tabs)).toEqual(loadingTabs)
+    await expect(page.getByRole('combobox', { name: 'Preview page' })).toBeVisible()
+    expect(await at('.reader-body footer')).toEqual(footer)
+
+    // Closing the source leaves the ledger where it was.
+    await page.locator('.tab-nav__tab[href$="/conflicts"]').click()
+    await expect(page.locator('.ledger-dock mark').first()).toBeVisible()
+    const ledger = await at('.ledger__entry')
+    await page.getByRole('button', { name: 'Close source' }).click()
+    await expect(page.locator('.ledger-dock mark')).toHaveCount(0)
+    // Beside the ledger the dock's place is held; stacked under it, nothing needs it.
+    if (width >= 1280) await expect(page.getByText('Select a source to read it here.')).toBeVisible()
+    expect(await at('.ledger__entry')).toEqual(ledger)
+
+    // A refused approval appears under the buttons, on Facts and on Patient overview.
+    await page.locator('.tab-nav__tab[href$="/facts"]').click()
+    const approveFact = page.locator('.review-bar__actions .button--primary')
+    await expect(approveFact).toBeVisible()
+    const decisions = await at('.review-bar__actions .button, .fact-card__select')
+    await approveFact.click()
+    await expect(page.locator('.review-bar__refused')).toBeVisible()
+    expect(await at('.review-bar__actions .button, .fact-card__select')).toEqual(decisions)
+
+    await page.locator('.tab-nav__tab[href$="/patient-overview"]').click()
+    const approve = page.getByRole('button', { name: 'Approve for patient' })
+    await expect(approve).toBeVisible()
+    const overview = await at('.overview-doc header, .overview-doc__sentences li')
+    await approve.click()
+    await expect(page.getByRole('alert').filter({ hasText: 'Refused for this test.' })).toBeInViewport()
+    expect(await at('.overview-doc header, .overview-doc__sentences li')).toEqual(overview)
+  })
+}
