@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { Check, Search, UserMinus, UserPlus, Users, X } from 'lucide-react'
+import { Search, UserMinus, UserPlus, Users, X } from 'lucide-react'
 import { api, errorMessage, type AdminUser, type NewUser, type Role } from '../api/client'
 import { useAuth } from '../auth/context'
 import { useText } from '../preferences/context'
-import { Button, ConfirmDialog, Field, Notice, StateMessage } from '../components'
+import { Button, ConfirmDialog, Field, Notice, StateMessage, StatusLabel } from '../components'
 import { formatDate, initials } from '../format'
+import { AdminToast } from './AdminToast'
+import { StillLabel } from './StillLabel'
 import './AdminPage.css'
 
 function useLabels() {
@@ -126,7 +128,7 @@ export default function AdminPage() {
           {labels.add}
         </Button>
       </div>
-      <div role="status">{notice && <><Check aria-hidden="true" />{notice}</>}</div>
+      <AdminToast message={notice} onDismiss={() => setNotice('')} />
       {error ? (
         <Notice tone="error">{error} <Button onClick={reload}>{retry}</Button></Notice>
       ) : !users ? (
@@ -175,12 +177,13 @@ export default function AdminPage() {
                   </div>
                   <div>
                     <dt>{labels.status}</dt>
-                    <dd className={current.is_active ? 'users-active' : 'users-off'}>
-                      {current.is_active ? labels.active : labels.inactive}
+                    <dd>
+                      <StatusLabel tone={current.is_active ? 'human' : 'neutral'}>
+                        {current.is_active ? labels.active : labels.inactive}
+                      </StatusLabel>
                     </dd>
                   </div>
                 </dl>
-                {failure && <Notice tone="error">{failure}</Notice>}
                 {session.status === 'signed-in' && current.id === session.user.id ? (
                   <small>{labels.ownAccount}</small>
                 ) : current.is_active && (
@@ -190,6 +193,7 @@ export default function AdminPage() {
                     {pending ? labels.deactivating : labels.deactivate}
                   </Button>
                 )}
+                {failure && <Notice tone="error">{failure}</Notice>}
               </>
             )}
           </section>
@@ -212,11 +216,13 @@ function PatientPicker({ error, disabled }: { error?: string; disabled: boolean 
   const { labels, retry } = useLabels()
   const patients = useList(api.patients)
   if (patients.error) return (
-    <Notice tone="error">{patients.error} <Button onClick={patients.retry}>{retry}</Button></Notice>
+    <div className="users-picker-error">
+      <Notice tone="error">{patients.error} <Button onClick={patients.retry}>{retry}</Button></Notice>
+    </div>
   )
   return (
     <Field label={labels.patient} required error={error}
-      hint={labels.patientHint}>
+      hint={error ? undefined : labels.patientHint}>
       {(control) => (
         <select {...control} name="patient_id" defaultValue="" disabled={disabled}>
           <option value="">{!patients.rows ? labels.loadingPatients
@@ -278,7 +284,7 @@ function AddUserForm({ onAdded, onCancel }: { onAdded: (user: AdminUser) => void
       onChange={() => { setError({}); setFailure('') }}>
       <div className="users-head">
         <h2 id="users-title">{labels.add}</h2>
-        <Button aria-label={labels.close} disabled={sending} onClick={onCancel}><X aria-hidden="true" /></Button>
+        <Button variant="quiet" aria-label={labels.close} disabled={sending} onClick={onCancel}><X aria-hidden="true" /></Button>
       </div>
       <Field label={labels.fullName} required error={error.full_name}>
         {(control) => <input {...control} ref={nameInput} name="full_name" maxLength={200} disabled={sending} />}
@@ -295,17 +301,19 @@ function AddUserForm({ onAdded, onCancel }: { onAdded: (user: AdminUser) => void
       </Field>
       {role === 'patient' && <PatientPicker disabled={sending} error={error.patient_id} />}
       <Field label={labels.password} required error={error.password}
-        hint={labels.passwordHint}>
+        hint={error.password ? undefined : labels.passwordHint}>
         {(control) => <input {...control} name="password" type="password" autoComplete="new-password"
           minLength={12} maxLength={1024} disabled={sending} />}
       </Field>
-      {failure && <Notice tone="error">{failure}</Notice>}
       <div className="users-actions">
         <Button onClick={onCancel} disabled={sending}>{text.cancel}</Button>
         <Button ref={submitButton} type="submit" className="users-main" disabled={sending}>
-          {sending ? labels.creating : labels.create}
+          <StillLabel labels={[labels.create, labels.creating]}>
+            {sending ? labels.creating : labels.create}
+          </StillLabel>
         </Button>
       </div>
+      {failure && <Notice tone="error">{failure}</Notice>}
     </form>
   )
 }

@@ -1,0 +1,3 @@
+.still-label { display: inline-grid; justify-items: center }
+.still-label > span { grid-area: 1 / 1 }
+.still-label > [data-label]::before { content: attr(data-label); visibility: hidden }
