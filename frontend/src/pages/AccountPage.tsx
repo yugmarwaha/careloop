@@ -1,8 +1,8 @@
+import { CircleCheck, Eye, EyeOff, KeyRound, LockKeyhole, Mail } from 'lucide-react'
 import { useRef, useState, type FormEvent } from 'react'
 import { api, ApiError, errorMessage } from '../api/client'
 import { useAuth } from '../auth/context'
-import { CircleCheck } from 'lucide-react'
-import { Button, Field, Notice, PageHeading, StatusLabel } from '../components'
+import { Button, Field, Notice, PageHeading, Tip } from '../components'
 import { initials } from '../format'
 import { useText } from '../preferences/context'
 import './AccountPage.css'
@@ -11,124 +11,144 @@ import './AccountPage.css'
 export const PASSWORD_MIN = 12
 
 type PasswordField = 'current' | 'next' | 'again'
+type Refusal = 'missing' | 'tooShort' | 'mismatch' | 'incorrect' | 'reused' | 'tooLong' | { detail: string }
 
-/** The Account page, at `/account`, for every role: a narrow centred column with who is
- * signed in (initials, name, email, role) and **Change password** (`POST /auth/password`). The two new passwords must match, and be at
- * least 12 characters, before anything is sent. The server's refusal shows on the
- * field it is about: a wrong current password on Current password, the rest on New
- * password. Success clears the form, announces "Your password is changed." and puts
- * focus on the form's heading; the user's other browsers are signed out. */
 export default function AccountPage() {
   const { session } = useAuth()
   const text = useText()
-  const [values, setValues] = useState<Record<PasswordField, string>>({ current: '', next: '', again: '' })
-  const [errors, setErrors] = useState<Partial<Record<PasswordField, string>>>({})
+  const words = text.account
+  const [shown, setShown] = useState<PasswordField | null>(null)
+  const [error, setError] = useState<{ field: PasswordField; reason: Refusal } | null>(null)
   const [failure, setFailure] = useState<string | null>(null)
-  const [status, setStatus] = useState('')
+  const [changed, setChanged] = useState(false)
   const [saving, setSaving] = useState(false)
   const heading = useRef<HTMLHeadingElement>(null)
   const inputs = useRef<Partial<Record<PasswordField, HTMLInputElement | null>>>({})
 
-  if (session.status !== 'signed-in') return null // RequireRole renders this page signed in
+  if (session.status !== 'signed-in') return null
   const { user } = session
 
-  function set(field: PasswordField, value: string) {
-    setValues((v) => ({ ...v, [field]: value }))
-    setErrors((e) => ({ ...e, [field]: undefined }))
-    setStatus('')
-  }
-
-  function refuse(field: PasswordField, message: string) {
-    setErrors({ [field]: message })
+  function refuse(field: PasswordField, reason: Refusal) {
+    setError({ field, reason })
     inputs.current[field]?.focus()
   }
 
-  async function change(event: FormEvent) {
+  async function change(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (saving) return
     setFailure(null)
-    if (!values.current) return refuse('current', 'Write your current password.')
-    if (values.next.length < PASSWORD_MIN) {
-      return refuse('next', `Your new password needs at least ${PASSWORD_MIN} characters.`)
-    }
-    if (values.again !== values.next) return refuse('again', 'The two new passwords do not match.')
+    setChanged(false)
+    // Password managers can fill fields without dispatching a change event.
+    const form = event.currentTarget
+    const data = new FormData(form)
+    const current = String(data.get('current') ?? '')
+    const next = String(data.get('next') ?? '')
+    if (!current) return refuse('current', 'missing')
+    if ([...next].length < PASSWORD_MIN) return refuse('next', 'tooShort')
+    if (data.get('again') !== next) return refuse('again', 'mismatch')
     setSaving(true)
     try {
-      await api.changePassword(values.current, values.next)
-      setValues({ current: '', next: '', again: '' })
-      setErrors({})
-      setStatus('Your password is changed.')
+      await api.changePassword(current, next)
+      form.reset()
+      setShown(null)
+      setError(null)
+      setChanged(true)
       heading.current?.focus()
     } catch (caught) {
       if (caught instanceof ApiError && caught.status === 422) {
-        refuse(caught.message.startsWith('Your current password') ? 'current' : 'next', caught.message)
-      } else {
-        setFailure(errorMessage(caught))
+        if (caught.message === 'Your current password is not right.') return refuse('current', 'incorrect')
+        if (caught.message.startsWith('Your new password is the same')) return refuse('next', 'reused')
+        if (caught.message.startsWith('Your new password can have at most')) return refuse('next', 'tooLong')
+        return refuse(caught.message.startsWith('Your current password') ? 'current' : 'next', { detail: caught.message })
       }
+      setFailure(errorMessage(caught))
     } finally {
       setSaving(false)
     }
   }
 
-  const field = (name: PasswordField, label: string, autoComplete: string, hint?: string) => (
-    <Field label={label} hint={hint} error={errors[name]} required>
-      {(control) => (
-        <input
-          {...control}
-          ref={(element) => {
-            inputs.current[name] = element
-          }}
-          type="password"
-          autoComplete={autoComplete}
-          value={values[name]}
-          onChange={(event) => set(name, event.target.value)}
-        />
-      )}
-    </Field>
-  )
+  function field(name: PasswordField) {
+    const visible = shown === name
+    const toggle = (visible ? words.hide : words.show)(words[name])
+    const reason = error?.field === name ? error.reason : null
+    let message: string | undefined
+    if (reason === 'tooShort') message = words.tooShort(PASSWORD_MIN)
+    else if (reason) message = typeof reason === 'string' ? words[reason] : reason.detail
+    return (
+      <Field
+        label={words[name]}
+        hint={name === 'next' && !message ? words.hint(PASSWORD_MIN) : undefined}
+        error={message}
+        required
+      >
+        {(control) => (
+          <div className="account-page__input">
+            <input
+              {...control}
+              name={name}
+              ref={(element) => { inputs.current[name] = element }}
+              type={visible ? 'text' : 'password'}
+              autoComplete={name === 'current' ? 'current-password' : 'new-password'}
+              autoCapitalize="none"
+              spellCheck={false}
+              readOnly={saving}
+              onChange={() => {
+                setChanged(false)
+                setFailure(null)
+                setError(null)
+              }}
+            />
+            <Button
+              className="has-tip"
+              variant="quiet"
+              disabled={saving}
+              aria-label={toggle}
+              aria-controls={control.id}
+              onClick={() => setShown(visible ? null : name)}
+            >
+              {visible ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
+              <Tip>{toggle}</Tip>
+            </Button>
+          </div>
+        )}
+      </Field>
+    )
+  }
 
   return (
     <div className="account-page">
-      <PageHeading title="Account" />
-      <section className="card account-page__who" aria-labelledby="account-who">
-        <h2 id="account-who" className="visually-hidden">Who is signed in</h2>
-        <span className="account-page__avatar" aria-hidden="true">{initials(user.full_name)}</span>
-        <dl className="account-page__details">
-          <dt className="visually-hidden">Name</dt>
-          <dd className="account-page__name">{user.full_name}</dd>
-          <dt className="visually-hidden">Email</dt>
-          <dd className="account-page__email">{user.email}</dd>
-          <dt className="visually-hidden">Role</dt>
-          <dd className="account-page__role">
-            <StatusLabel icon={null}>{text.roles[user.role]}</StatusLabel>
-          </dd>
-        </dl>
-      </section>
-      <section className="card card--flush account-page__password" aria-labelledby="change-password">
-        <div className="card__header">
-          <h2 id="change-password" ref={heading} tabIndex={-1}>
-            Change password
-          </h2>
-        </div>
-        <div className="account-page__body">
-          {/* On the page from the start, so its change is announced (decision raggarwal24/010). */}
-          <p className="account-page__status" role="status">
-            {status && <CircleCheck aria-hidden="true" focusable="false" size={16} />}
-            {status}
-          </p>
-          <form className="account-page__form" onSubmit={change} noValidate>
-            {field('current', 'Current password', 'current-password')}
-            {field('next', 'New password', 'new-password', `At least ${PASSWORD_MIN} characters.`)}
-            {field('again', 'New password again', 'new-password')}
-            {failure && <Notice tone="error">{failure}</Notice>}
-            <div className="account-page__actions">
-              <Button type="submit" variant="primary" disabled={saving}>
-                {saving ? 'Changing…' : 'Change password'}
-              </Button>
-              <p className="small muted">Signs you out in every other browser.</p>
+      <PageHeading title={text.navAccount} />
+      <div className="account-page__grid">
+        <section className="card" aria-labelledby="account-who">
+          <div className="account-page__person">
+            <span className="account-page__avatar" aria-hidden="true">{initials(user.full_name)}</span>
+            <div>
+              <h2 id="account-who" dir="auto">{user.full_name}</h2>
+              <p>{text.roles[user.role]}</p>
             </div>
+          </div>
+          <p className="account-page__email"><Mail size={18} aria-hidden="true" />{user.email}</p>
+        </section>
+        <section className="card" aria-labelledby="change-password">
+          <h2 id="change-password" ref={heading} tabIndex={-1}>
+            <KeyRound size={21} aria-hidden="true" />{words.change}
+          </h2>
+          <div className="account-page__status" role="status">
+            {changed && <><CircleCheck size={18} aria-hidden="true" />{words.changed}</>}
+          </div>
+          <form method="post" onSubmit={change} noValidate>
+            <input type="hidden" name="username" autoComplete="username" value={user.email} />
+            {field('current')}
+            {field('next')}
+            {field('again')}
+            <p className="account-page__note"><LockKeyhole size={15} aria-hidden="true" />{words.sessions}</p>
+            {failure && <Notice tone="error">{failure}</Notice>}
+            <Button type="submit" variant="primary" disabled={saving}>
+              {saving ? words.changing : words.change}
+            </Button>
           </form>
-        </div>
-      </section>
+        </section>
+      </div>
     </div>
   )
 }

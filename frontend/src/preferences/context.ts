@@ -6,7 +6,7 @@ export type Theme = 'light' | 'dark'
 export type Rail = 'collapsed' | 'expanded'
 /** The wide rail's width in px, which the user sets by dragging its edge (decision
  * ymarwaha/035). Below `snap` a drag collapses the rail to icons instead. */
-export const RAIL_WIDTH = { min: 180, max: 360, initial: 220, snap: 140 } as const
+export const RAIL_WIDTH = { min: 180, max: 360, initial: 248, snap: 140 } as const
 
 /** `width` held inside the wide rail's bounds, in whole px. */
 export function clampRailWidth(width: number): number {

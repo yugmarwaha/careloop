@@ -1,211 +1,124 @@
+import { Check, ChevronRight, ChevronsUpDown, Languages, LogOut, UserRound, X } from 'lucide-react'
+import { useId, useLayoutEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
-import { Check, ChevronDown, LogOut, Mail, Moon, Sun, type LucideIcon } from 'lucide-react'
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import type { User } from './api/client'
+import { Tip } from './components'
 import { initials } from './format'
-import { usePreferences, type Theme } from './preferences/context'
+import { usePreferences } from './preferences/context'
 import { LANGUAGES, type Language } from './preferences/messages'
 
-const THEMES: readonly { id: Theme; icon: LucideIcon }[] = [
-  { id: 'light', icon: Sun },
-  { id: 'dark', icon: Moon },
-]
-
-/** The top bar's one control (decision ymarwaha/035): a button with a person icon, the
- * user's name and a chevron, which opens a panel with who is signed in, the Language and
- * Appearance choices, and Log out. It replaces the separate language, dark mode and log
- * out controls, so the bar stays quiet and every setting is in one known place.
- *
- * The button is a disclosure: its name is the user's full name and role (under 768 px
- * index.css hides the name, leaving the icon, and the name still says it all),
- * `aria-expanded` gives the state and `aria-controls` points at the panel. Opening moves
- * focus to the chosen language. Each choice set is a radio group with one tab stop, where
- * the arrow keys move and choose, as native radios do; a choice applies at once. Escape
- * closes the panel and returns focus to the button, as does a click elsewhere or tabbing
- * out while focus was inside it.
- *
- * `onLogOut` signs out and leaves; the shell owns that (Layout.tsx). */
 export function AccountMenu({ user, onLogOut }: { user: User; onLogOut: () => void }) {
   const { theme, setTheme, language, setLanguage, text } = usePreferences()
   const [open, setOpen] = useState(false)
   const panelId = useId()
-  const wrapper = useRef<HTMLDivElement>(null)
   const button = useRef<HTMLButtonElement>(null)
-  const panel = useRef<HTMLDivElement>(null)
+  const panel = useRef<HTMLDialogElement>(null)
   const role = text.roles[user.role]
 
-  function close() {
-    const hadFocus = wrapper.current?.contains(document.activeElement) ?? false
-    setOpen(false)
-    if (hadFocus) button.current?.focus()
-  }
-
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!open) return
-    panel.current?.querySelector<HTMLElement>('[role="radio"][aria-checked="true"]')?.focus()
-    function closeOnOutside(event: PointerEvent) {
-      if (!wrapper.current?.contains(event.target as Node)) setOpen(false)
-    }
-    function closeOnEscape(event: globalThis.KeyboardEvent) {
-      if (event.key !== 'Escape') return
-      setOpen(false)
-      button.current?.focus()
-    }
-    document.addEventListener('pointerdown', closeOnOutside)
-    document.addEventListener('keydown', closeOnEscape)
-    return () => {
-      document.removeEventListener('pointerdown', closeOnOutside)
-      document.removeEventListener('keydown', closeOnEscape)
-    }
+    const dialog = panel.current!
+    if (dialog.showModal) dialog.showModal()
+    else dialog.setAttribute('open', '') // jsdom
+    dialog.querySelector('button')?.focus()
   }, [open])
 
+  function close() {
+    const dialog = panel.current!
+    if (dialog.close) dialog.close()
+    else dialog.removeAttribute('open')
+    setOpen(false)
+    button.current?.focus()
+  }
+
   return (
-    <div
-      className="account"
-      ref={wrapper}
-      onBlur={(event) => {
-        // Tabbing out of the panel closes it; a click elsewhere is handled above.
-        if (open && event.relatedTarget && !wrapper.current?.contains(event.relatedTarget as Node)) {
-          setOpen(false)
-        }
-      }}
-    >
+    <div className="account">
       <button
         ref={button}
         type="button"
-        className="account__button"
-        // Pins the name: the role is not on screen, and engines join spans differently.
+        className="account__button has-tip"
         aria-label={`${user.full_name}, ${role}`}
+        aria-haspopup="dialog"
         aria-expanded={open}
         aria-controls={open ? panelId : undefined}
-        onClick={() => (open ? close() : setOpen(true))}
+        onClick={() => setOpen(true)}
       >
-        <span className="account__button-avatar" aria-hidden="true">
-          {initials(user.full_name)}
+        <span className="account__avatar" aria-hidden="true">{initials(user.full_name)}</span>
+        <span className="account__identity">
+          <strong>{user.full_name}</strong>
+          <small>{role}</small>
         </span>
-        {/* Names are never translated. The role is its own text node while the panel is
-            shut, so tests find both on every screen. */}
-        <span className="account__button-name app-header__name">{user.full_name}</span>
-        <span className="visually-hidden">{role}</span>
-        <ChevronDown className="account__chevron" aria-hidden="true" size={16} />
+        <ChevronsUpDown aria-hidden="true" size={18} />
+        <Tip placement="side">{text.accountMenu}</Tip>
       </button>
-      {open && (
-        <div id={panelId} ref={panel} className="account__panel">
-          {/* Who is signed in, as a profile band: initials, name with the role as a
-              pill, and the email. "Signed in as" is for screen readers only. */}
-          <div className="account__who">
-            <span className="account__avatar" aria-hidden="true">
-              {initials(user.full_name)}
-            </span>
-            <div className="account__identity">
-              <p className="visually-hidden">{text.signedInAs}</p>
-              <p className="account__name">{user.full_name}</p>
-              <p className="account__role">{role}</p>
-              <p className="account__email">
-                <Mail aria-hidden="true" size={14} />
-                <span>{user.email}</span>
-              </p>
+      {open && <dialog
+        id={panelId}
+        ref={panel}
+        className="account__panel"
+        aria-label={text.accountMenu}
+        onCancel={close}
+        onClick={event => { if (event.target === event.currentTarget) close() }}
+      >
+        <div className="pr-panel">
+          <div className="pr-who">
+            <span className="pr-initials" aria-hidden="true">{initials(user.full_name)}</span>
+            <div><strong>{user.full_name}</strong><span>{role}</span></div>
+            <button type="button" className="pr-close" onClick={close} aria-label={text.rounds.close}>
+              <X aria-hidden="true" />
+            </button>
+          </div>
+          <div className="pr-email">{user.email}</div>
+          <Link className="pr-action" to="/account" onClick={close}>
+            <UserRound aria-hidden="true" />{text.navAccount}<ChevronRight aria-hidden="true" />
+          </Link>
+          <div className="pr-controls">
+            <div className="pr-section">
+              <label className="pr-select">
+                <Languages aria-hidden="true" />{text.language}
+                <select value={language} onChange={event => setLanguage(event.target.value as Language)}>
+                  {LANGUAGES.map(({ id, name }) => <option key={id} lang={id} value={id}>{name}</option>)}
+                </select>
+              </label>
+            </div>
+            <div className="pr-section">
+              <div className="pr-label">{text.appearance}</div>
+              <div className="pr-options pr-tiles" role="radiogroup" aria-label={text.appearance}>
+                {(['light', 'dark'] as const).map(id => (
+                  <label key={id} className="pr-choice">
+                    <input type="radio" name={panelId} checked={theme === id} onChange={() => setTheme(id)} />
+                    <span>
+                      <Miniature night={id === 'dark'} />
+                      <span>
+                        {text.themes[id]}
+                        {theme === id && <span className="pr-tick"><Check aria-hidden="true" /></span>}
+                      </span>
+                    </span>
+                  </label>
+                ))}
+              </div>
             </div>
           </div>
-          <Choices label={text.language}>
-            {LANGUAGES.map((l) => (
-              <Choice
-                key={l.id}
-                className="account__language"
-                checked={language === l.id}
-                onChoose={() => setLanguage(l.id as Language)}
-              >
-                <span className="account__badge" aria-hidden="true">
-                  {l.id.toUpperCase()}
-                </span>
-                <span className="account__language-words">
-                  <span lang={l.id}>{l.name}</span>
-                  {/* A hint in the interface's language, unless it would say the same. */}
-                  {text.languageHints[l.id] !== l.name && (
-                    <span className="account__hint">{text.languageHints[l.id]}</span>
-                  )}
-                </span>
-                <Check className="account__check" aria-hidden="true" size={16} />
-              </Choice>
-            ))}
-          </Choices>
-          <Choices label={text.appearance} segmented>
-            {THEMES.map(({ id, icon: Icon }) => (
-              <Choice key={id} className="account__theme" checked={theme === id} onChoose={() => setTheme(id)}>
-                <Icon aria-hidden="true" size={16} />
-                {text.themes[id]}
-              </Choice>
-            ))}
-          </Choices>
-          <hr className="account__rule" />
-          {(user.role === 'clinician' || user.role === 'nurse') &&
-            <Link className="rounds-account" to="/account" onClick={close}>{text.navAccount}</Link>}
-          <button type="button" className="account__logout" onClick={onLogOut}>
-            <LogOut aria-hidden="true" size={16} />
-            {text.logOut}
+          <button type="button" className="pr-action pr-exit" onClick={() => { close(); onLogOut() }}>
+            <LogOut aria-hidden="true" />{text.logOut}
           </button>
         </div>
-      )}
+      </dialog>}
     </div>
   )
 }
 
-/** A labelled radio group of `Choice`s. The arrow keys move to the next or previous
- * choice, wrapping, and choose it. */
-function Choices({ label, segmented = false, children }: { label: string; segmented?: boolean; children: ReactNode }) {
-  const labelId = useId()
-
-  function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-    const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[event.key]
-    if (step === undefined) return
-    const radios = [...event.currentTarget.querySelectorAll<HTMLElement>('[role="radio"]')]
-    const at = radios.indexOf(document.activeElement as HTMLElement)
-    if (at < 0) return
-    event.preventDefault()
-    const next = radios[(at + step + radios.length) % radios.length]
-    next.focus()
-    next.click()
-  }
-
-  return (
-    <div className="account__section">
-      <p id={labelId} className="account__section-label">
-        {label}
-      </p>
-      <div
-        role="radiogroup"
-        aria-labelledby={labelId}
-        className={segmented ? 'account__segmented' : 'account__options'}
-        onKeyDown={onKeyDown}
-      >
-        {children}
-      </div>
-    </div>
-  )
-}
-
-/** One choice: a button that acts as a radio. Only the checked one takes a tab stop. */
-function Choice({
-  checked,
-  onChoose,
-  className,
-  children,
-}: {
-  checked: boolean
-  onChoose: () => void
-  className: string
-  children: ReactNode
-}) {
-  return (
-    <button
-      type="button"
-      role="radio"
-      aria-checked={checked}
-      tabIndex={checked ? 0 : -1}
-      className={className}
-      onClick={onChoose}
-    >
-      {children}
-    </button>
-  )
+function Miniature({ night }: { night: boolean }) {
+  return <svg aria-hidden="true" className={'pr-mini'+(night?' pr-night':'')} viewBox="0 0 118 58" fill="none">
+    <rect width="118" height="58" fill="var(--mini-bg)"/>
+    <path fill="var(--mini-card)" d="M0 0h33v58H0z"/>
+    <circle cx="7" cy="8" r="2.5" fill="var(--mini-accent)"/>
+    <path d="M14 8h11M44 10h29" stroke="var(--mini-text)" strokeLinecap="round" strokeWidth="3"/>
+    <rect x="4" y="17" width="25" height="6" rx="2" fill="var(--mini-accent)"/>
+    <path d="M7 30h16M7 38h12" stroke="var(--mini-detail)" strokeWidth="2.5" strokeLinecap="round"/>
+    <rect x="42" y="18" width="66" height="34" rx="4" fill="var(--mini-card)"/>
+    {[27,35,43].map(y=><g key={y}>
+      <circle cx="49" cy={y} r="2" fill="var(--mini-accent)"/>
+      <path d={'M56 '+y+'h26m10 0h8'} stroke="var(--mini-detail)" strokeLinecap="round" strokeWidth="2.5"/>
+    </g>)}
+  </svg>
 }

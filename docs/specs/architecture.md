@@ -16,7 +16,7 @@ Exact versions are in `frontend/package-lock.json`, `backend/requirements*.txt` 
 
 ## Every screen
 
-- **Navigation.** Staff get Worklist, Patients and Saved in a rail, or along the top on a narrow or short screen. Admins and patients get a rail that collapses to icons and can be resized. The account menu holds the language (English or Spanish), light or dark mode, and **Log out**. Clinical text is never translated.
+- **Navigation.** Every role uses the [shared rail and account menu](../design/shared.md#rail). Staff keep Worklist, Patients and Saved. Admins keep Users with access and audit on the same page. Patients keep their five portal destinations. Remember collapse and width preferences, including resize for admins and patients. The menu links to My account and offers English or Spanish, light or dark previews and **Log out**. Settings update immediately and stay in this browser. Clinical text is never translated.
 - **Words and colour.** Every status is said in words with an icon. What each colour means is in `frontend/src/styles/README.md`.
 - **Not found.** An unknown address and a patient the user cannot see show the same page.
 
@@ -34,7 +34,7 @@ Exact versions are in `frontend/package-lock.json`, `backend/requirements*.txt` 
 
 ## Known gaps
 
-Small labels are under 14 px: 13 px on badges, and 12 px and 11 px in the staff rail.
+Small labels are under 14 px: 13 px on badges, and 12 px and 11 px in the shared rail.
 
 ## Not built
 

@@ -1,0 +1,77 @@
+import { expect, test } from '@playwright/test'
+
+const user = {
+  id: 1, full_name: 'Aleksandra Wiśniewska-Kowalczyk',
+  email: 'bartholomew.fitzgerald@northwind-industries-holdings.example.com',
+}
+
+for (const role of ['patient', 'clinician', 'nurse', 'admin']) {
+  test(`${role} can operate the rail and account menu at both breakpoints`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: 'light' })
+    await page.route('**/api/auth/me', route => route.fulfill({ json: { ...user, role } }))
+    await page.goto('/account')
+    const toggle = page.getByRole('button', { name: 'Sidebar' })
+    const trigger = page.getByRole('button', { name: /Aleksandra/ })
+    const menu = page.getByRole('dialog')
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    await toggle.click()
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    const first = page.getByRole('navigation').getByRole('link').first()
+    await toggle.press('Tab')
+    await expect(first).toBeFocused()
+    await expect(first.locator('.tip')).toBeVisible()
+    await expect(page).toHaveURL(/\/account$/)
+    await trigger.click()
+    await expect(menu.getByRole('button', { name: 'Close' })).toBeFocused()
+    await expect(menu.getByText(user.email)).toBeInViewport()
+    await menu.getByRole('radio', { name: 'Light' }).press('ArrowRight')
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+    await menu.getByRole('combobox').selectOption('es')
+    await expect(menu.getByRole('link', { name: 'Mi cuenta' })).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(trigger).toBeFocused()
+    for (const size of [{ width: 320, height: 680 }, { width: 900, height: 360 }]) {
+      await page.setViewportSize(size)
+      await expect(page.getByRole('button', { name: 'Barra lateral' })).toBeHidden()
+      await trigger.click()
+      const logout = menu.getByRole('button', { name: 'Cerrar sesión' })
+      await logout.scrollIntoViewIfNeeded()
+      await expect(logout).toBeInViewport()
+      expect(await menu.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true)
+      await page.mouse.click(1, 1)
+      await expect(trigger).toBeFocused()
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(size.width)
+    }
+  })
+}
+
+test('password validation, saving, retry and confirmation keep focus and values', async ({ page }, info) => {
+  await page.route('**/api/auth/me', route => route.fulfill({ json: { ...user, role: 'patient' } }))
+  let release!: () => void
+  const pending = new Promise<void>(resolve => { release = resolve })
+  let attempts = 0
+  await page.route('**/api/auth/password', async route => {
+    if (++attempts === 1) {
+      await pending
+      await route.fulfill({ status: 503 })
+    } else await route.fulfill({ status: 204 })
+  })
+  await page.goto('/account')
+  const submit = page.getByRole('button', { name: 'Change password' })
+  const current = page.locator('input[name=current]')
+  await submit.click()
+  await expect(current).toBeFocused()
+  await current.fill('synthetic-current')
+  await page.locator('input[name=next]').fill('synthetic-replacement')
+  await page.locator('input[name=again]').fill('synthetic-replacement')
+  await submit.click()
+  await expect(page.getByRole('button', { name: 'Changing…' })).toBeDisabled()
+  await page.screenshot({ path: info.outputPath('saving.png') })
+  release()
+  await expect(submit).toBeEnabled()
+  await expect(current).toHaveValue('synthetic-current')
+  await submit.click()
+  await expect(page.getByRole('status')).toHaveText('Your password is changed.')
+  await expect(current).toHaveValue('')
+  expect(attempts).toBe(2)
+})

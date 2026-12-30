@@ -41,7 +41,7 @@ Adds users with a role and a first password, and deactivates one after a confirm
 
 For: nurse, clinician, admin, patient.
 
-Sees their name, email and role, and changes their password: the current one, then the new one twice, at least 12 characters, checked to match before it is sent. A wrong current password shows on its field; success says "Your password is changed." and signs them out in every other browser.
+Opens My account from the menu, sees their name, email and role beside the form and changes their password: the current one, then the new one twice, at least 12 characters, checked to match before it is sent. Each field has a visibility toggle. Explain the effect on other sessions before submission, focus the first invalid field, prevent repeat submissions while saving and clear the form on success. A wrong current password shows on its field; success says "Your password is changed." and signs them out in every other browser.
 
 ## Data
 

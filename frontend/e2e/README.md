@@ -1,0 +1,9 @@
+# Browser tests
+
+Playwright runs these checks in CI with synthetic API responses. See the [frontend commands](../README.md#check-it).
+
+| File | Coverage |
+| --- | --- |
+| `sign-in.pw.ts`, `sign-in-states.pw.ts` | Sign-in, autofill, redirects, errors, retries and the signed-in notification. |
+| `patient-header.pw.ts`, `patient-chart.pw.ts` | Staff navigation, directory search, responsive rows and chart interactions. |
+| `account.pw.ts` | Keyboard navigation, the account menu and preferences for all roles, password validation, saving and retry. |

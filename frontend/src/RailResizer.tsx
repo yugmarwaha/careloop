@@ -6,12 +6,10 @@ const STEP = 16 // px per arrow key press
 /** The handle on the rail's right edge that sets the wide rail's width (decision
  * ymarwaha/035). Dragging sets it live within `RAIL_WIDTH`. Dragging below `snap`
  * collapses the rail to icons, and dragging out from the icons widens it again.
- * Double-click puts back 220 px. It is a focusable separator: Left and Right move the
+ * Double-click puts back 248 px. It is a focusable separator: Left and Right move the
  * edge 16 px (Left past the minimum collapses, Right from icons widens), Home and End
  * go to the bounds. The width and the rail are the `railWidth` and `rail` preferences,
- * so the choice lasts. `onDragging` tells the shell to stop easing the column and to
- * stop text selection while the pointer is down. index.css hides it under 768 px, where
- * the rail is a row. */
+ * so the choice lasts. `onDragging` tells the shell to stop text selection during a drag. */
 export function RailResizer({ onDragging }: { onDragging: (dragging: boolean) => void }) {
   const { rail, setRail, railWidth, setRailWidth, text } = usePreferences()
   // The rail's left edge, read once per drag: the width is the pointer's distance from it.

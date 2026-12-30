@@ -1,5 +1,5 @@
 import {
-  Bookmark, Check, FlaskConical, Inbox, ChevronsLeft, CircleUser, FileText, HeartPulse, History as HistoryIcon, House, MessageSquare, UserCog,
+  Bookmark, Check, FlaskConical, Inbox, PanelLeft, Files, HeartPulse, History as HistoryIcon, House, Mail,
   Users, X, type LucideIcon,
 } from 'lucide-react'
 import { useCallback, useEffect, useId, useRef, useState, useContext, type CSSProperties } from 'react'
@@ -26,21 +26,17 @@ interface RailLink {
 
 /** Where each role can go from the rail, as keys into the messages. A new top-level
  * screen adds one entry here (and its route in routes.tsx). */
-// Every role's own account page, last in each rail.
-const ACCOUNT: RailLink = { to: '/account', label: 'navAccount', icon: CircleUser }
-
 const RAIL_LINKS: Record<Role, readonly RailLink[]> = {
   nurse: [],
   clinician: [],
-  admin: [{ to: '/admin', label: 'navUsers', icon: UserCog }, ACCOUNT],
+  admin: [{ to: '/admin', label: 'navUsers', icon: Users }],
   // The patient portal (decision raggarwal24/015); its pages are in pages/portal/.
   patient: [
     { to: '/portal', label: 'navHome', icon: House, end: true },
     { to: '/portal/health', label: 'navMyHealth', icon: HeartPulse },
-    { to: '/portal/documents', label: 'navDocuments', icon: FileText },
+    { to: '/portal/documents', label: 'navDocuments', icon: Files },
     { to: '/portal/history', label: 'navHistory', icon: HistoryIcon },
-    { to: '/portal/messages', label: 'navMessages', icon: MessageSquare },
-    ACCOUNT,
+    { to: '/portal/messages', label: 'navMessages', icon: Mail },
   ],
 }
 
@@ -69,8 +65,8 @@ export default function Layout() {
 
   const shellClass = [
     'app-shell',
-    user && !staff && 'app-shell--with-rail',
-    user && !staff && rail === 'expanded' && 'app-shell--rail-expanded',
+    user && 'app-shell--with-rail',
+    user && rail === 'expanded' && 'app-shell--rail-expanded',
     staff && 'app-shell--rounds',
     resizing && 'app-shell--rail-resizing',
     onSignIn && 'app-shell--sign-in',
@@ -84,8 +80,6 @@ export default function Layout() {
   }
 
   return (
-    // The dragged width feeds the one custom property the rail's column, its words and
-    // its shadow already read (index.css).
     <SavedPatients owner={user?.id}>
       <div className={shellClass} style={{ '--rail-width-expanded': `${railWidth}px` } as CSSProperties}>
         <a className="skip-link" href="#main">
@@ -94,8 +88,8 @@ export default function Layout() {
         <span className="visually-hidden" aria-live="polite" aria-atomic="true">
           {showSignIn && user && `${text.signedInAs} ${user.full_name}`}
         </span>
-        {user && !staff && (
-          <div className="app-rail">
+        {user && (
+          <header className="app-rail">
             <div className="app-rail__top">
               <Brand className="app-rail__brand" />
               {/* Icon only in both widths: the hidden words are its one name, the tip shows
@@ -107,18 +101,19 @@ export default function Layout() {
                 aria-controls={navId}
                 onClick={() => setRail(rail === 'expanded' ? 'collapsed' : 'expanded')}
               >
-                {/* One chevron pair that turns half a circle between widths, so the
-                    button reads as the same control pointing where the rail will go. */}
-                <ChevronsLeft className="app-rail__toggle-icon" aria-hidden="true" size={18} />
+                <PanelLeft aria-hidden="true" size={18} />
                 <span className="visually-hidden">{text.railToggle}</span>
                 <Tip placement="side">{text.railToggle}</Tip>
               </button>
             </div>
+            <div className="app-rail__area">
+              {staff ? text.clinicalWorkspace : user.role === 'patient' ? text.patientPortal : text.administration}
+            </div>
             <nav id={navId} aria-label={text.mainNav} className="app-rail__nav">
-              {RAIL_LINKS[user.role].map((link) => {
+              {staff ? <StaffNav /> : RAIL_LINKS[user.role].map((link) => {
                 const Icon = link.icon
                 return (
-                  <NavLink key={link.to} to={link.to} end={link.end} className="app-rail__item">
+                  <NavLink key={link.to} to={link.to} end={link.end} aria-label={text[link.label]} className="app-rail__item has-tip">
                     <Icon aria-hidden="true" size={20} />
                     <span className="app-rail__label">{text[link.label]}</span>
                     <Tip placement="side">{text[link.label]}</Tip>
@@ -126,30 +121,20 @@ export default function Layout() {
                 )
               })}
             </nav>
-            <RailResizer onDragging={setResizing} />
-          </div>
-        )}
-        {!onSignIn && (
-          <header className="app-header">
-            {showSignIn && (
-              <div className="sign-in-toast">
-                <Check aria-hidden="true" size={20} strokeWidth={3} />
-                <span>{text.signedIn}</span>
-                <button ref={dismissButton} type="button" aria-label={text.dismissNotification} onClick={closeToast}>
-                  <X aria-hidden="true" size={16} />
-                </button>
-              </div>
-            )}
-            {staff && <StaffNav />}
-            {user ? (
-              <div className="app-header__user">
-                {staff && <span className="rounds-synthetic"><FlaskConical size={15} aria-hidden="true" />{text.rounds.synthetic}</span>}
-                <AccountMenu user={user} onLogOut={logOutAndLeave} />
-              </div>
-            ) : (
-              <Brand className="app-header__brand" />
-            )}
+            {staff && <span className="rounds-synthetic"><FlaskConical size={15} aria-hidden="true" />{text.rounds.synthetic}</span>}
+            <AccountMenu user={user} onLogOut={logOutAndLeave} />
+            {!staff && <RailResizer onDragging={setResizing} />}
           </header>
+        )}
+        {!user && !onSignIn && <header className="app-header"><Brand className="app-header__brand" /></header>}
+        {showSignIn && (
+          <div className="sign-in-toast">
+            <Check aria-hidden="true" size={20} strokeWidth={3} />
+            <span>{text.signedIn}</span>
+            <button ref={dismissButton} type="button" aria-label={text.dismissNotification} onClick={closeToast}>
+              <X aria-hidden="true" size={16} />
+            </button>
+          </div>
         )}
         <main ref={main} id="main" tabIndex={-1}>
           <Outlet />
@@ -165,20 +150,18 @@ function StaffNav() {
   const inPatients = useMatch('/patients/*')
   return (
     <>
-      <Brand className="rounds-brand" />
-      <nav className="rounds-nav" aria-label={text.mainNav}>
-        {([
-          ['', text.rounds.worklist, Inbox],
-          ['all', text.navPatients, Users],
-          ['saved', text.rounds.saved, Bookmark],
-        ] as const).map(([key, label, Icon]) => (
-          <Link key={key} to={key ? '/patients?view=' + key : '/patients'}
-            aria-current={inPatients && view === key ? 'page' : undefined}>
-            <Icon size={16} aria-hidden="true" />{label}
-            {key === 'saved' && ids.length > 0 && <small aria-hidden="true">{ids.length}</small>}
-          </Link>
-        ))}
-      </nav>
+      {([
+        ['', text.rounds.worklist, Inbox],
+        ['all', text.navPatients, Users],
+        ['saved', text.rounds.saved, Bookmark],
+      ] as const).map(([key, label, Icon]) => (
+        <Link className="app-rail__item has-tip" aria-label={label} key={key} to={key ? '/patients?view=' + key : '/patients'}
+          aria-current={inPatients && view === key ? 'page' : undefined}>
+          <Icon size={20} aria-hidden="true" /><span className="app-rail__label">{label}</span>
+          <Tip placement="side">{label}</Tip>
+          {key === 'saved' && ids.length > 0 && <small aria-hidden="true">{ids.length}</small>}
+        </Link>
+      ))}
     </>
   )
 }

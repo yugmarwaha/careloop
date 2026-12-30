@@ -122,8 +122,8 @@
   --control-height: 2rem; /* 32 px buttons and inputs */
   --control-height-touch: 2.25rem;
   --topbar-height: 3.5rem;
-  --rail-width: 4rem; /* 64 px sidebar as icons */
-  --rail-width-expanded: 15rem; /* 240 px sidebar with words */
+  --rail-width: 78px; /* sidebar as icons */
+  --rail-width-expanded: 248px; /* sidebar with words */
   --rail-item-height: 2.25rem;
   --tab-height: 2.75rem;
 

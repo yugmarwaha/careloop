@@ -113,6 +113,7 @@
   background: light-dark(#eef4f2,var(--color-page));
 }
 .patient-list-page {
+  container-type: inline-size;
   --tinted: color-mix(in srgb, var(--rounds-ink) 5%, var(--color-surface));
   --line: light-dark(#dfe9e6,var(--color-border));
 }
@@ -241,14 +242,14 @@
 .patient-brief span { color: var(--color-ink-muted); font-size: 13px }
 .patient-brief span svg { vertical-align: middle; margin-right: 6px }
 .brief-loading { min-height: 96px; background: var(--tinted) }
-@media(max-width: 1130px) {
+@container (max-width: 1130px) {
   .rounds-picks { width: 100% }
 }
-@media(max-width: 919px) {
+@container (max-width: 919px) {
   .rounds-hero > div { grid-template-columns: minmax(0,1fr) auto }
   .worklist__search { grid-column: 1/-1; grid-row: 2 }
 }
-@media(max-width: 840px) {
+@container (max-width: 840px) {
   .rounds-compare, .rounds-compare tbody { display: block }
   .rounds-compare tbody tr { display: grid; grid-template-columns: 1fr auto 52px; border-top: 1px solid var(--line); padding: 10px }
   .rounds-compare th, .rounds-compare td, .rounds-compare td:last-child { width: auto; height: auto; border: 0; padding: 6px; align-self: center }
@@ -262,7 +263,7 @@
   .patient-brief { grid-template-columns: minmax(0,1fr); gap: 12px }
   .patient-brief > div:last-child:not(:empty) { border: 0; padding: 0 }
 }
-@media(max-width: 660px) {
+@container (max-width: 660px) {
   .rounds-hero { padding-top: 14px; padding-bottom: 77px }
   .rounds-hero h1 { font-size: 23px }
   .rounds-hero .button { padding: 6px 10px; font-size: 13px }
@@ -284,7 +285,7 @@
 .rounds-compare thead th { height: 38px; padding-block: 7px; font-size: 13px; color: var(--color-ink-muted); background: var(--tinted); width: auto }
 .rounds-compare thead th:first-child { padding-left: 56px }
 .rounds-directory { border-radius: 9px; background: var(--rounds-ink); color: var(--color-surface); font-weight: 500; text-decoration: none; padding: 9px 16px; display: inline-flex }
-@media(max-width: 840px) {
+@container (max-width: 840px) {
   .rounds-compare thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
 }
 .create-patient.dialog {
@@ -310,10 +311,10 @@
   font-weight: 500;
 }
 .rounds-issue small { -webkit-line-clamp: 1; font-weight: 400; color: var(--color-ink-muted); font-size: 13px }
-@media(max-width: 840px) {
+@container (max-width: 840px) {
   .rounds-compare td.rounds-issue:nth-child(3) { display: block; width: auto; grid-column: 1/-1; grid-row: 3 }
 }
-@media(max-width: 660px) {
+@container (max-width: 660px) {
   .rounds-compare td:nth-child(4) { grid-row: 4 }
 }
 

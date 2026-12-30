@@ -129,11 +129,13 @@ describe('the app shell', () => {
 
     const rail = await screen.findByRole('navigation', { name: 'Main' })
     const toggle = screen.getByRole('button', { name: 'Sidebar' })
+    expect(toggle).toHaveAttribute('aria-expanded', 'true')
     fireEvent.click(toggle)
-
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    fireEvent.click(toggle)
     expect(toggle).toHaveAttribute('aria-expanded', 'true')
     expect(rail.closest('.app-shell')).toHaveClass('app-shell--rail-expanded')
-    expect(within(rail).getByRole('link', { name: 'Users and access' })).toBeInTheDocument()
+    expect(within(rail).getByRole('link', { name: 'Users' })).toBeInTheDocument()
     expect(window.localStorage.getItem('careloop.rail')).toBe('expanded')
 
     fireEvent.click(toggle)
@@ -150,14 +152,14 @@ describe('the app shell', () => {
     const shell = rail.closest('.app-shell') as HTMLElement
     const handle = screen.getByRole('separator', { name: 'Resize sidebar' })
     expect(handle).toHaveAttribute('aria-orientation', 'vertical')
-    expect(handle).toHaveAttribute('aria-valuenow', '220')
+    expect(handle).toHaveAttribute('aria-valuenow', '248')
     expect(handle).toHaveAttribute('aria-valuemin', '180')
     expect(handle).toHaveAttribute('aria-valuemax', '360')
 
     fireEvent.keyDown(handle, { key: 'ArrowRight' })
-    expect(handle).toHaveAttribute('aria-valuenow', '236')
-    expect(shell.style.getPropertyValue('--rail-width-expanded')).toBe('236px')
-    expect(window.localStorage.getItem('careloop.railWidth')).toBe('236')
+    expect(handle).toHaveAttribute('aria-valuenow', '264')
+    expect(shell.style.getPropertyValue('--rail-width-expanded')).toBe('264px')
+    expect(window.localStorage.getItem('careloop.railWidth')).toBe('264')
 
     fireEvent.keyDown(handle, { key: 'End' })
     expect(handle).toHaveAttribute('aria-valuenow', '360')
@@ -170,46 +172,63 @@ describe('the app shell', () => {
     fireEvent.keyDown(handle, { key: 'ArrowRight' })
     expect(shell).toHaveClass('app-shell--rail-expanded')
     fireEvent.doubleClick(handle)
-    expect(handle).toHaveAttribute('aria-valuenow', '220')
+    expect(handle).toHaveAttribute('aria-valuenow', '248')
   })
 
-  it('switches the appearance from the account panel, the arrow keys moving between choices', async () => {
+  it('switches the appearance from the account panel, keeping the panel open', async () => {
     renderAt('/patients', CLINICIAN)
 
     fireEvent.click(await screen.findByRole('button', { name: 'Priya Nair, Clinician' }))
     const appearance = screen.getByRole('radiogroup', { name: 'Appearance' })
     const light = within(appearance).getByRole('radio', { name: 'Light' })
     const dark = within(appearance).getByRole('radio', { name: 'Dark' })
-    expect(light).toHaveAttribute('aria-checked', 'true')
-    expect(dark).toHaveAttribute('tabindex', '-1')
-
+    expect(light).toBeChecked()
     fireEvent.click(dark)
-    expect(dark).toHaveAttribute('aria-checked', 'true')
+    expect(dark).toBeChecked()
     expect(document.documentElement.dataset.theme).toBe('dark')
-
-    dark.focus()
-    fireEvent.keyDown(dark, { key: 'ArrowRight' }) // wraps to Light
-    expect(light).toHaveFocus()
+    expect(window.localStorage.getItem('careloop.theme')).toBe('dark')
+    fireEvent.click(light)
     expect(document.documentElement.dataset.theme).toBe('light')
+  })
+
+  it.each(['admin', 'patient', 'clinician', 'nurse'] as const)('opens My account and restores focus for %s', async role => {
+    window.localStorage.setItem('careloop.rail', 'collapsed')
+    renderAt('/account', { ...CLINICIAN, role })
+    await screen.findByRole('navigation')
+    const header = within(screen.getByRole('banner'))
+    const trigger = await header.findByRole('button', { name: /Priya Nair/ })
+    expect(header.getByRole('button', { name: 'Sidebar' })).toHaveAttribute('aria-expanded', 'false')
+    for (const action of ['cancel', 'outside', 'close']) {
+      fireEvent.click(trigger)
+      const dialog = header.getByRole('dialog', { name: 'Account menu' })
+      expect(within(dialog).getByRole('link', { name: 'My account' })).toHaveAttribute('href', '/account')
+      const close = within(dialog).getByRole('button', { name: 'Close' })
+      expect(close).toHaveFocus()
+      if (action === 'cancel') fireEvent(dialog, new Event('cancel'))
+      else fireEvent.click(action === 'outside' ? dialog : close)
+      expect(trigger).toHaveFocus()
+      expect(trigger).toHaveAttribute('aria-expanded', 'false')
+    }
   })
 
   it('switches the shell to Spanish and keeps the user and the page', async () => {
     renderAt('/patients', CLINICIAN)
 
-    const header = await screen.findByRole('banner')
+    await screen.findByRole('navigation')
+    const header = screen.getByRole('navigation').closest('header')!
     fireEvent.click(await within(header).findByRole('button', { name: 'Priya Nair, Clinician' }))
-    fireEvent.click(screen.getByRole('radio', { name: /Español/ }))
+    fireEvent.change(screen.getByRole('combobox', { name: 'Language' }), { target: { value: 'es' } })
 
     expect(document.documentElement.lang).toBe('es')
     expect(within(header).getByRole('button', { name: 'Cerrar sesión' })).toBeInTheDocument()
-    expect(within(header).getByRole('radiogroup', { name: 'Idioma' })).toBeInTheDocument()
-    expect(within(header).getByRole('radio', { name: /Español/ })).toHaveAttribute('aria-checked', 'true')
+    expect(within(header).getByRole('combobox', { name: 'Idioma' })).toHaveValue('es')
+    expect(window.localStorage.getItem('careloop.language')).toBe('es')
     expect(within(header).getByRole('button', { name: 'Priya Nair, Médico' })).toBeInTheDocument()
     expect(within(header).getAllByText('Priya Nair').length).toBeGreaterThan(0) // names are never translated
     const rail = screen.getByRole('navigation', { name: 'Principal' })
     expect(within(rail).getByRole('link', { name: 'Tareas' })).toHaveAttribute('aria-current', 'page')
     expect(screen.getAllByRole('link')[0]).toHaveTextContent('Saltar al contenido principal')
-    expect(screen.queryByRole('button', { name: 'Barra lateral' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Barra lateral' })).toBeInTheDocument()
   })
 })
 

@@ -38,13 +38,11 @@ function firstLanguage(): Language {
   return stored(LANGUAGE_KEY, ids) ?? (navigator.language?.toLowerCase().startsWith('es') ? 'es' : 'en')
 }
 
-/** With no stored choice the rail starts as icons: the page gets the width, and one
- * click on the rail's toggle shows the words. */
 function firstRail(): Rail {
-  return stored(RAIL_KEY, ['collapsed', 'expanded']) ?? 'collapsed'
+  return stored(RAIL_KEY, ['collapsed', 'expanded']) ?? 'expanded'
 }
 
-/** The width last dragged to, or 220 px; a stored value that is not a number counts as
+/** The width last dragged to, or 248 px; a stored value that is not a number counts as
  * none, and one out of bounds is clamped. */
 function firstRailWidth(): number {
   try {
