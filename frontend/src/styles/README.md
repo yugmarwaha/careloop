@@ -18,7 +18,7 @@ Use neutral surfaces, blue and teal controls, and distinct status tones for clin
 - **Type.** IBM Plex Sans; Plex Mono (`.mono`) only for MRNs, codes and IDs. Body in dense views is 14 px (`--text-14`), metadata 13, overlines and column labels 12 uppercase with `--tracking-label` (`.overline`). Page titles 24, the patient name 20, card titles 14 semibold. Numbers are tabular everywhere.
 - **Shape.** Buttons and inputs 36 px high (`--control-height`; a group can set its own, one button cannot), `--radius-md` 6 px; badges `--radius-sm` 4 px; cards 10 px; dialogs 14 px. Buttons are not pills.
 - **Space.** A 4 px grid (`--space-1` … `--space-12`). Cards pad 20 px; card headers (`.card__header`) are 52 px rows with a hairline under them.
-- **Motion.** Only under `prefers-reduced-motion: no-preference`; 120–200 ms with `--ease-out`. Nothing moves to decorate a working screen.
+- **Motion.** Only under `prefers-reduced-motion: no-preference`; 120–200 ms with `--ease-out`, and 280 ms for the sidebar and the page beside it. Nothing moves to decorate a working screen.
 - **Words.** Say less. A screen's job is visible at a glance: a title, the work, and short labels. Explanations go in a tooltip, a hint under a field, or hidden text for screen readers, never in paragraphs above the work.
 - **Pictures.** Drawn in code as SVG, never bitmaps: `BrandMark`, `EmptyArt` (empty states).
 

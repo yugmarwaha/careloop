@@ -59,11 +59,11 @@ function fakeServer(options: { facts?: object[]; role?: Role; views: (SummaryVie
 }
 
 /** What a printed page shows of `element`: the print stylesheets (SummaryPage.css,
- * CitationChip.css) hide the chips' buttons and popovers and the AI mark, and show
+ * CitationChip.css) hide the chips' buttons and popovers, and show
  * each chip's "[1]". jsdom applies no print media, so this drops the same parts. */
 function printedText(element: HTMLElement): string {
   const copy = element.cloneNode(true) as HTMLElement
-  copy.querySelectorAll('.citation-chip__button, .citation-chip__popover, .summary-page__ai-mark').forEach((part) => part.remove())
+  copy.querySelectorAll('.citation-chip__button, .citation-chip__popover').forEach((part) => part.remove())
   return (copy.textContent ?? '').replace(/\s+/g, ' ')
 }
 

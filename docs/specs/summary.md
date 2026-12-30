@@ -8,7 +8,7 @@ How the cited summary is written from accepted facts, checked and kept current.
 
 For: nurse, clinician. Only a clinician asks for one.
 
-The summary is written from approved and corrected facts and grouped by kind: medications, allergies, diagnoses and lab results, or **Clinical summary** for a sentence that mixes kinds. Each sentence shows its date or number of sources, and numbered citations that open the cited facts with their quote, who verified them, and a link to the original page. A **Sources** list names every page cited.
+The summary is written from approved and corrected facts and grouped by kind: medications, allergies, diagnoses and lab results, or **Clinical summary** for a sentence that mixes kinds. The line under the title says it is AI-written, from how many verified facts, when and for whom. Each sentence shows its date, when its facts share one, and numbered citations that open the cited facts with their quote, who verified them, and a link to the original page. A **Sources** list names every page cited.
 
 The screen follows a new summary while it is written. A failed attempt shows its reason above the last good summary, and an out-of-date one says why. **Copy to clinic note** copies plain text with the sources; **Print** prints the summary and sources only.
 

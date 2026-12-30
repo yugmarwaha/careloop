@@ -14,13 +14,12 @@ export const POLL_MS = 2000
 
 /** The Summary tab: a summary the model wrote from the verified
  * (approved) and corrected facts only, laid out as a clinical document: a card whose
- * header holds the title, when and by whom, and the actions, then a paper-like reading
- * column marked as the AI's, every sentence cited to the page its facts came from, and
- * a numbered list of original pages below it. A clinician asks for a new one; the worker
+ * header holds the title, that the AI wrote it, when and for whom, and the actions, then
+ * the sentences by kind, each cited to the page its facts came from, and a numbered list of original pages below it. A clinician asks for a new one; the worker
  * writes it while this screen asks again every 2 seconds. A failed attempt shows its
  * reason above the last good summary, never in its place, and a summary the record has
  * moved past says so. Notices are amber for failed and out of date, neutral while
- * writing; only the model's own words are violet. */
+ * writing. */
 export default function SummaryPage() {
   const patientId = usePatientId()
   // Loads the heading again when an attempt starts or ends, so its Summary status

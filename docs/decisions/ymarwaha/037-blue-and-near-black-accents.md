@@ -12,7 +12,7 @@ Share two colour families across components, including the account panel.
 
 - **Primary** gives filled actions, selected segments and avatars near-black weight, reversed in dark mode.
 - **Accent** marks links, tabs, rail navigation, resizing, focus and selected rows. Combine tint, edge and checkmark for selection. Keep a 3 px ring with 2 px offset and at least 3:1 contrast, using a light ring on dark navigation.
-- **AI** pairs violet with a dashed border. Retain the other safety meanings in `020`. Keep teal for the brand, decorative surfaces and the existing sign-in field focus treatment.
+- **AI** pairs violet with a dashed border on an unreviewed fact. The Summary and Patient overview say "AI-written" in the line under their title instead, because their sources are verified. Retain the other safety meanings in `020`. Keep teal for the brand, decorative surfaces and the existing sign-in field focus treatment.
 
 ## Rejected
 - All-black controls blend into text. Filling the primary action blue would reduce its distinction from navigation.
