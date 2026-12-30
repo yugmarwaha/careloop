@@ -42,7 +42,7 @@ test('search stays usable in the responsive directory with legacy rail preferenc
   await page.getByRole('button', { name: 'Save Demo Patient' }).click()
   const count = rail.getByRole('link', { name: 'Saved' }).getByText('1', { exact: true })
   await expect(count).toBeVisible()
-  const toggle = rail.getByRole('button', { name: 'Sidebar' })
+  const toggle = rail.getByRole('button', { name: /^(Collapse|Expand) sidebar$/ })
   await toggle.click()
   await expect(count).toBeHidden()
   await toggle.click()

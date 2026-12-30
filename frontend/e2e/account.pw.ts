@@ -10,12 +10,12 @@ for (const role of ['patient', 'clinician', 'nurse', 'admin']) {
     await page.emulateMedia({ colorScheme: 'light' })
     await page.route('**/api/auth/me', route => route.fulfill({ json: { ...user, role } }))
     await page.goto('/account')
-    const toggle = page.getByRole('button', { name: 'Sidebar' })
+    const toggle = page.getByRole('button', { name: /^(Collapse|Expand) sidebar$/ })
     const trigger = page.getByRole('button', { name: /Aleksandra/ })
     const menu = page.getByRole('dialog')
     await expect(toggle).toHaveAttribute('aria-expanded', 'true')
     const brand = page.getByRole('link', { name: 'CareLoop' })
-    const positions = () => page.locator('header .app-brand__mark, header .app-rail__toggle, header nav a svg, header .account__avatar')
+    const positions = () => page.locator('header .app-brand__mark, header .app-rail__toggle > svg, header nav a svg, header .account__avatar')
       .evaluateAll(nodes => nodes.map(node => {
         const { x, y, width, height } = node.getBoundingClientRect()
         return [x + width / 2, y + height / 2]
@@ -25,8 +25,15 @@ for (const role of ['patient', 'clinician', 'nurse', 'admin']) {
     const rail = page.getByRole('banner')
     const link = rail.locator('nav a:not([aria-current])').first()
     const caption = rail.locator('.app-rail__area')
-    for (const element of [toggle.locator('svg'), caption, link.locator('svg'), link.locator('.app-rail__label')]) {
+    const labels = [caption, link.locator('.app-rail__label'), toggle.locator('.app-rail__label'), trigger.locator('small')]
+    if (role === 'clinician' || role === 'nurse') labels.push(rail.locator('.rounds-synthetic'))
+    for (const element of labels) {
+      await expect(element).toHaveCSS('font-family', /IBM Plex Sans/)
+      await expect(element).toHaveCSS('font-size', '14px')
       await expect(element).toHaveCSS('color', 'rgb(0, 0, 0)')
+    }
+    for (const icon of [toggle.locator('svg'), link.locator('svg')]) {
+      await expect(icon).toHaveCSS('color', 'rgb(0, 0, 0)')
     }
     await link.hover()
     await expect(link).toHaveCSS('color', 'rgb(0, 0, 0)')
@@ -42,22 +49,21 @@ for (const role of ['patient', 'clinician', 'nurse', 'admin']) {
     }
     const restoredWidth = role === 'admin' || role === 'patient' ? '180px' : '248px'
     const expanded = await toggle.boundingBox()
-    const logo = await brand.boundingBox()
-    expect(expanded!.y).toBeGreaterThanOrEqual(logo!.y + logo!.height)
-    const firstLink = await rail.getByRole('navigation').getByRole('link').first().boundingBox()
-    const gap = firstLink!.y - expanded!.y - expanded!.height
-    expect(gap).toBeGreaterThanOrEqual(4)
-    expect(gap).toBeLessThanOrEqual(12)
+    const account = await trigger.boundingBox()
+    expect(expanded!.y + expanded!.height).toBeLessThanOrEqual(account!.y)
+    expect(account!.y - expanded!.y - expanded!.height).toBeLessThanOrEqual(12)
+    await expect(caption).toHaveCSS('text-transform', 'none')
+    const links = rail.getByRole('navigation').getByRole('link')
     await brand.press('Tab')
+    await expect(links.first()).toBeFocused()
+    await links.last().press('Tab')
     await expect(toggle).toBeFocused()
-    const hint = toggle.locator('.tip')
-    await expect(hint).toBeVisible()
-    const hintBox = (await hint.boundingBox())!
-    expect(hintBox.y).toBeGreaterThanOrEqual(logo!.y + logo!.height)
-    expect(hintBox.y + hintBox.height).toBeLessThanOrEqual(expanded!.y)
     await toggle.click()
     await expect(toggle).toHaveAttribute('aria-expanded', 'false')
     await expect(rail).toHaveCSS('width', '78px')
+    if (role === 'clinician' || role === 'nurse') {
+      await expect(rail.locator('.rounds-synthetic')).toHaveCSS('font-size', '14px')
+    }
     expect(await positions()).toEqual(before)
     await toggle.click()
     await expect(toggle).toHaveAttribute('aria-expanded', 'true')
@@ -66,6 +72,8 @@ for (const role of ['patient', 'clinician', 'nurse', 'admin']) {
     await toggle.click()
     const first = page.getByRole('navigation').getByRole('link').first()
     await toggle.press('Tab')
+    await expect(trigger).toBeFocused()
+    await brand.press('Tab')
     await expect(first).toBeFocused()
     await expect(first.locator('.tip')).toBeVisible()
     await expect(page).toHaveURL(/\/account$/)
@@ -74,15 +82,15 @@ for (const role of ['patient', 'clinician', 'nurse', 'admin']) {
     await expect(menu.getByText(user.email)).toBeInViewport()
     await menu.getByRole('radio', { name: 'Light' }).press('ArrowRight')
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
-    await expect(toggle).toHaveCSS('color', 'rgb(152, 165, 185)')
-    await expect(caption).toHaveCSS('color', 'rgb(152, 165, 185)')
+    await expect(toggle).toHaveCSS('color', 'rgb(170, 182, 200)')
+    await expect(caption).toHaveCSS('color', 'rgb(170, 182, 200)')
     await expect(link).toHaveCSS('color', 'rgb(170, 182, 200)')
     await menu.getByRole('combobox').selectOption('es')
     await expect(menu.getByRole('link', { name: 'Mi cuenta' })).toBeVisible()
     await page.keyboard.press('Escape')
     await expect(trigger).toBeFocused()
     if (role === 'patient') {
-      await page.getByRole('button', { name: 'Barra lateral' }).click()
+      await page.getByRole('button', { name: /barra lateral/i }).click()
       const area = rail.getByText('Portal del paciente')
       await expect(area).toBeVisible()
       expect(await area.evaluate(el => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight)).toBe(true)
@@ -90,7 +98,7 @@ for (const role of ['patient', 'clinician', 'nurse', 'admin']) {
     }
     for (const size of [{ width: 320, height: 680 }, { width: 900, height: 360 }]) {
       await page.setViewportSize(size)
-      await expect(page.getByRole('button', { name: 'Barra lateral' })).toBeHidden()
+      await expect(page.getByRole('button', { name: /barra lateral/i })).toBeHidden()
       await trigger.click()
       const logout = menu.getByRole('button', { name: 'Cerrar sesión' })
       await logout.scrollIntoViewIfNeeded()

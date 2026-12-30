@@ -49,6 +49,7 @@ export default function Layout() {
   const { rail, setRail, railWidth, text } = usePreferences()
   const [resizing, setResizing] = useState(false)
   const navId = useId()
+  const toggleLabel = rail === 'expanded' ? text.collapseSidebar : text.expandSidebar
   const navigate = useNavigate()
   const onSignIn = useMatch('/sign-in') !== null
   const user = session.status === 'signed-in' && !onSignIn ? session.user : null
@@ -97,19 +98,6 @@ export default function Layout() {
           <header className="app-rail">
             <div className="app-rail__top">
               <Brand className="app-rail__brand" />
-              {/* Icon only in both widths: the hidden words are its one name, the tip shows
-                  them on hover and focus. */}
-              <button
-                type="button"
-                className="app-rail__toggle has-tip"
-                aria-expanded={rail === 'expanded'}
-                aria-controls={navId}
-                onClick={() => setRail(rail === 'expanded' ? 'collapsed' : 'expanded')}
-              >
-                <PanelLeft aria-hidden="true" size={18} />
-                <span className="visually-hidden">{text.railToggle}</span>
-                <Tip placement="side">{text.railToggle}</Tip>
-              </button>
               <div className="app-rail__area">
                 {staff ? text.clinicalWorkspace : user.role === 'patient' ? text.patientPortal : text.administration}
               </div>
@@ -126,7 +114,19 @@ export default function Layout() {
                 )
               })}
             </nav>
-            {staff && <span className="rounds-synthetic"><FlaskConical size={15} aria-hidden="true" />{text.rounds.synthetic}</span>}
+            {staff && <span className="rounds-synthetic"><FlaskConical size={20} aria-hidden="true" />{text.rounds.synthetic}</span>}
+            <button
+              type="button"
+              className="app-rail__toggle has-tip"
+              aria-label={toggleLabel}
+              aria-expanded={rail === 'expanded'}
+              aria-controls={navId}
+              onClick={() => setRail(rail === 'expanded' ? 'collapsed' : 'expanded')}
+            >
+              <PanelLeft aria-hidden="true" size={20} />
+              <span className="app-rail__label">{toggleLabel}</span>
+              <Tip placement="side">{toggleLabel}</Tip>
+            </button>
             <AccountMenu user={user} onLogOut={logOutAndLeave} />
             {!staff && <RailResizer onDragging={setResizing} />}
           </header>

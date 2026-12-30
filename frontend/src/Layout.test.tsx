@@ -148,7 +148,7 @@ describe('the app shell', () => {
     renderAt('/admin', { ...CLINICIAN, role: 'admin' })
 
     const rail = await screen.findByRole('navigation', { name: 'Main' })
-    const toggle = screen.getByRole('button', { name: 'Sidebar' })
+    const toggle = screen.getByRole('button', { name: /^(Collapse|Expand) sidebar$/ })
     expect(screen.getByRole('link', { name: 'CareLoop' })).toAppearBefore(toggle)
     expect(toggle).toHaveAttribute('aria-expanded', 'true')
     fireEvent.click(toggle)
@@ -218,7 +218,11 @@ describe('the app shell', () => {
     await screen.findByRole('navigation')
     const header = within(screen.getByRole('banner'))
     const trigger = await header.findByRole('button', { name: /Priya Nair/ })
-    expect(header.getByRole('button', { name: 'Sidebar' })).toHaveAttribute('aria-expanded', 'false')
+    const toggle = header.getByRole('button', { name: /^(Collapse|Expand) sidebar$/ })
+    expect(header.getByRole('navigation')).toAppearBefore(toggle)
+    if (role === 'clinician' || role === 'nurse') expect(header.getByText('Synthetic data')).toAppearBefore(toggle)
+    expect(toggle).toAppearBefore(trigger)
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
     for (const action of ['cancel', 'outside', 'close']) {
       fireEvent.click(trigger)
       const dialog = header.getByRole('dialog', { name: 'Account menu' })
@@ -249,7 +253,7 @@ describe('the app shell', () => {
     const rail = screen.getByRole('navigation', { name: 'Principal' })
     expect(within(rail).getByRole('link', { name: 'Tareas' })).toHaveAttribute('aria-current', 'page')
     expect(screen.getAllByRole('link')[0]).toHaveTextContent('Saltar al contenido principal')
-    expect(screen.queryByRole('button', { name: 'Barra lateral' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /barra lateral/i })).toBeInTheDocument()
   })
 })
 

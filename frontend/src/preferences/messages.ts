@@ -204,8 +204,8 @@ const en = {
   administration: 'Administration',
   accountMenu: 'Account menu',
   // The button that widens the rail to show each link's words, or narrows it to icons.
-  // One name in both states: aria-expanded says which (decision ymarwaha/032).
-  railToggle: 'Sidebar',
+  collapseSidebar: 'Collapse sidebar',
+  expandSidebar: 'Expand sidebar',
   // The handle on the rail's right edge that sets its width (decision ymarwaha/035), and
   // the value it announces while the rail is icons only.
   railResize: 'Resize sidebar',
@@ -583,7 +583,8 @@ const es: Messages = {
   clinicalWorkspace: 'Área clínica',
   administration: 'Administración',
   accountMenu: 'Menú de cuenta',
-  railToggle: 'Barra lateral',
+  collapseSidebar: 'Contraer barra lateral',
+  expandSidebar: 'Expandir barra lateral',
   railResize: 'Cambiar el ancho de la barra lateral',
   railResizeCollapsed: 'Reducida a iconos',
   clearSearch: 'Borrar búsqueda',
