@@ -48,7 +48,17 @@
 - Commit each working logical change with its tests, spec and README updates. Keep each commit green.
 - Commit finished, verified work without asking. Then tell the user the files and the message.
 - Commit only files you changed for the task. Ask first if a file also holds someone else's changes.
-- Use a single imperative line under 72 characters with no body. Push only on explicit approval for that push. This is a personal project, so merge finished, verified branches into `main` locally, without a pull request.
+- Write each commit so that a person or an AI tool can rebuild the work from `git log` alone: what was done, where, and what is left. One change per commit. Use an imperative title under 72 characters, a blank line, then these lines, leaving out any with nothing to say:
+
+  ```text
+  What: what behaves differently now
+  Where: the screens, components or files that matter
+  Why: the request or cause, and what was rejected
+  Checked: the tests and measurements that passed, and what was not run
+  Next: what is unfinished
+  ```
+
+- Push only on explicit approval for that push. This is a personal project, so merge finished, verified branches into `main` locally, without a pull request.
 
 ## Local development
 
