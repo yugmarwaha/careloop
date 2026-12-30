@@ -43,6 +43,8 @@ Check that each original link opens the matching document, upload dates are labe
 
 Show waiting and answered totals above a newest-first stack of cards. Each card identifies the item or document and its status. Pair the patient's dated message with the clinic's dated reply, including the responder's name. Show the role only if supplied by the API. Keep both visible without opening an inbox detail pane or expanding a digest row.
 
+Place the status beside the title on wide screens and always below it on phones.
+
 Include links to My health and Documents so patients can start a concern from its source. Test waiting, answered and empty states, long messages and wrapped filenames.
 
 ## Review
