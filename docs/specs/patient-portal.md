@@ -46,7 +46,7 @@ Sees their name above a newest-first timeline. Each document shows its date (mar
 
 For: patient.
 
-Reads each concern they sent, newest first: what it was about, their message and when, "Waiting for your clinic" or "Answered", and the answer with who wrote it and when.
+Sees waiting and answered totals and each concern newest first. Each thread pairs the subject, status (**Waiting for your clinic** or **Answered**) and dated message with the reply, author and date when answered. Links to **My health** and **Documents** explain where to use **Something looks wrong**, even before the first message.
 
 ### Patient overview tab, for staff, at `/patients/{id}/patient-overview`
 
