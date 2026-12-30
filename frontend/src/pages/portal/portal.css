@@ -472,7 +472,21 @@
   color: var(--color-ink-subtle);
 }
 
+/* The action and the confirmation that replaces it share one row height, with room for
+   two lines, so sending a concern moves nothing else. */
+.portal-item__actions,
+.portal-told {
+  min-height: 44px;
+}
+
+.portal-item__actions {
+  display: flex;
+  align-items: center;
+}
+
+/* Line the label up with the text above it, not with the button's edge. */
 .portal-item__actions .button {
+  margin-inline: calc(-1 * var(--space-2));
   color: var(--color-ink-muted);
 }
 
@@ -607,20 +621,17 @@
 
 .portal-document > footer {
   border-top: 1px solid var(--color-border);
-  padding: 9px 21px;
+  padding: 4px 21px;
 }
-
-.portal-document .portal-item__actions > .button {
-  white-space: normal;
-  height: auto;
-  min-height: 34px;
-  line-height: 1.35;
-}
-
-.portal-document .portal-item__actions .button { margin-left: -8px }
 
 @media (pointer: coarse) {
-  .portal-document :is(a, .portal-item__actions > .button) { min-height: 44px }
+  /* A 44px target without a gap under the name. */
+  .portal-document a { padding-block: 13px; margin-block: -6px }
+}
+
+/* The only size the portal sets on buttons: a touch target on phones, for all of them. */
+@media (max-width: 39.9375rem) {
+  .portal-approved .button { min-height: 44px }
 }
 
 /* ---- The closing note --------------------------------------------------------------- */
