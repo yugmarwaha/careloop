@@ -10,6 +10,7 @@
 | [`accessibility.md`](accessibility.md) | The keyboard and screen-reader audit: what passes, what was fixed, and what is unchecked. |
 | [`performance/`](performance/README.md) | What was measured and changed to make the pipeline and the app faster. |
 | [`design/`](design/README.md) | Prototype reviews, open questions and approved designs across all three workspaces. |
+| [`screenshots/`](screenshots/README.md) | The pictures in the root README, and how they were taken. |
 | [`design-skills.md`](design-skills.md) | The design skills installed in this repository, and when to use each. |
 
 ## Who built what

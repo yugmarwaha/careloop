@@ -15,6 +15,50 @@ Small outpatient clinics receive prescriptions, lab reports and discharge summar
 
 Patients can sign in to a portal to see their own records and tell the clinic when something looks wrong. Admins manage accounts and patient assignments, with no access to clinical content.
 
+## Screenshots
+
+Every patient and document shown is synthetic.
+
+<p align="center">
+  <img src="docs/screenshots/worklist-light.jpg" alt="The patient worklist in light mode, with one patient open to show two metformin doses that disagree" width="100%">
+  <br><br>
+  <b>Worklist.</b> Who needs attention, and the quotes that disagree.
+</p>
+
+<br>
+
+<p align="center">
+  <img src="docs/screenshots/worklist-dark.jpg" alt="The same patient worklist in dark mode" width="100%">
+  <br><br>
+  <b>Worklist in dark mode.</b>
+</p>
+
+<br>
+
+<p align="center">
+  <img src="docs/screenshots/review-light.jpg" alt="The Review tab, with a possible metformin conflict beside the prescription it came from and the quote highlighted" width="100%">
+  <br><br>
+  <b>Review.</b> A possible conflict beside its source page, with the quote highlighted.
+</p>
+
+<br>
+
+<p align="center">
+  <img src="docs/screenshots/summary-dark.jpg" alt="The Summary tab in dark mode, with diagnoses, lab results and medications that each link to a numbered source" width="100%">
+  <br><br>
+  <b>Summary in dark mode.</b> Only verified facts, each linked to its source.
+</p>
+
+<br>
+
+<p align="center">
+  <img src="docs/screenshots/portal-light.jpg" alt="The Documents page of the patient portal, with a prescription, a lab report and a discharge summary" width="100%">
+  <br><br>
+  <b>Patient portal.</b> Patients open their own documents and report anything that looks wrong.
+</p>
+
+<br>
+
 ## Run it
 
 You need Docker with the Compose plugin. Step 4 also needs Python 3.12 or newer.
