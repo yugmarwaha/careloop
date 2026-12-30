@@ -140,6 +140,7 @@ describe('the app shell', () => {
 
     const rail = await screen.findByRole('navigation', { name: 'Main' })
     const toggle = screen.getByRole('button', { name: 'Sidebar' })
+    expect(toggle).toAppearBefore(screen.getByRole('link', { name: 'CareLoop' }))
     expect(toggle).toHaveAttribute('aria-expanded', 'true')
     fireEvent.click(toggle)
     expect(toggle).toHaveAttribute('aria-expanded', 'false')

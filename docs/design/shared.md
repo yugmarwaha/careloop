@@ -11,7 +11,7 @@
 
 **Choice.** Use a collapsible left sidebar across all three workspaces. Rail keeps destination names visible while letting people reclaim screen width. Tabs used a horizontal header with a top-right menu. Compact showed icons by default and opened a full-height account drawer. Neither alternative was selected.
 
-**Desktop.** Start expanded at 248 px on a neutral surface with a subtle right border. Place the CareLoop mark, wordmark and collapse control above the workspace label. Stack left-aligned icons and labels in 44 px rows. Highlight the active destination with a pale teal rounded background and stronger teal text. Collapse to a 78 px strip with the mark, expand control, icons and avatar. Reveal labels on hover and keyboard focus.
+**Desktop.** Start expanded at 248 px on a neutral surface with a subtle right border. Keep the sidebar toggle fixed at the top left, before the CareLoop mark and wordmark. Stack left-aligned icons and labels in 44 px rows. Highlight the active destination with a pale teal rounded background and stronger teal text. Collapse to a 78 px strip with the mark below the toggle, followed by icons and avatar. Reveal labels on hover and keyboard focus.
 
 | Workspace | Destinations shown in the review |
 | --- | --- |

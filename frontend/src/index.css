@@ -370,7 +370,6 @@ main:focus {
   align-items: center;
   gap: 10px;
 }
-.app-rail__top { padding-left: 9px }
 .app-rail .app-brand__mark { width: 31px; height: 31px }
 .app-rail .app-brand__word { font-size: 21px; letter-spacing: -.85px }
 .app-rail .app-brand__word-loop { color: inherit }
@@ -382,7 +381,14 @@ main:focus {
   cursor: pointer;
   border-radius: 9px;
 }
-.app-rail__toggle { padding: 9px; margin-left: auto; color: var(--color-ink-subtle) }
+.app-rail__toggle {
+  /* Match the collapsed rail's center, accounting for both gutters and the border. */
+  flex: none;
+  width: calc(var(--rail-width) - 30px - 1px);
+  justify-content: center;
+  padding: 9px 0;
+  color: var(--color-ink-subtle);
+}
 .app-rail__area {
   margin: 44px 12px 13px;
   color: var(--color-ink-subtle);
@@ -419,10 +425,14 @@ main:focus {
   .app-rail { position: fixed; inset: 0 auto 0 0; width: var(--rail-current); container-type: inline-size }
   .app-shell--with-rail:not(.app-shell--rail-expanded) .app-rail { align-items: center; padding-inline: 0 }
   @container (max-width: 175px) {
-    .app-rail__top { padding: 0; gap: 5px }
+    .app-rail__top { gap: 5px }
+    .app-rail .app-brand { gap: 4px }
     .app-rail .app-brand__word { font-size: 17px }
     .app-rail__item { gap: 8px; padding-inline: 6px }
     .app-rail__area { margin-inline: 6px }
+  }
+  @container (100px < width <= 160px) {
+    .app-rail .app-brand__mark { width: 24px; height: 24px }
   }
   @container (max-width: 100px) {
     .app-rail__top { flex-direction: column; margin-bottom: 30px }
@@ -444,7 +454,6 @@ main:focus {
     border: none;
     border-bottom: 1px solid var(--color-border);
   }
-  .app-rail__top { padding: 0 }
   .app-rail__toggle, .app-rail__area, .app-rail__resizer, .account__identity, .account__button > svg,
   .app-rail__item svg, .app-rail .tip, .rounds-synthetic { display: none }
   .account { grid-area: 1/2 }
