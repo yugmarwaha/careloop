@@ -41,6 +41,11 @@ export default tseslint.config(
           selector: "JSXOpeningElement[name.name='select']",
           message: 'Use <Select> (components/Select.tsx), not a bare select.',
         },
+        // The browser's calendar cannot follow the theme or language.
+        {
+          selector: "JSXOpeningElement[name.name='input'] > JSXAttribute[name.name='type'] Literal[value=/^(date|datetime-local|month|week|time)$/]",
+          message: 'Use <DateInput> (components/DateInput.tsx), not a bare date input.',
+        },
       ],
     },
   },

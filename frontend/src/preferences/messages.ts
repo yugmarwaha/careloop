@@ -211,6 +211,11 @@ const en = {
   railResize: 'Resize sidebar',
   railResizeCollapsed: 'Collapsed to icons',
   clearSearch: 'Clear search',
+  // `weekStart` is the first column of the week: 0 is Sunday, 1 is Monday.
+  calendar: {
+    locale: 'en-US', weekStart: 0, open: 'Choose a date', month: 'Month', year: 'Year',
+    previous: 'Previous month', next: 'Next month', clear: 'Clear', today: 'Today',
+  },
   evidenceSearch: {
     title: 'Search documents', close: 'Close search', submit: 'Search',
     description: 'Finds passages in this patient’s documents. It decides nothing.',
@@ -588,6 +593,10 @@ const es: Messages = {
   railResize: 'Cambiar el ancho de la barra lateral',
   railResizeCollapsed: 'Reducida a iconos',
   clearSearch: 'Borrar búsqueda',
+  calendar: {
+    locale: 'es', weekStart: 1, open: 'Elegir una fecha', month: 'Mes', year: 'Año',
+    previous: 'Mes anterior', next: 'Mes siguiente', clear: 'Borrar', today: 'Hoy',
+  },
   evidenceSearch: {
     title: 'Buscar documentos', close: 'Cerrar búsqueda', submit: 'Buscar',
     description: 'Busca pasajes en los documentos de este paciente. No toma decisiones.',

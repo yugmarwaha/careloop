@@ -10,7 +10,7 @@ import { SavedContext } from '../savedContext'
 import { SavePatient } from '../SavedPatients'
 import { PatientBrief } from './PatientBrief'
 import {
-  Button, Card, Field, Notice, StateMessage, StatusLabel, Tip,
+  Button, Card, DateInput, Field, Notice, StateMessage, StatusLabel, Tip,
   summaryLabel, workCounts, type WorkCount,
   Select,
 } from '../components'
@@ -660,8 +660,7 @@ function CreatePatientDialog({
           <div className="create-patient__pair">
             <Field label={words.form.dateOfBirth}>
               {(control) => (
-                <input {...control} type="date" value={draft.dateOfBirth} max={today()}
-                  onChange={(event) => set('dateOfBirth')(event.target.value)} />
+                <DateInput {...control} value={draft.dateOfBirth} max={today()} onChange={set('dateOfBirth')} />
               )}
             </Field>
             <Field label={words.form.sex}>

@@ -14,6 +14,7 @@ import {
 import { useAuth } from '../auth/context'
 import {
   Button,
+  DateInput,
   FactCard,
   Field,
   Notice,
@@ -796,7 +797,7 @@ function CorrectionForm({ fact, onDone }: { fact: ReviewFact; onDone: (changed: 
         )}
         <Field label="Date">
           {(control) => (
-            <input {...control} type="date" value={draft.fact_date} onChange={(e) => set('fact_date')(e.target.value)} />
+            <DateInput {...control} value={draft.fact_date} onChange={set('fact_date')} />
           )}
         </Field>
       </div>

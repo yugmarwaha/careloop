@@ -41,3 +41,20 @@ test('buttons side by side are the same height', async ({ page }) => {
   const create = (await page.getByRole('button', { name: 'Create user' }).boundingBox())!
   expect([create.height, create.y]).toEqual([cancel.height, cancel.y])
 })
+
+test('the calendar picks a birth year directly and Escape leaves the dialog open', async ({ page }) => {
+  await signIn(page, 'clinician')
+  await page.route('**/api/patients', route => route.fulfill({ json: [] }))
+  await page.goto('/patients')
+  await page.getByRole('button', { name: 'Add patient' }).click()
+  const form = page.getByRole('dialog', { name: 'Create patient' })
+  await form.getByRole('button', { name: 'Choose a date' }).click()
+  await form.getByLabel('Year').selectOption('1962')
+  await form.getByLabel('Month').selectOption({ label: 'September' })
+  await form.getByRole('button', { name: 'Monday, September 17, 1962' }).click()
+  await expect(form.getByLabel('Date of birth')).toHaveValue('1962-09-17')
+  await form.getByRole('button', { name: 'Choose a date' }).click()
+  await page.keyboard.press('Escape')
+  await expect(form.getByRole('grid')).toHaveCount(0)
+  await expect(form).toBeVisible()
+})

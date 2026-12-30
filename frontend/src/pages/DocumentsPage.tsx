@@ -22,6 +22,7 @@ import {
 import { ArrowRight, ChevronRight, CloudUpload, ExternalLink, FileImage, FileText, Search, Upload } from 'lucide-react'
 import {
   Button,
+  DateInput,
   CountPill,
   DocumentPipeline,
   Field,
@@ -565,13 +566,7 @@ function UploadForm({
           </Field>
           <Field label="Document date (if known)">
             {(control) => (
-              <input
-                {...control}
-                disabled={sending}
-                type="date"
-                value={documentDate}
-                onChange={(event) => setDocumentDate(event.target.value)}
-              />
+              <DateInput {...control} disabled={sending} value={documentDate} onChange={setDocumentDate} />
             )}
           </Field>
         </div>

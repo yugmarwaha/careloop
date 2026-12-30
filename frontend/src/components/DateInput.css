@@ -1,0 +1,183 @@
+/* DateInput: a typed date with a calendar button inside its edge, and the calendar. */
+.date-input {
+  position: relative;
+  anchor-scope: --date-input;
+}
+
+.field .date-input > input[type='date'] {
+  anchor-name: --date-input;
+  padding-right: 2.5rem;
+}
+
+/* The browser's own calendar button; ours takes its place. */
+.date-input > input::-webkit-calendar-picker-indicator {
+  display: none;
+}
+
+.date-input button {
+  display: inline-grid;
+  place-items: center;
+  padding: 0;
+  font: inherit;
+  color: var(--color-ink-muted);
+  background: none;
+  border: 0;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+
+.date-input button:hover:enabled {
+  color: var(--color-ink);
+  background: var(--color-row-hover);
+}
+
+.date-input button:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset-inset);
+}
+
+.date-input button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.date-input > .date-input__open {
+  position: absolute;
+  top: 50%;
+  right: var(--space-1);
+  width: 1.75rem;
+  height: 1.75rem;
+  translate: 0 -50%;
+}
+
+/* In the top layer, so a dialog never clips it. Below the field, or above it when there
+   is no room. Browsers without anchors show it centered. */
+.date-input__panel {
+  width: 18.5rem;
+  max-width: calc(100vw - 2 * var(--space-2));
+  padding: var(--space-3);
+  font-size: var(--text-14);
+  color: var(--color-ink);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-float);
+}
+
+@supports (anchor-name: --a) {
+  .date-input__panel {
+    inset: auto;
+    margin: var(--space-1) 0;
+    position-anchor: --date-input;
+    position-area: block-end span-inline-end;
+    position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+  }
+}
+
+.date-input__header,
+.date-input__footer {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.date-input__header button {
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+}
+
+.date-input .date-input__header select {
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 0;
+  min-height: 2rem;
+  padding: 0 var(--space-2);
+  font-size: var(--text-14);
+  font-weight: var(--weight-semibold);
+  background: none;
+  border: 0;
+  border-radius: var(--radius-md);
+  box-shadow: none;
+}
+
+.date-input .date-input__header select:hover {
+  background: var(--color-row-hover);
+}
+
+.date-input .date-input__header select:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset-inset);
+}
+
+.date-input__panel table {
+  margin: var(--space-2) 0;
+  table-layout: fixed;
+}
+
+.date-input__panel :is(th, td) {
+  padding: 1px;
+  text-align: center;
+  text-transform: none;
+  letter-spacing: 0;
+  background: none;
+  border: 0;
+}
+
+.date-input__panel th {
+  padding-block: var(--space-1);
+  font-weight: var(--weight-medium);
+}
+
+.date-input__panel td button {
+  width: 100%;
+  height: 2.25rem;
+  color: var(--color-ink);
+  font-variant-numeric: var(--font-numeric);
+}
+
+.date-input__panel td button.is-outside {
+  color: var(--color-ink-subtle);
+}
+
+/* Today: bold with a dot under it, so it reads without color. */
+.date-input__panel td button[aria-current] {
+  position: relative;
+  font-weight: var(--weight-semibold);
+}
+
+.date-input__panel td button[aria-current]::after {
+  content: '';
+  position: absolute;
+  bottom: 4px;
+  width: 4px;
+  height: 4px;
+  background: currentColor;
+  border-radius: 50%;
+}
+
+.date-input__panel td[aria-selected='true'] button {
+  font-weight: var(--weight-semibold);
+  color: var(--color-surface);
+  background: var(--color-selection-ink);
+}
+
+.date-input__footer {
+  justify-content: space-between;
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--color-border);
+}
+
+.date-input .date-input__footer button {
+  min-height: 2rem;
+  padding: 0 var(--space-3);
+  font-size: var(--text-13);
+  font-weight: var(--weight-medium);
+  color: var(--color-selection-ink);
+}
+
+@media (forced-colors: active) {
+  .date-input__panel td[aria-selected='true'] button {
+    outline: 2px solid Highlight;
+  }
+}

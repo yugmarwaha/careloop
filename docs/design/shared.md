@@ -47,6 +47,10 @@ Every `select` gets its look from one rule in [`index.css`](../../frontend/src/i
 
 Buttons and inputs are 36 px high, 44 px for touch. A container can set `--control-height` for its whole group. A screen cannot resize one button.
 
+## Dates
+
+A date can be typed or picked. The calendar has month and year lists, six weeks for every month, a dot for today, and Clear and Today. Escape closes the calendar and leaves its dialog open.
+
 ## Preview
 
 **Appearance and language.** Inside the Rail account menu, place a labeled English/Español selector above two side-by-side miniature workspace previews for Light and Dark. Use a border, label and checkmark for the selected theme. The alternatives used text segments or nested lists.
