@@ -237,12 +237,16 @@
   .health-header { align-items: start; }
   .health-header .button { padding-inline: 9px; }
   .health-filter span { padding: 8px 7px; font-size: 13px; }
-  .health-categories { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .health-categories { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 18px; }
   .health-categories button { padding: 7px 4px; }
   .health-categories span { margin-left: auto; }
   .health-heading, .health-record .portal-items > li { padding: 15px; }
   .health-record .portal-item__head { grid-template-columns: minmax(0, 1fr); }
   .health-record .status-label { grid-area: 2 / 1; justify-self: start; }
+}
+
+@container (max-width: 560px) {
+  .health-categories { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media print {
