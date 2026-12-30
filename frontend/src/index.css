@@ -258,11 +258,11 @@ hr {
   font-weight: var(--weight-medium);
   background: var(--color-surface);
   border-radius: var(--radius-md);
-  box-shadow: var(--shadow-float);
 }
 
 .skip-link:focus {
   top: var(--space-2);
+  box-shadow: var(--shadow-float); /* at rest it would show at the top of the page */
 }
 
 main {

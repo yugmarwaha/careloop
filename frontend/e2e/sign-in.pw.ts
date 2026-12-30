@@ -8,6 +8,7 @@ for (const label of ['Email', 'Password']) {
     const control = page.locator('.sign-in__control').filter({ has: input })
     const idleShadow = await control.evaluate(element => getComputedStyle(element).boxShadow)
 
+    await expect(page.locator('.skip-link')).toHaveCSS('box-shadow', 'none')
     await page.getByRole('link', { name: 'Skip to main content' }).focus()
     await page.keyboard.press('Tab')
     if (label === 'Password') await page.keyboard.press('Tab')
