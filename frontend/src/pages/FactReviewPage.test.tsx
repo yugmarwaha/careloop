@@ -194,7 +194,9 @@ describe('the Facts tab', () => {
     openFacts('/patients/5/facts?document=7')
     const picker = await screen.findByLabelText('Document')
     expect(picker).toHaveValue('7')
-    expect(inspector()).toHaveTextContent('labs_1020.pdf')
+    // The picker names the document, so the inspector gives the page alone.
+    expect(inspector()).toHaveTextContent('Page 1')
+    expect(inspector()).not.toHaveTextContent('labs_1020.pdf')
     fireEvent.change(picker, { target: { value: '' } })
     expect(await screen.findByRole('region', { name: 'Extracted facts (5)' })).toBeInTheDocument()
     await select('penicillin (rash)')

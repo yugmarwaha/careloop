@@ -52,6 +52,10 @@
   text-decoration: underline;
 }
 
+.allergy-band__action--held {
+  visibility: hidden;
+}
+
 /* Known allergies. */
 .allergy-band--known {
   background: var(--color-risk-bg);

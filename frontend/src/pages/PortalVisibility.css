@@ -126,6 +126,13 @@
   order: 2;
 }
 
+/* The line an error will take, held so the dialog keeps its size. */
+.portal-visibility__dialog .field:not(:has(.field__error))::after {
+  content: '\a0';
+  order: 3;
+  font-size: var(--text-13);
+}
+
 .portal-visibility__dialog .field__error {
   order: 3;
 }

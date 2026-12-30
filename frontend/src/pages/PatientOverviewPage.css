@@ -48,6 +48,32 @@
   color: var(--color-ink-subtle);
 }
 
+/* Room for news (writing, refused), so a message that comes or goes moves nothing. */
+.overview-doc__news {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px var(--space-5);
+  min-height: 2.75rem;
+  padding: var(--space-3) var(--space-5);
+}
+
+.overview-doc__news .notice {
+  padding: 0;
+  gap: var(--space-2);
+  font-size: var(--text-13);
+  line-height: 1.125rem;
+  background: none;
+  border: 0;
+}
+
+.overview-doc__news .notice__icon {
+  width: 16px;
+  height: 16px;
+}
+
+.overview-doc__rail > .notice { margin: 0 var(--space-5) var(--space-5); }
+
 .patient-overview-page__patient-view {
   margin: 0;
   font-size: var(--text-18);

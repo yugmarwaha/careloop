@@ -5,7 +5,7 @@ import { useAuth } from '../auth/context'
 import { Button, CitationChip, Card, CountPill, Notice, StateMessage } from '../components'
 import { formatDate, formatDateTime } from '../format'
 import { citedFacts, numbersFor, sourcesOf, summarySections, verifiedCitations, type Source } from './summarySources'
-import { useChartEvidence, usePatientId, useReloadPatient } from './workspace'
+import { useChartEvidence, useEvidenceReady, usePatientId, useReloadPatient } from './workspace'
 import './SummaryPage.css'
 
 /** How often the screen asks again while a summary is being written. Writing takes 10
@@ -32,6 +32,7 @@ export default function SummaryPage() {
   const [error, setError] = useState<string | null>(null)
   const [refused, setRefused] = useState<string | null>(null)
   const [asking, setAsking] = useState(false)
+  const ready = useEvidenceReady()
 
   const load = useCallback(
     () =>
@@ -100,8 +101,9 @@ export default function SummaryPage() {
     }
   }
 
-  if (error && view === null) return <Notice tone="error">{error}</Notice>
-  if (view === null) return <StateMessage variant="loading" label="Loading the summary" />
+  if (error && view === null) return <StateMessage variant="error" onRetry={() => void load()}>{error}</StateMessage>
+  // The sections come from the facts, so drawing before them would draw the page twice.
+  if (view === null || !ready) return <StateMessage variant="loading" label="Loading the summary" />
 
   const { attempt } = view
   const generateButton = (label: string) =>
@@ -116,20 +118,24 @@ export default function SummaryPage() {
       </Button>
     )
 
+  const writing = generating && (
+    <div ref={writingNotice} tabIndex={-1} className="summary-page__writing">
+      <Notice icon={LoaderCircle}>
+        <p>Writing a new summary from the verified and corrected facts. This takes up to a minute.</p>
+      </Notice>
+    </div>
+  )
+  const problem = refused ?? error
+  const problemNotice = problem && <Notice tone="error">{problem}</Notice>
+  // An out-of-date summary has a notice above it, whose place the writing one takes.
+  // Otherwise news goes inside the card, in room it already holds, and moves nothing.
+  const writingAbove = !current || current.out_of_date
   return (
     <div className="summary-page" ref={page}>
       <p className="visually-hidden" role="status">
         {announcement}
       </p>
-      {error && <Notice tone="error">{error}</Notice>}
-      {refused && <Notice tone="error">{refused}</Notice>}
-      {generating && (
-        <div ref={writingNotice} tabIndex={-1} className="summary-page__writing">
-          <Notice icon={LoaderCircle}>
-            <p>Writing a new summary from the verified and corrected facts. This takes up to a minute.</p>
-          </Notice>
-        </div>
-      )}
+      {writingAbove && writing}
       {attempt?.status === 'failed' && (
         <div className="summary-page__failed">
           <Notice tone="error">
@@ -153,7 +159,12 @@ export default function SummaryPage() {
       )}
       {current ? (
         <SummaryCard
+          // A new summary starts afresh: "Copied" was about the one before it.
+          key={current.id}
           summary={current}
+          // The writing notice holds keyboard focus, so a failed poll joins it.
+          news={<>{!writingAbove && writing}{problemNotice}</>}
+          onCopy={() => { setRefused(null); setError(null) }}
           newButton={!current.out_of_date && attempt?.status !== 'failed' && generateButton('Generate new summary')}
         />
       ) : (
@@ -173,6 +184,7 @@ export default function SummaryPage() {
           </Card>
         )
       )}
+      {!current && problemNotice}
     </div>
   )
 }
@@ -207,7 +219,13 @@ function clinicNoteText(summary: Summary): string {
 /** The summary as a document: the card header (title, when and by whom, the actions),
  * the clinical sections, and their sources. `newButton` is **Generate new summary**,
  * or nothing when a notice above already offers it. */
-function SummaryCard({ summary, newButton }: { summary: Summary; newButton: ReactNode }) {
+function SummaryCard({ summary, newButton, news, onCopy }: {
+  summary: Summary
+  newButton: ReactNode
+  /** What is being written, and what the last action or load came to. */
+  news: ReactNode
+  onCopy: () => void
+}) {
   const { sources, numberOf } = sourcesOf(summary)
   const [copied, setCopied] = useState<string | null>(null)
   const headingId = useId()
@@ -216,6 +234,7 @@ function SummaryCard({ summary, newButton }: { summary: Summary; newButton: Reac
   const sections = summarySections(summary, facts)
 
   async function copy() {
+    onCopy()
     try {
       await navigator.clipboard.writeText(clinicNoteText(summary))
       setCopied('Copied to the clipboard, with its sources.')
@@ -244,10 +263,11 @@ function SummaryCard({ summary, newButton }: { summary: Summary; newButton: Reac
             </Button>
           </div>
         </header>
-        <p className="summary-doc__copied" role="status">
-          {copied}
-        </p>
         <div className="summary-doc__paper">
+          <div className="summary-doc__news">
+            {news}
+            <p className="summary-doc__copied" role="status">{copied}</p>
+          </div>
           <div className="summary-doc__body">
             {sections.map(([category, sentences]) => (
               <section key={category} className="summary-group">

@@ -38,9 +38,17 @@
   border-radius: var(--radius-sm);
 }
 
-@container review-bar (max-width: 35rem) {
+@container review-bar (max-width: 40rem) {
   .review-bar__key {
     display: none;
+  }
+}
+
+/* One width with or without the letter, and for Approve or Reopen, so the buttons
+   beside stay put. */
+@container review-bar (min-width: 40.01rem) {
+  .review-bar__actions .button {
+    min-width: 8.125rem;
   }
 }
 

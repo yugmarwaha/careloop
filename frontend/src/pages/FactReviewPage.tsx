@@ -31,7 +31,7 @@ import {
 import { factText, KIND_ORDER, kindName } from '../facts'
 import { FactInspector } from '../components/FactCard'
 import EvidenceSearch from './EvidenceSearch'
-import { usePatientId, type WorkspaceContext } from './workspace'
+import { useFactDecided, usePatientId, type WorkspaceContext } from './workspace'
 import './FactReviewPage.css'
 
 /** A fact still waiting for a clinician. Unverified facts wait too: a check failed,
@@ -101,7 +101,8 @@ function linkId(params: URLSearchParams, name: string) {
 }
 
 function Review({ askedFor, linkedDocument }: { askedFor: number | null; linkedDocument: number | null }) {
-  const { patientId, patient, reloadPatient } = useOutletContext<WorkspaceContext>()
+  const { patientId, patient } = useOutletContext<WorkspaceContext>()
+  const factDecided = useFactDecided()
   const { session } = useAuth()
   const canReview = session.status === 'signed-in' && session.user.role === 'clinician'
 
@@ -278,7 +279,7 @@ function Review({ askedFor, linkedDocument }: { askedFor: number | null; linkedD
   function replace(changed: ReviewFact): ReviewFact[] {
     const next = all.map((fact) => (fact.id === changed.id ? changed : fact))
     setFacts(next)
-    reloadPatient()
+    factDecided()
     return next
   }
 
@@ -489,6 +490,8 @@ function Review({ askedFor, linkedDocument }: { askedFor: number | null; linkedD
     </div>
   )
 
+  const search = <EvidenceSearch patientId={patientId} patient={patient} />
+
   return (
     <>
       <p className="visually-hidden" role="status">
@@ -500,7 +503,12 @@ function Review({ askedFor, linkedDocument }: { askedFor: number | null; linkedD
             <h2 id="fact-review-heading" className="visually-hidden">
               Extracted facts ({inDocument.length})
             </h2>
-            {picker}
+            {picker && (
+              <div className="fact-review__scope">
+                {picker}
+                {search}
+              </div>
+            )}
             <div className="fact-review__toolbar">
               {/* What the list shows: a segmented control of toggle buttons. */}
               <div className="segmented fact-review__filter" role="group" aria-label="Show facts">
@@ -525,16 +533,9 @@ function Review({ askedFor, linkedDocument }: { askedFor: number | null; linkedD
                   <Info aria-hidden="true" focusable="false" size={16} strokeWidth={2} />
                   <Tip names>Only verified or corrected facts are used in the summary.</Tip>
                 </span>
-                <EvidenceSearch patientId={patientId} patient={patient} />
+                {!picker && search}
               </div>
             </div>
-            {historyError && (
-              <div className="fact-review__history-error">
-                <StateMessage variant="error" onRetry={loadHistory}>
-                  The facts’ history could not be loaded: {historyError}
-                </StateMessage>
-              </div>
-            )}
             <div className="fact-review__scroll">
               {groups.length === 0 && (
                 <div className="fact-review__none">
@@ -574,6 +575,7 @@ function Review({ askedFor, linkedDocument }: { askedFor: number | null; linkedD
                             <FactCard
                               fact={fact}
                               selected={fact.id === selected?.id}
+                              showFile={documentId === null}
                               onSelect={() => selectFact(fact.id)}
                               focusRequest={focusOn?.id === fact.id ? focusOn.request : 0}
                               concern={concerns.get(fact.id)}
@@ -585,12 +587,20 @@ function Review({ askedFor, linkedDocument }: { askedFor: number | null; linkedD
                 )
               })}
             </div>
+            {/* Under the list: it can arrive after the facts, and must not push them. */}
+            {historyError && (
+              <div className="fact-review__history-error">
+                <StateMessage variant="error" onRetry={loadHistory}>
+                  The facts’ history could not be loaded: {historyError}
+                </StateMessage>
+              </div>
+            )}
           </section>
         </div>
         {selected && (
           <div className="fact-review__source">
             <div onKeyDown={onKeyDown}>
-              <FactInspector fact={selected} history={history?.get(selected.id)}
+              <FactInspector fact={selected} showFile={documentId === null} history={history?.get(selected.id)}
                 concern={concerns.get(selected.id)} footer={footerOf(selected)}>
                 {editing?.id === selected.id && <div key={selected.id}>{form(selected)}</div>}
               </FactInspector>
@@ -671,7 +681,6 @@ function ConfirmApproval({ fact, onDone }: { fact: ReviewFact; onDone: (changed:
           Open the original, page {page}
         </a>
       </p>
-      {refused && <Notice tone="error">{refused}</Notice>}
       <NoteField note={note} onChange={setNote} hint="What you checked, for example “seen on the scanned page”. Kept in the audit log." />
       <div className="button-row">
         <Button type="submit" variant="primary" disabled={sending}>
@@ -681,6 +690,8 @@ function ConfirmApproval({ fact, onDone }: { fact: ReviewFact; onDone: (changed:
           Cancel
         </Button>
       </div>
+      {/* Under the buttons, so the one just pressed stays put. */}
+      {refused && <Notice tone="error">{refused}</Notice>}
     </form>
   )
 }
@@ -764,7 +775,6 @@ function CorrectionForm({ fact, onDone }: { fact: ReviewFact; onDone: (changed: 
   return (
     <form ref={form} className="fact-review__form" onSubmit={submit} aria-label={`Correct ${factText(fact.current)}`}>
       <p className="fact-review__form-title">Correct the {kindName(kind, 1).toLowerCase()}</p>
-      {refused && <Notice tone="error">{refused}</Notice>}
       <div className="fact-review__fields">
         <Field label="Name" required>
           {(control) => (
@@ -810,6 +820,8 @@ function CorrectionForm({ fact, onDone }: { fact: ReviewFact; onDone: (changed: 
           Cancel
         </Button>
       </div>
+      {/* Under the buttons, so the one just pressed stays put. */}
+      {refused && <Notice tone="error">{refused}</Notice>}
     </form>
   )
 }
@@ -836,7 +848,6 @@ function RejectForm({ fact, onDone }: { fact: ReviewFact; onDone: (changed: Revi
   return (
     <form ref={form} className="fact-review__form" onSubmit={submit} aria-label={`Reject ${factText(fact.current)}`}>
       <p className="fact-review__form-title">Reject this fact</p>
-      {refused && <Notice tone="error">{refused}</Notice>}
       <NoteField note={note} onChange={setNote} hint="Why it is wrong, for example “not in this document”. It stays out of the summary until you change it." autoFocus />
       <div className="button-row">
         <Button type="submit" variant="primary" disabled={sending}>
@@ -846,6 +857,8 @@ function RejectForm({ fact, onDone }: { fact: ReviewFact; onDone: (changed: Revi
           Cancel
         </Button>
       </div>
+      {/* Under the buttons, so the one just pressed stays put. */}
+      {refused && <Notice tone="error">{refused}</Notice>}
     </form>
   )
 }

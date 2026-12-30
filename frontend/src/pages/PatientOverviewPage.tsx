@@ -13,7 +13,7 @@ import { Button, Card, CitationChip, Notice, StateMessage, StatusLabel } from '.
 import { formatDate, formatDateTime } from '../format'
 import { citedFacts, numbersFor, sourcesOf } from './summarySources'
 import { POLL_MS } from './SummaryPage'
-import { useChartEvidence, usePatientId, useReloadPatient } from './workspace'
+import { useChartEvidence, useEvidenceReady, usePatientId, useReloadPatient } from './workspace'
 import './PatientOverviewPage.css'
 
 export default function PatientOverviewPage() {
@@ -24,7 +24,9 @@ export default function PatientOverviewPage() {
 
   const [view, setView] = useState<PatientOverviewView | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [refused, setRefused] = useState<string | null>(null)
+  // Shown beside the button that was refused.
+  const [refused, setRefused] = useState<{ action: 'make' | 'approve'; message: string } | null>(null)
+  const ready = useEvidenceReady()
   const [busy, setBusy] = useState(false)
   const [announcement, setAnnouncement] = useState('')
   const writing = useRef<HTMLDivElement>(null)
@@ -78,7 +80,7 @@ export default function PatientOverviewPage() {
     try {
       setView(await api.makePatientOverview(patientId))
     } catch (caught) {
-      setRefused(errorMessage(caught))
+      setRefused({ action: 'make', message: errorMessage(caught) })
     } finally {
       setBusy(false)
     }
@@ -93,7 +95,7 @@ export default function PatientOverviewPage() {
       setFocusApproved((n) => n + 1)
       reloadPatient()
     } catch (caught) {
-      setRefused(errorMessage(caught))
+      setRefused({ action: 'approve', message: errorMessage(caught) })
     } finally {
       setBusy(false)
     }
@@ -106,7 +108,9 @@ export default function PatientOverviewPage() {
       </StateMessage>
     )
   }
-  if (view === null) return <StateMessage variant="loading" label="Loading the patient overview" />
+  // Each sentence is as tall as the quotes beside it, so drawing before them would draw
+  // the page twice.
+  if (view === null || !ready) return <StateMessage variant="loading" label="Loading the patient overview" />
 
   const { current, attempt } = view
   // The one way to ask for an overview: primary while there is none, else secondary,
@@ -116,13 +120,11 @@ export default function PatientOverviewPage() {
       Make patient overview
     </Button>
   )
-  return (
-    <div className="patient-overview-page">
-      <p className="visually-hidden" role="status">
-        {announcement}
-      </p>
-      {error && <Notice tone="error">{error}</Notice>}
-      {refused && <Notice tone="error">{refused}</Notice>}
+  const problem = refused?.action === 'make' ? refused.message : error
+  // Inside the card, in room it already holds, so news of the last action moves nothing.
+  // The writing notice holds keyboard focus, so a failed poll joins it.
+  const news = (
+    <>
       {generating && (
         <div ref={writing} tabIndex={-1} className="patient-overview-page__writing">
           <Notice icon={LoaderCircle}>
@@ -130,6 +132,14 @@ export default function PatientOverviewPage() {
           </Notice>
         </div>
       )}
+      {problem && <Notice tone="error">{problem}</Notice>}
+    </>
+  )
+  return (
+    <div className="patient-overview-page">
+      <p className="visually-hidden" role="status">
+        {announcement}
+      </p>
       {attempt?.status === 'failed' && (
         <Notice tone="error">
           <p>{attempt.failure_reason}</p>
@@ -142,6 +152,8 @@ export default function PatientOverviewPage() {
         <Overview
           overview={current}
           makeButton={makeButton}
+          news={news}
+          approveRefused={refused?.action === 'approve' ? refused.message : null}
           canApprove={isClinician}
           busy={busy || generating}
           onApprove={() => void approve(current)}
@@ -156,13 +168,17 @@ export default function PatientOverviewPage() {
           </StateMessage>
         </Card>
       )}
+      {!current && news}
     </div>
   )
 }
 
-function Overview({ overview, makeButton, canApprove, busy, onApprove, approvedLine }: {
+function Overview({ overview, makeButton, news, approveRefused, canApprove, busy, onApprove, approvedLine }: {
   overview: PatientOverview
   makeButton: ReactNode
+  /** What the last request for an overview, or load, came to. */
+  news: ReactNode
+  approveRefused: string | null
   canApprove: boolean
   busy: boolean
   onApprove: () => void
@@ -192,6 +208,7 @@ function Overview({ overview, makeButton, canApprove, busy, onApprove, approvedL
             </div>
             {makeButton}
           </header>
+          <div className="overview-doc__news">{news}</div>
           <section aria-labelledby={sourcesId}>
             <div className="overview-doc__labels">
               <span aria-hidden="true">Patient wording</span>
@@ -267,6 +284,7 @@ function Overview({ overview, makeButton, canApprove, busy, onApprove, approvedL
             </Button>
           )}
         </div>
+        {approveRefused && <Notice tone="error">{approveRefused}</Notice>}
       </section>
     </div>
   )

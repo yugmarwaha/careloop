@@ -30,6 +30,8 @@
   max-height: max(22rem, calc(100dvh - var(--sticky-top, var(--topbar-height)) - 10rem));
   overflow-y: auto;
   scrollbar-width: thin;
+  /* Held, so rows keep their width whether or not the filter fills the list. */
+  scrollbar-gutter: stable;
   border-radius: 0 0 var(--radius-lg) var(--radius-lg);
 }
 
@@ -50,14 +52,35 @@
   }
 }
 
+/* Narrow columns wrap a fact's value and quote, so the inspector holds room for them and
+   Previous and Next stay under the pointer. */
+@media (min-width: 62rem) and (max-width: 76rem) {
+  .fact-review__source .fact-inspector__body {
+    min-height: 16.625rem;
+  }
+}
+
 /* Document picker */
 .fact-review__picker {
   position: relative;
   display: flex;
   align-items: center;
+  flex: 1 1 11rem;
   min-width: 0;
-  max-width: 100%;
-  margin-inline-start: calc(-1 * var(--space-2));
+}
+
+/* The picked document's name starts on the same line as the facts under it. */
+.fact-review__scope {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-2) 0;
+}
+
+/* On a row of its own, it starts where the filters under it do. */
+.fact-review__scope > .evidence-trigger {
+  margin-left: calc(var(--space-3) - var(--space-2));
 }
 
 .fact-review__picker .field {
@@ -92,7 +115,7 @@
 
 .fact-review__picker-chevron {
   position: absolute;
-  right: var(--space-5);
+  right: var(--space-2);
   color: var(--color-ink-subtle);
   pointer-events: none;
 }
@@ -115,8 +138,10 @@
 }
 
 .fact-review__filter-count {
+  min-width: 2ch;
   font-size: var(--text-12);
   color: var(--color-ink-subtle);
+  text-align: center;
 }
 
 .fact-review__filter > [aria-pressed='true'] .fact-review__filter-count {
@@ -166,7 +191,7 @@
 .fact-review__history-error {
   flex: none;
   padding: var(--space-3) var(--space-4);
-  border-bottom: 1px solid var(--color-border);
+  border-top: 1px solid var(--color-border);
 }
 
 /* ---- Groups ----------------------------------------------------------------------- */
@@ -238,8 +263,13 @@
   margin: 0;
 }
 
-.fact-review__list > li:last-child > .fact-card:not(.is-selected) {
+.fact-review__list > li:last-child > .fact-card {
   border-bottom: 0;
+}
+
+.fact-review__group:last-child li:last-child .fact-card__status .tip {
+  top: auto;
+  bottom: calc(100% + var(--space-2));
 }
 
 /* Nothing under this filter. */

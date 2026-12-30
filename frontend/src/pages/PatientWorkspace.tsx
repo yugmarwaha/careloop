@@ -59,10 +59,17 @@ type Loaded =
 function Workspace({ patientId }: { patientId: number }) {
   const text = useText()
   const [loaded, setLoaded] = useState<Loaded>({ state: 'loading' })
+  const [failedOnce, setFailedOnce] = useState(false)
   const { pathname } = useLocation()
   // Bumped to load the patient again, by the timer below or by a tab.
   const [reloads, setReloads] = useState(0)
   const reloadPatient = useCallback(() => setReloads((count) => count + 1), [])
+  // Bumped when a fact is decided here: the evidence on screen is then known to be wrong.
+  const [decisions, setDecisions] = useState(0)
+  const factDecided = useCallback(() => {
+    setDecisions((count) => count + 1)
+    reloadPatient()
+  }, [reloadPatient])
 
   useEffect(() => {
     let live = true
@@ -74,7 +81,10 @@ function Workspace({ patientId }: { patientId: number }) {
         // the user is not assigned to, and so does this screen.
         if (caught instanceof ApiError && caught.status === 404) setLoaded({ state: 'not-found' })
         // A failed reload keeps the heading it has; only a first load shows the error.
-        else setLoaded((old) => (old.state === 'ready' ? old : { state: 'failed', message: errorMessage(caught) }))
+        else {
+          setLoaded((old) => (old.state === 'ready' ? old : { state: 'failed', message: errorMessage(caught) }))
+          setFailedOnce(true)
+        }
       },
     )
     return () => {
@@ -89,7 +99,7 @@ function Workspace({ patientId }: { patientId: number }) {
     return () => window.clearInterval(timer)
   }, [reading, reloadPatient])
 
-  const allergies = useChartFacts(patientId, loaded.state === 'ready' ? loaded.patient : null, reloads)
+  const allergies = useChartFacts(patientId, loaded.state === 'ready' ? loaded.patient : null, reloads, decisions)
   const banner = useRef<HTMLDivElement>(null)
   const stickyTop = useHeight(banner)
 
@@ -136,6 +146,7 @@ function Workspace({ patientId }: { patientId: number }) {
         <PatientHeader
           patientId={patientId}
           patient={patient}
+          loading={loaded.state === 'loading'}
           allergies={allergies.state}
           onRetryAllergies={allergies.retry}
           openTab={open?.path}
@@ -149,33 +160,48 @@ function Workspace({ patientId }: { patientId: number }) {
           {loaded.message}
         </StateMessage>
       )}
-      <Outlet context={{ patientId, patient, facts: allergies.facts, reloadPatient } satisfies WorkspaceContext} />
+      <Outlet context={{
+        patientId, patient, headingReady: loaded.state !== 'loading', facts: allergies.facts, reloadPatient, factDecided,
+        // Without the heading the facts are never asked for, and the tabs still work. They
+        // are then already drawn, so a Retry that works does not take them away.
+        factsReady: allergies.ready || failedOnce,
+      } satisfies WorkspaceContext} />
     </div>
   )
 }
 
-/** Decisions can change a previously approved fact without changing any counts.
- * A snapshot belongs only to the revision that requested it. Never reuse evidence
- * while a newer request is pending or after it fails. */
-function useChartFacts(patientId: number, patient: Patient | null, revision: number) {
-  const [snapshot, setSnapshot] = useState<{ key: string; facts: ReviewFact[] | null }>()
+/** The facts behind the allergy band and the staff citations, loaded again on every
+ * reload. A decision can change a previously approved fact without changing any counts,
+ * so evidence from before a decision made here is never reused, and none is after a
+ * reload fails. Any other reload (a poll, a new summary, a portal setting) keeps the
+ * evidence on screen until the answer comes, so nothing blinks or moves. */
+function useChartFacts(patientId: number, patient: Patient | null, revision: number, decisions: number) {
+  const [snapshot, setSnapshot] = useState<{ key: string; decisions: number; facts: ReviewFact[] | null }>()
   const [tries, setTries] = useState(0)
+  const asked = useRef(0)
+  const answered = useRef(0)
   const retry = useCallback(() => setTries(count => count + 1), [])
-  const key = patient ? `${patientId}:${patient.waiting_count}:${patient.reading_document_count}:${revision}:${tries}` : null
+  const key = patient ? `${patientId}:${patient.waiting_count}:${patient.reading_document_count}:${revision}:${decisions}:${tries}` : null
   useEffect(() => {
     if (key === null) return
-    let live = true
-    api.facts(patientId).then(
-      facts => live && setSnapshot({ key, facts }),
-      () => live && setSnapshot({ key, facts: null }),
-    )
-    return () => { live = false }
-  }, [patientId, key])
-  const facts = snapshot?.key === key ? snapshot.facts : undefined
+    // An answer slower than the poll still counts, unless a later one came first. Only the
+    // latest request's failure does.
+    const ask = ++asked.current
+    const settle = (facts: ReviewFact[] | null) => {
+      if (ask < answered.current || (!facts && ask < asked.current)) return
+      answered.current = ask
+      setSnapshot({ key, decisions, facts })
+    }
+    api.facts(patientId).then(settle, () => settle(null))
+  }, [patientId, key, decisions])
+  const usable = snapshot && (snapshot.key === key || (snapshot.decisions === decisions && snapshot.facts !== null))
+  const facts = usable ? snapshot.facts : undefined
   const state: AllergyState = facts === undefined ? { state: 'loading' }
     : facts === null ? { state: 'unavailable' }
     : { state: 'ready', allergies: facts.filter(f => f.current.kind === 'allergy' && f.status !== 'rejected') }
-  return { state, retry, facts: facts ?? [] }
+  // Settled once is enough: a tab already drawn is never taken away by a later reload.
+  const ready = snapshot?.decisions === decisions
+  return { state, retry, ready, facts: facts ?? [] }
 }
 
 /** The element's height in pixels while it is sticky, kept current as it wraps or its

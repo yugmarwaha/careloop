@@ -2,7 +2,7 @@ import { cleanup, render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import type { FactValues, ReviewFact } from '../api/client'
 import { factText } from '../facts'
-import { FactCard } from './FactCard'
+import { FactCard, FactInspector } from './FactCard'
 import { valueParts } from './factCardParts'
 
 const NONE = {
@@ -23,6 +23,11 @@ function fact(extra: Partial<ReviewFact> = {}): ReviewFact {
 }
 
 const REVIEW = { reviewed_by: 2, reviewer_name: 'Priya Nair', reviewed_at: '2026-11-28T16:02:00Z', note: null }
+
+const HISTORY = {
+  id: 1, created_at: REVIEW.reviewed_at, actor_id: 2, actor_name: REVIEW.reviewer_name,
+  action: 'fact.approved', target_type: 'fact', target_id: 1, details: null,
+}
 
 describe('FactCard', () => {
   it("labels each fact status in words, with an icon", () => {
@@ -65,5 +70,21 @@ describe('FactCard', () => {
       const joined = lead + (amount !== undefined ? ` ${amount}` + (unit ? ` ${unit}` : '') : '') + tail
       expect(joined).toBe(factText(values))
     }
+  })
+
+  it('names the file on a row only when the list mixes documents', () => {
+    const { rerender } = render(<FactCard fact={fact()} selected={false} onSelect={() => {}} />)
+    expect(screen.getByText('discharge_lakeview_0914.pdf · p.2')).toBeInTheDocument()
+    rerender(<FactCard fact={fact()} selected={false} showFile={false} onSelect={() => {}} />)
+    expect(screen.getByText('Page 2')).toBeInTheDocument()
+    expect(screen.queryByText('discharge_lakeview_0914.pdf · p.2')).not.toBeInTheDocument()
+  })
+
+  it('says who decided a fact once: in its history, or in a line of its own without one', () => {
+    const decided = fact({ status: 'approved', review: REVIEW })
+    const { rerender, container } = render(<FactInspector fact={decided} />)
+    expect(container.querySelector('.fact-card__standing')).toHaveTextContent('Verified by Priya Nair')
+    rerender(<FactInspector fact={decided} history={[HISTORY]} />)
+    expect(container.querySelector('.fact-card__standing')).toBeNull()
   })
 })

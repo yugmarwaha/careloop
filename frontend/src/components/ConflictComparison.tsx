@@ -32,6 +32,7 @@ import { Field } from './Field'
 import { Notice } from './Notice'
 import { SourceViewer } from './SourceViewer'
 import { StatusLabel, type Tone } from './StatusLabel'
+import { revealBelow } from '../reveal'
 import './ConflictComparison.css'
 
 const DECIDED: Record<'resolved' | 'dismissed', { tone: Tone; icon: LucideIcon; label: string }> = {
@@ -135,7 +136,18 @@ export function ConflictComparison({
   const sourceButtons = useRef(new Map<number, HTMLButtonElement>())
   const nextSource = selected && facts.length > 1 ? facts[(facts.indexOf(selected) + 1) % facts.length] : null
 
+  const main = useRef<HTMLDivElement>(null)
+  const dock = useRef<HTMLElement>(null)
+  // The height the dock had when closed, which its empty place keeps.
+  const [held, setHeld] = useState<number>()
+  // Counts the sources opened from the ledger, each shown once it is drawn.
+  const [opened, setOpened] = useState(0)
+  useEffect(() => {
+    if (opened) revealBelow(dock.current, main.current)
+  }, [opened])
+
   function closeDock() {
+    setHeld(dock.current?.offsetHeight || undefined)
     select(null)
     if (selected) sourceButtons.current.get(selected.id)?.focus()
   }
@@ -158,12 +170,10 @@ export function ConflictComparison({
   const reopening = !open && reopeningIn === conflict.status
   const reopenButton = useRef<HTMLButtonElement>(null)
   const history = conflict.history.length > 0 && <AuditTrailStrip events={historyEvents(conflict)} />
-  // The row's edge: the tier while open; green once resolved, grey once dismissed.
-  const tone = open ? rule.tier : conflict.status === 'resolved' ? 'human' : 'neutral'
 
   return (
     <section
-      className={`conflict-row conflict-row--${tone}${open ? '' : ' conflict-row--decided'}${expanded ? ' conflict-row--expanded' : ''}`}
+      className={`conflict-row${open ? ` conflict-row--${rule.tier}` : ' conflict-row--decided'}${expanded ? ' conflict-row--expanded' : ''}`}
       aria-labelledby={headingId}
     >
       <div className="conflict-row__line">
@@ -210,13 +220,11 @@ export function ConflictComparison({
               {decided.label}
             </StatusLabel>
           )}
-        </div>
-        <div className="conflict-row__decider num">
           {conflict.decision && (
-            <>
+            <span className="conflict-row__decider num">
               <span className="visually-hidden">Decided by </span>
               {shortName(conflict.decision.decider_name)} · {formatDate(conflict.decision.decided_at)}
-            </>
+            </span>
           )}
         </div>
         <div className="conflict-row__actions">
@@ -272,7 +280,7 @@ export function ConflictComparison({
       )}
 
       <div id={detailsId} className="conflict-row__body" hidden={!expanded}>
-        <div className="conflict-row__main">
+        <div className="conflict-row__main" ref={main}>
           {expanded && (
             <>
               <Details conflict={conflict} />
@@ -284,7 +292,7 @@ export function ConflictComparison({
                   const date = dateOf(fact)
                   return (
                     <button key={fact.id} type="button" aria-pressed={selected?.id === fact.id}
-                      className="ledger__entry" onClick={() => select(fact.id)}
+                      className="ledger__entry" onClick={() => { select(fact.id); setOpened(opened + 1) }}
                       ref={(button) => {
                         if (button) sourceButtons.current.set(fact.id, button)
                         else sourceButtons.current.delete(fact.id)
@@ -331,7 +339,7 @@ export function ConflictComparison({
           )}
         </div>
         {expanded && selected && (
-          <aside className="ledger-dock" aria-label="Source document"
+          <aside ref={dock} className="ledger-dock" aria-label="Source document"
             onKeyDown={(event) => {
               if (event.key === 'Escape' && !event.defaultPrevented && !event.currentTarget.querySelector('dialog[open]')) {
                 closeDock()
@@ -353,6 +361,10 @@ export function ConflictComparison({
             </div>
             <SourceViewer key={selected.id} fact={selected} quotes={[selected]} />
           </aside>
+        )}
+        {/* Holds the dock's place beside the ledger, so closing it moves nothing. */}
+        {expanded && !selected && (
+          <div className="ledger-dock ledger-dock--empty" style={{ minHeight: held }}><p>Select a source to read it here.</p></div>
         )}
       </div>
     </section>
@@ -588,7 +600,6 @@ function DecisionForm({
                 onChange={(event) => setNote(event.target.value)} />
             )}
           </Field>
-          {error && <Notice tone="error">{error}</Notice>}
           <div className="button-row conflict-row__buttons">
             <Button disabled={busy} onClick={() => choose(null)}>Cancel</Button>
             <Button variant="primary" icon={choice === 'resolve' ? CircleCheck : Ban}
@@ -597,6 +608,8 @@ function DecisionForm({
               {busy ? 'Saving…' : choice === 'resolve' ? 'Mark resolved' : 'Confirm dismissal'}
             </Button>
           </div>
+          {/* Under the buttons, so the one just pressed stays put. */}
+          {error && <Notice tone="error">{error}</Notice>}
         </>
       )}
     </div>
@@ -641,7 +654,6 @@ function ReopenForm({
             onChange={(event) => setNote(event.target.value)} />
         )}
       </Field>
-      {error && <Notice tone="error">{error}</Notice>}
       <div className="button-row conflict-row__buttons">
         <Button variant="primary" icon={RotateCcw}
           onClick={(event) => run(event, async () => onReopened(await api.reopenConflict(conflict.id, note)))}
@@ -650,6 +662,7 @@ function ReopenForm({
         </Button>
         <Button onClick={onCancel}>Cancel</Button>
       </div>
+      {error && <Notice tone="error">{error}</Notice>}
     </div>
   )
 }

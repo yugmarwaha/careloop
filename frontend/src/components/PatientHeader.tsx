@@ -1,4 +1,4 @@
-import { useContext } from 'react'
+import { useContext, useLayoutEffect, useRef } from 'react'
 import { SavedContext } from '../savedContext'
 import { SavePatient } from '../SavedPatients'
 import { ArrowLeft } from 'lucide-react'
@@ -13,6 +13,8 @@ import './PatientHeader.css'
 export interface PatientHeaderProps {
   patientId: number
   patient: Patient | null
+  /** The patient is on its way: the header holds the room its details will take. */
+  loading?: boolean
   allergies: AllergyState
   onRetryAllergies: () => void
   openTab?: string
@@ -20,10 +22,23 @@ export interface PatientHeaderProps {
 }
 
 export function PatientHeader({
-  patientId, patient, allergies, onRetryAllergies, openTab, documentTitle,
+  patientId, patient, loading = false, allergies, onRetryAllergies, openTab, documentTitle,
 }: PatientHeaderProps) {
   const { origin } = useContext(SavedContext)
   const back = origin === 'all' ? 'Back to all patients' : origin === 'saved' ? 'Back to saved charts' : 'Back to worklist'
+  const band = useRef<HTMLDivElement>(null)
+  const settled = useRef(0)
+  // While the allergies load again, the band keeps the height it had, so the tabs and the
+  // page under them stay still.
+  useLayoutEffect(() => {
+    const element = band.current
+    if (!element) return
+    if (allergies.state === 'loading') element.style.minHeight = `${settled.current}px`
+    else {
+      element.style.minHeight = ''
+      settled.current = element.offsetHeight
+    }
+  })
   const failed = patient?.failed_document_count ?? 0
   return (
     <header className="patient-header">
@@ -36,14 +51,17 @@ export function PatientHeader({
         <PageHeading title={patient?.full_name ?? 'Patient'} documentTitle={documentTitle} />
         {patient && <SavePatient id={patient.id} name={patient.full_name} />}
       </div>
-      {patient && <>
+      {(patient || loading) && <>
         <Identity patient={patient} />
-        <AllergyBand
-          allergies={allergies}
-          onRetry={onRetryAllergies}
-          unreadDocuments={{ failed, reading: patient.reading_document_count }}
-          reviewHref={openTab === 'facts' ? undefined : `/patients/${patientId}/facts`}
-        />
+        <div ref={band} className="patient-header__allergies">
+          <AllergyBand
+            allergies={patient ? allergies : { state: 'loading' }}
+            onRetry={onRetryAllergies}
+            unreadDocuments={{ failed, reading: patient?.reading_document_count ?? 0 }}
+            reviewHref={`/patients/${patientId}/facts`}
+            reviewing={openTab === 'facts'}
+          />
+        </div>
       </>}
       <p className="visually-hidden" role="status">
         {failed > 0 &&
@@ -54,8 +72,16 @@ export function PatientHeader({
   )
 }
 
-function Identity({ patient }: { patient: Patient }) {
+/** Drawn empty and hidden while the patient loads, to hold its place. */
+function Identity({ patient }: { patient: Patient | null }) {
   const text = useText()
+  if (!patient) {
+    return (
+      <div className="patient-header__identity patient-header__identity--waiting" aria-hidden="true">
+        <dl><dt>&nbsp;</dt><dd>&nbsp;</dd></dl>
+      </div>
+    )
+  }
   const age = patient.age !== null ? text.age(patient.age) : null
   return (
     <dl className="patient-header__identity">

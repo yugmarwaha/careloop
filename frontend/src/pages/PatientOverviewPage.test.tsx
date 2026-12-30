@@ -118,4 +118,39 @@ describe('the Patient overview tab', () => {
     await waitFor(() => expect(calls.filter((c) => c === 'GET /api/patients/5').length).toBeGreaterThan(1))
     expect(screen.queryByRole('button', { name: 'Approve for patient' })).toBeNull()
   })
+
+  it('says beside Approve why an approval was refused', async () => {
+    fakeServer('clinician', [{ current: overview(), attempt: null }])
+    const server = globalThis.fetch
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) =>
+      url.endsWith('/approval') ? Response.json({ detail: 'A newer overview exists.' }, { status: 409 }) : server(url, init)))
+    openTab()
+
+    const approve = await screen.findByRole('button', { name: 'Approve for patient' })
+    fireEvent.click(approve)
+
+    const alert = await screen.findByRole('alert')
+    expect(alert).toHaveTextContent('A newer overview exists.')
+    expect(approve.closest('section')).toContainElement(alert)
+  })
+
+  it('keeps the writing notice and its focus when one check on it fails', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    fakeServer('clinician', [{ current: overview(), attempt: {
+      id: 9, status: 'generating', failure_reason: null, requested_by_name: 'Priya Nair', created_at: '2026-12-05T09:00:00Z',
+    } }])
+    const server = globalThis.fetch
+    let checks = 0
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) =>
+      url.endsWith('/patient-overview') && ++checks > 1
+        ? Response.json({ detail: 'The server had a problem.' }, { status: 500 }) : server(url, init)))
+    openTab()
+
+    const writing = (await screen.findByText(/Writing an overview/)).closest('.patient-overview-page__writing')
+    act(() => (writing as HTMLElement).focus())
+    await act(() => vi.advanceTimersByTimeAsync(POLL_MS))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('The server had a problem.')
+    expect(writing).toHaveFocus()
+  })
 })

@@ -49,7 +49,7 @@ function Key({ shortcut }: { shortcut?: string }) {
 
 /** The decisions for the selected fact, the footer of its open panel on the Facts tab:
  * Approve (the one primary), Correct and Reject at the start;
- * "Fact N of M", Previous, Next and the shortcut list (with the switch that turns the
+ * "N of M", Previous, Next and the shortcut list (with the switch that turns the
  * keys off) at the end. The last decision floats as a pill with **Undo** at the foot of
  * the window until the next one or until dismissed. A decision already made is not
  * offered again (it would get 409); a corrected fact offers **Use AI values**, which
@@ -142,7 +142,7 @@ export function ReviewActionBar({
         </div>
         <div className="review-bar__nav">
           <p className="review-bar__position">
-            Fact <span className="num">{position}</span> of <span className="num">{total}</span>
+            <span className="visually-hidden">Fact </span><span className="num">{position}</span> of <span className="num">{total}</span>
           </p>
           {/* Icon buttons: the name is "Previous" or "Next", the tip adds its key while
               the keys are on (decision ymarwaha/034). */}

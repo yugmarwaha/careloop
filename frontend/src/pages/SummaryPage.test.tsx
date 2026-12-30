@@ -182,6 +182,40 @@ describe('the Summary tab', () => {
     expect(print).toHaveBeenCalledOnce()
   })
 
+  it('says it copied while a new summary is written, and not beside the new one', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: vi.fn(async () => {}) }, configurable: true })
+    fakeServer({ views: [
+      { current: summary(), attempt: attempt('generating') },
+      { current: summary({ id: 5 }), attempt: null },
+    ] })
+    openSummary()
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Copy to clinic note' }))
+    expect(await screen.findByText('Copied to the clipboard, with its sources.')).toHaveAttribute('role', 'status')
+    expect(screen.getByText(/Writing a new summary/)).toBeInTheDocument()
+
+    await act(() => vi.advanceTimersByTimeAsync(POLL_MS))
+    expect(await screen.findByText('The new summary is ready: 2 sentences.')).toBeInTheDocument()
+    expect(screen.queryByText('Copied to the clipboard, with its sources.')).not.toBeInTheDocument()
+  })
+
+  it('keeps the writing notice and its focus when one check on it fails', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    fakeServer({ views: [
+      { current: summary(), attempt: attempt('generating') },
+      Response.json({ detail: 'The server had a problem.' }, { status: 500 }),
+    ] })
+    openSummary()
+
+    const writing = (await screen.findByText(/Writing a new summary/)).closest('.summary-page__writing')
+    act(() => (writing as HTMLElement).focus())
+    await act(() => vi.advanceTimersByTimeAsync(POLL_MS))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('The server had a problem.')
+    expect(writing).toHaveFocus()
+  })
+
   it('lets a nurse read the summary but not ask for one', async () => {
     fakeServer({ role: 'nurse', views: [{ current: null, attempt: null }] })
     openSummary()
@@ -190,10 +224,12 @@ describe('the Summary tab', () => {
     expect(screen.queryByRole('button', { name: /Generate/ })).not.toBeInTheDocument()
   })
 
-  it('shows the server’s message when the summary cannot load', async () => {
-    fakeServer({ views: [Response.json({ detail: 'Patient not found.' }, { status: 404 })] })
+  it('shows the server’s message when the summary cannot load, and tries again', async () => {
+    fakeServer({ views: [Response.json({ detail: 'Patient not found.' }, { status: 404 }), { current: null, attempt: null }] })
     openSummary()
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Patient not found.')
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(await screen.findByText('No summary yet')).toBeInTheDocument()
   })
 })

@@ -41,15 +41,25 @@
 .patient-header__identity dt { font-size: var(--text-12); color: var(--color-ink-muted); }
 .patient-header__identity dd { font-size: var(--text-14); font-weight: var(--weight-medium); margin: 3px 0 0; }
 .patient-header__identity dd span { color: var(--color-ink-muted); font-weight: normal; }
-.patient-header .allergy-band { margin-left: auto; flex: 0 1 auto; max-width: 100%; padding: .5rem .75rem; gap: .4rem .65rem; }
+.patient-header__identity--waiting { visibility: hidden; }
+.patient-header__identity--waiting dl { margin: 0; }
+/* Always its own full row, whatever the name's length, so the tabs sit at one height. */
+.patient-header__allergies { display: grid; flex: 1 1 100%; min-width: 0; }
+.patient-header .allergy-band { min-height: 2.875rem; padding: .5rem .75rem; gap: .4rem .65rem; }
 .patient-header .allergy-band__item { height: auto; min-height: 1.75rem; flex-wrap: wrap; }
 .patient-header .allergy-band__pill { text-transform: none; font-size: var(--text-14); }
-.patient-header .allergy-band--caution { max-width: 23rem; }
 .patient-header .allergy-band--caution .allergy-band__pill { background: transparent; color: var(--color-caution-text); padding: 0; height: auto; }
 .patient-header .allergy-band__items { min-width: 0; }
+/* The action keeps the band's right edge and the rest wraps beside it, so the band is as
+   tall with it as without. */
+@media (min-width: 48rem) {
+  .patient-header .allergy-band:has(.allergy-band__action) { position: relative; padding-right: 8.5rem; }
+  .patient-header .allergy-band__action { position: absolute; top: .8rem; right: .75rem; }
+}
 @media (max-width: 70rem) {
   .patient-header { gap: .75rem 1.25rem; }
-  .patient-header .allergy-band { flex: 1 1 100%; max-width: none; }
+  /* A row of its own whatever the name's length, so the tabs do not drop as it loads. */
+  .patient-header__identity { flex-basis: 100%; }
 }
 @media (max-width: 47.9375rem) {
   .patient-header__identity { gap: .75rem; }

@@ -11,5 +11,6 @@
 | `SavedPatients.tsx`, `savedContext.ts` | Staff bookmarks and the originating patient list, in memory for the signed-in session. |
 | [`api/`](api/README.md) | Typed requests, document links and user-facing errors. |
 | `format.ts`, `facts.ts`, `evidence.ts` | Dates, names and document types, fact formatting and grouping, and source quote highlighting. |
+| `reveal.ts` | Scrolls to what a click opened when it is stacked under its list; leaves the page still beside it. |
 | `test-setup.ts`, `test-routes.ts` | Test matchers, cleanup, timeouts and `expectPath` for redirects. Tests live beside the code. `routes.test.tsx` also checks API errors and authentication redirects. |
 | `vite-env.d.ts` | Vite client types. |

@@ -31,6 +31,7 @@ import {
   Select,
 } from '../components'
 import { documentTypeName, formatDate } from '../format'
+import { revealBelow } from '../reveal'
 import { PatientConcernsPanel } from './PatientConcernsPanel'
 import { PortalBadge, PortalVisibility } from './PortalVisibility'
 import { highlight } from '../evidence'
@@ -47,7 +48,7 @@ const DOCUMENTS_HEADING = 'documents-heading'
 const ACCEPT = '.pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg'
 
 export default function DocumentsPage() {
-  const { patientId, patient, reloadPatient } = useOutletContext<WorkspaceContext>()
+  const { patientId, patient, headingReady = true, reloadPatient } = useOutletContext<WorkspaceContext>()
   const [params, setParams] = useSearchParams()
   const selected = params.get('document')
   const select = useCallback((id: number | null) => {
@@ -250,6 +251,7 @@ export default function DocumentsPage() {
   const missing = selected !== null && documents !== null && !documents.some(doc => String(doc.id) === selected)
   const current = missing ? undefined : rows?.find(doc => String(doc.id) === selected) ?? rows?.[0]
   const preview = useRef<HTMLElement>(null)
+  const library = useRef<HTMLDivElement>(null)
   const unavailable = useRef<HTMLParagraphElement>(null)
   const requestedSource = useRef<number | null>(null)
 
@@ -286,12 +288,11 @@ export default function DocumentsPage() {
       <p className="visually-hidden" role="status">
         {announcement}
       </p>
-      {/* A failed reload keeps the list it has and says so above it. */}
-      {error && documents !== null && <Notice tone="error">{error}</Notice>}
       <PatientConcernsPanel patientId={patientId} patientName={patient?.full_name} onAnswered={reloadPatient}
-        documents={documents} onSource={openSource} sourceDisabled={sending || !documents} />
-      <div role="status" className="documents-portal-notice">{portalNotice?.words}</div>
-      <section className="documents-card" aria-labelledby={DOCUMENTS_HEADING} {...dropHandlers}>
+        expected={patient?.open_concern_count} documents={documents} onSource={openSource} sourceDisabled={sending || !documents} />
+      <section className="documents-card" aria-labelledby={DOCUMENTS_HEADING} {...dropHandlers}
+        // Drawn once the header says how many concerns sit above it, so it never drops.
+        style={headingReady ? undefined : { visibility: 'hidden' }}>
         <header className="documents-toolbar">
           <h2 id={DOCUMENTS_HEADING} tabIndex={-1} className="documents-card__title">
             Documents
@@ -308,7 +309,7 @@ export default function DocumentsPage() {
           {formOpen && <Button disabled={sending} onClick={() => closeForm()}>Close upload</Button>}
         </header>
         <div className="document-reader">
-          <div className="document-library card card--flush">
+          <div ref={library} className="document-library card card--flush">
             {!documents ? (
               error ? <StateMessage variant="error" onRetry={tryAgain}>{error}</StateMessage>
                 : <StateMessage variant="loading" label="Loading documents" rows={4} />
@@ -341,7 +342,7 @@ export default function DocumentsPage() {
                       if (formOpen) closeForm(false, doc.id)
                       else select(doc.id)
                       requestAnimationFrame(() => {
-                        if (window.innerWidth < 840) preview.current?.scrollIntoView?.({ block: 'start' })
+                        revealBelow(preview.current, library.current)
                       })
                     }}>
                     <FileIcon filename={doc.filename} />
@@ -357,6 +358,9 @@ export default function DocumentsPage() {
                 ))}
               </>
             )}
+            {/* A failed reload keeps the list it has and says so under it, so a poll that
+                fails and recovers never moves the rows. */}
+            {error && documents !== null && <Notice tone="error">{error}</Notice>}
           </div>
           {formOpen ? (
             <UploadForm key={copyOf?.id ?? 'new'} patientId={patientId} file={file} copyOf={copyOf}
@@ -370,7 +374,7 @@ export default function DocumentsPage() {
           ) : current && (
             <article className="reader-pane card card--flush" ref={preview} tabIndex={-1} aria-label={current.filename}>
               <DocumentDetail key={current.id} document={current} onRetried={retried}
-                onUploadAgain={openForm} onPortalChanged={portalChanged} />
+                onUploadAgain={openForm} onPortalChanged={portalChanged} portalNotice={portalNotice?.words} />
             </article>
           )}
         </div>
@@ -501,7 +505,6 @@ function UploadForm({
         <span aria-current={!details ? 'step' : undefined}>1&ensp;Choose file</span>
         <span aria-current={details ? 'step' : undefined}>2&ensp;Check details</span>
       </div>
-      {shownRefusal && <Notice tone="error">{shownRefusal}</Notice>}
       {!details ? (
         <Field label="File" error={multiple ? 'Choose one file at a time.' : shownFileError} labelHidden>
           {(control) => (
@@ -581,6 +584,8 @@ function UploadForm({
           {sending ? 'Uploading…' : details ? 'Upload' : 'Continue'}
         </Button>
       </div>
+      {/* Under the buttons, so the one just pressed stays put. */}
+      {shownRefusal && <Notice tone="error">{shownRefusal}</Notice>}
     </form>
   )
 }
@@ -612,11 +617,14 @@ function DocumentDetail({
   onRetried,
   onUploadAgain,
   onPortalChanged,
+  portalNotice,
 }: {
   document: PatientDocument
   onRetried: (document: PatientDocument) => void
   onUploadAgain: (document: PatientDocument) => void
   onPortalChanged: (document: PatientDocument, words: string) => void
+  /** What the last change to this document's portal setting did. */
+  portalNotice?: string
 }) {
   const [retrying, setRetrying] = useState(false)
   const [retryError, setRetryError] = useState<string | null>(null)
@@ -666,9 +674,9 @@ function DocumentDetail({
       </header>
       <div className="reader-body">
         <h3>{document.filename}</h3>
-        {patient && <span>{patient.full_name} · {patient.mrn}</span>}
         <small>Uploaded by {document.uploaded_by_name}</small>
         <PortalVisibility document={document} patient={patient} onChanged={onPortalChanged} />
+        <div role="status" className="documents-portal-notice">{portalNotice}</div>
         {!done ? (
           <DocumentPipeline status={document.status}
             failureReason={document.failure_reason ?? `${document.filename} could not be read.`}
@@ -676,13 +684,8 @@ function DocumentDetail({
             retryError={retryError} onUploadAgain={() => onUploadAgain(document)} />
         ) : (
           <>
-            {pages.length > 1 && (
-              <Select className="input" aria-label="Preview page" value={page} onChange={event => choose(Number(event.target.value))}>
-                {pages.map(n => <option key={n} value={n}>Page {n}</option>)}
-              </Select>
-            )}
-            <ReaderText key={page} documentId={document.id} page={page}
-              quotes={facts.filter(f => f.extracted.page === page).map(f => f.extracted.quote)} />
+            {/* Above the text, so it stays put however long the page is. The page picker comes
+                with the facts, so it takes a place in this row. */}
             <footer>
               {document.fact_count > 0 && (
                 <Link to={`/patients/${document.patient_id}/facts?document=${document.id}`}>
@@ -694,7 +697,16 @@ function DocumentDetail({
                   Review {conflicts ?? ''} {conflicts === 1 ? 'conflict' : 'conflicts'} <ArrowRight aria-hidden size={15} />
                 </Link>
               )}
+              {pages.length > 1 && (
+                <Select className="input" aria-label="Preview page" value={page} onChange={event => choose(Number(event.target.value))}>
+                  {pages.map(n => <option key={n} value={n}>Page {n}</option>)}
+                </Select>
+              )}
             </footer>
+            <div className="reader-page">
+              <ReaderText key={page} documentId={document.id} page={page}
+                quotes={facts.filter(f => f.extracted.page === page).map(f => f.extracted.quote)} />
+            </div>
           </>
         )}
       </div>

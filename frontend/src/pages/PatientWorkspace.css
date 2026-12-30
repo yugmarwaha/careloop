@@ -73,8 +73,16 @@
   min-height: 2.25rem;
   border-radius: .5rem;
   font-size: .9375rem;
-  padding: .45rem .8rem;
+  padding: .45rem var(--tab-pad);
   gap: .45rem;
+}
+
+/* A count takes the same room whether it is there or not, so a count that loads or
+   clears never moves the tabs after it. */
+.patient-workspace .tab-nav { --tab-pad: .8rem; --tab-count: 1.7rem; }
+.patient-workspace .tab-nav__tab .count-pill { min-width: var(--tab-count); }
+.patient-workspace .tab-nav__tab:nth-child(-n + 3):not(:has(.count-pill)) {
+  padding-inline: calc(var(--tab-pad) + (var(--tab-count) + .45rem) / 2);
 }
 
 .patient-workspace .tab-nav__tab:nth-last-child(2) { margin-left: auto; }
@@ -93,7 +101,7 @@
 }
 @media (max-width: 68rem) {
   .patient-workspace .tab-nav__icon { display: none; }
-  .patient-workspace .tab-nav__tab { padding-inline: .5rem; }
+  .patient-workspace .tab-nav { --tab-pad: .5rem; }
 }
 @media screen and (max-width: 58rem) {
   .patient-workspace__banner .tab-nav { display: grid; grid-template-columns: 1fr 1fr 1.1fr; }
@@ -103,10 +111,10 @@
     white-space: normal;
     flex-wrap: wrap;
     font-size: var(--text-13);
-    padding: .25rem;
     gap: .25rem;
     text-align: center;
   }
+  .patient-workspace .tab-nav__tab.tab-nav__tab:nth-child(n) { padding: .25rem; }
 }
 @media (max-height: 42rem) {
   .patient-workspace__banner { position: static; }
