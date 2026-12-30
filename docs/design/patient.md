@@ -1,5 +1,7 @@
 # Patient portal · `/portal`
 
+[Shared navigation and account menu](shared.md#rail)
+
 | Review area | Status |
 | --- | --- |
 | Home | Open |

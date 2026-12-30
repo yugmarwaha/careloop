@@ -2,6 +2,8 @@
 
 [Existing staff approvals](staff-baseline.md) are the starting point for comparison.
 
+[Shared navigation and account menu](shared.md#rail)
+
 | Review area | Status |
 | --- | --- |
 | Worklist, Patients and Saved | Open |

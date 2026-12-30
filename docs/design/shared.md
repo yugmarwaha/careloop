@@ -3,6 +3,30 @@
 | Review area | Status |
 | --- | --- |
 | Sign-in | Open |
-| Navigation and account menu across roles | Open |
+| [Navigation and account menu across roles](#rail) | Approved |
 | Account settings | Open |
 | Appearance and language controls | Open |
+
+## Rail
+
+**Choice.** Use a collapsible left sidebar across all three workspaces. Rail keeps destination names visible while letting people reclaim screen width. Tabs used a horizontal header with a top-right menu. Compact showed icons by default and opened a full-height account drawer. Neither alternative was selected.
+
+**Desktop.** Start expanded at 248 px on a neutral surface with a subtle right border. Place the CareLoop mark, wordmark and collapse control above the workspace label. Stack left-aligned icons and labels in 44 px rows. Highlight the active destination with a pale teal rounded background and stronger teal text. Collapse to a 78 px strip with the mark, expand control, icons and avatar. Reveal labels on hover and keyboard focus.
+
+| Workspace | Destinations shown in the review |
+| --- | --- |
+| Patient | Home, My health, Documents, History, Messages |
+| Administrator | Users, Patient access, Audit log |
+| Clinician and nurse | Worklist, Patients, Saved |
+
+These labels give context for each workspace review. The administrator review still needs to settle whether the three sections stay on one page or become separate destinations.
+
+**Account menu.** Anchor the initials, name, role and chevrons at the bottom of the sidebar. Open a rounded popover above the trigger. Show the full identity and email, a close button, My account, language and appearance controls, then Log out. A long name may truncate in the trigger and must wrap in the popover. Account settings and the detailed preference controls remain open for review.
+
+**Small screens.** At widths up to 820 px or heights up to 500 px, use a top bar with the brand at left and avatar at right. Put the labeled destinations in a horizontally scrollable row underneath. Open the account menu from the top right and let its contents scroll on short screens.
+
+**Acceptance checks**
+
+- Switching destinations updates the active marker. Collapsing and expanding preserves the current page.
+- All destinations have accessible names and visible keyboard focus. Opening the menu moves focus inside. Escape, Close and clicking outside dismiss it and return focus to the trigger.
+- Check each role in both themes and languages. Verify that long identities remain readable and every menu action stays reachable on a phone.
