@@ -102,7 +102,8 @@ it('limits assignment requests to visible patients and distinguishes staff with 
   expect(await grid.findByRole('button', { name: /Grant access.*SYN-1284/ })).toBeEnabled()
   expect(calls.filter(call => call.endsWith('/assignments'))).toHaveLength(11)
   fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'no result' } })
-  expect(screen.getByText('No patient matches.')).toBeInTheDocument()
+  expect(grid.getByText('No patient matches.')).toBeInTheDocument()
+  expect(grid.getAllByRole('columnheader')).toHaveLength(2)
 })
 
 it('does not request assignments without patients', async () => {

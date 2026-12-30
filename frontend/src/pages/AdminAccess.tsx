@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import { Check, CircleCheck, Plus, ShieldCheck } from 'lucide-react'
+import { Check, LoaderCircle, Plus, ShieldCheck } from 'lucide-react'
 import { api, errorMessage, type AdminPatient, type AdminUser } from '../api/client'
 import { ConfirmDialog, StateMessage } from '../components'
 import { useText } from '../preferences/context'
+import { AdminToast } from './AdminToast'
 import { matchesPatient } from './worklist'
 import './AdminAccess.css'
 
@@ -71,7 +72,6 @@ function Matrix({ patients, staff }: { patients: AdminPatient[], staff: Staff[] 
   const columns = staff.slice(column, column + COLUMNS)
 
   function pager(label: string, total: number, size: number, first: number, move: (i: number) => void) {
-    if (total <= size) return null
     return (
       <label>{label}
         <select disabled={saving} value={first} onChange={event => {
@@ -81,6 +81,7 @@ function Matrix({ patients, staff }: { patients: AdminPatient[], staff: Staff[] 
             grid.current.scrollLeft = 0
           }
         }}>
+          {!total && <option value={0}>0</option>}
           {Array.from({ length: Math.ceil(total / size) }, (_, i) => (
             <option key={i} value={i * size}>{i * size + 1}–{Math.min((i + 1) * size, total)} / {total}</option>
           ))}
@@ -91,9 +92,7 @@ function Matrix({ patients, staff }: { patients: AdminPatient[], staff: Staff[] 
 
   return (
     <>
-      <div role="status">
-        {notice && <div className="access-toast"><CircleCheck aria-hidden />{notice}</div>}
-      </div>
+      <AdminToast message={notice} onDismiss={() => announce('')} />
       <div className="access-card">
         <div className="access-legend">
           <span><Check aria-hidden />{words.assigned}</span>
@@ -106,32 +105,41 @@ function Matrix({ patients, staff }: { patients: AdminPatient[], staff: Staff[] 
                 if (grid.current) grid.current.scrollTop = 0
               }} />
           )}
-          {pager(text.navPatients, matches.length, ROWS, start, setStart)}
-          {pager(words.staff, staff.length, COLUMNS, column, setColumn)}
+          {/* Shown for the whole directory's size, so a search never moves the controls. */}
+          {(patients.length > ROWS || staff.length > COLUMNS) && (
+            <div className="access-pagers">
+              {patients.length > ROWS && pager(text.navPatients, matches.length, ROWS, start, setStart)}
+              {staff.length > COLUMNS && pager(words.staff, staff.length, COLUMNS, column, setColumn)}
+            </div>
+          )}
         </div>
-        {!matches.length ? <StateMessage variant="empty" title={text.patientList.noMatch} /> : (
-          <div ref={grid} className="access-grid" tabIndex={0} role="region" aria-label={words.grid}>
-            <table>
-              <thead>
-                <tr>
-                  <th scope="col">{text.roles.patient}</th>
-                  {columns.map(user => (
-                    <th key={user.id} scope="col">
-                      <div className="access-identity">{user.label}</div>
-                      <small>{text.roles[user.role]}{!user.is_active && ' · ' + words.inactive}</small>
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {matches.slice(start, start + ROWS).map(patient => (
-                  <PatientRow key={patient.id} patient={patient} staff={columns}
-                    saving={saving} setSaving={setSaving} announce={announce} />
+        {/* Stays mounted without matches, so the columns and sideways scroll survive a search. */}
+        <div ref={grid} className="access-grid" tabIndex={0} role="region" aria-label={words.grid}>
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">{text.roles.patient}</th>
+                {columns.map(user => (
+                  <th key={user.id} scope="col">
+                    <div className="access-identity">{user.label}</div>
+                    <small>{text.roles[user.role]}{!user.is_active && ' · ' + words.inactive}</small>
+                  </th>
                 ))}
-              </tbody>
-            </table>
-          </div>
-        )}
+              </tr>
+            </thead>
+            <tbody>
+              {!matches.length && (
+                <tr>
+                  <td colSpan={columns.length + 1}><div className="access-none">{text.patientList.noMatch}</div></td>
+                </tr>
+              )}
+              {matches.slice(start, start + ROWS).map(patient => (
+                <PatientRow key={patient.id} patient={patient} staff={columns}
+                  saving={saving} setSaving={setSaving} announce={announce} />
+              ))}
+            </tbody>
+          </table>
+        </div>
       </div>
     </>
   )
@@ -182,12 +190,12 @@ function PatientRow({ patient, staff, saving, setSaving, announce }: {
       }
       setAssigned(next)
       announce((remove ? words.removed : words.granted)(user.label, patient.full_name))
-      if (!user.is_active) heading.current?.focus()
+      if (!user.is_active) heading.current?.focus({ preventScroll: true })
     } catch (caught) {
       // A conflicting write or a lost response leaves the whole row uncertain.
       setAssigned(undefined)
       setFailure(errorMessage(caught))
-      heading.current?.focus()
+      heading.current?.focus({ preventScroll: true })
     } finally {
       setSaving(false)
       setPending(undefined)
@@ -198,19 +206,20 @@ function PatientRow({ patient, staff, saving, setSaving, announce }: {
     <tr>
       <th scope="row" tabIndex={-1} ref={heading}>
         {patient.full_name}<small>{patient.mrn}</small>
-        {failure && (
-          <div role="alert">
-            <small>{failure}</small>
-            <button onClick={() => {
-              heading.current?.focus()
-              setFailure('')
-              setAttempt(attempt + 1)
-            }}>{text.tryAgain}</button>
-          </div>
-        )}
       </th>
       {!assigned ? (
-        <td colSpan={staff.length}>{!failure && <small>{words.loading}</small>}</td>
+        <td colSpan={staff.length}>
+          {failure ? (
+            <div role="alert" className="access-row-state">
+              <small>{failure}</small>
+              <button onClick={() => {
+                heading.current?.focus({ preventScroll: true })
+                setFailure('')
+                setAttempt(attempt + 1)
+              }}>{text.tryAgain}</button>
+            </div>
+          ) : <small className="access-row-state">{words.loading}</small>}
+        </td>
       ) : staff.map(user => {
         const checked = assigned.has(user.id)
         const label = [checked ? words.remove : words.grant, user.label, patientLabel].join(' · ')
@@ -225,7 +234,7 @@ function PatientRow({ patient, staff, saving, setSaving, announce }: {
                   if (checked) setConfirm(user)
                   else void change(user)
                 }}>
-                {pending === user.id ? words.saving : checked ? <Check aria-hidden /> : <Plus aria-hidden />}
+                {pending === user.id ? <LoaderCircle aria-hidden /> : checked ? <Check aria-hidden /> : <Plus aria-hidden />}
               </button>
             ) : '—'}
           </td>
@@ -234,7 +243,7 @@ function PatientRow({ patient, staff, saving, setSaving, announce }: {
       {confirm && (
         <ConfirmDialog title={words.confirm} confirmLabel={words.remove} cancelLabel={text.cancel}
           onConfirm={() => void change(confirm)} onCancel={() => setConfirm(undefined)}>
-          <span className="access-confirm">{words.question(confirm.label, patientLabel)}</span>
+          <span className="access-confirm">{words.question(confirm.label, patient.full_name, patient.mrn)}</span>
         </ConfirmDialog>
       )}
     </tr>
