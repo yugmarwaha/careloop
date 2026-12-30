@@ -52,6 +52,14 @@
   }
 }
 
+/* Narrow columns wrap a fact's value and quote, so the inspector holds room for them and
+   Previous and Next stay under the pointer. */
+@media (min-width: 62rem) and (max-width: 76rem) {
+  .fact-review__source .fact-inspector__body {
+    min-height: 16.625rem;
+  }
+}
+
 /* Document picker */
 .fact-review__picker {
   position: relative;
@@ -68,6 +76,11 @@
   align-items: center;
   gap: var(--space-2);
   padding: var(--space-2) var(--space-2) 0;
+}
+
+/* On a row of its own, it starts where the filters under it do. */
+.fact-review__scope > .evidence-trigger {
+  margin-left: calc(var(--space-3) - var(--space-2));
 }
 
 .fact-review__picker .field {

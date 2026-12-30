@@ -116,7 +116,7 @@ export function FactCard({
   )
 }
 
-interface FactInspectorProps extends Pick<FactCardProps, 'fact' | 'concern'> {
+interface FactInspectorProps extends Pick<FactCardProps, 'fact' | 'concern' | 'showFile'> {
   /** This fact's audit events, newest first. With any, the open panel shows them in an
    * `AuditTrailStrip` (which carries the note); without, the review's note. */
   history?: AuditEvent[]
@@ -130,7 +130,7 @@ interface FactInspectorProps extends Pick<FactCardProps, 'fact' | 'concern'> {
 
 /** Only the selected fact owns a decision form. Its evidence and audit trail
  * stay visible while the clinician writes a correction. */
-export function FactInspector({ fact, history, concern, children, footer }: FactInspectorProps) {
+export function FactInspector({ fact, showFile = true, history, concern, children, footer }: FactInspectorProps) {
   const { extracted } = fact
   const lowConfidence = extracted.confidence < LOW_CONFIDENCE
   const status = factStatusLabel(fact)
@@ -138,62 +138,64 @@ export function FactInspector({ fact, history, concern, children, footer }: Fact
   const past = history && history.length > 0 ? history : null
   return (
     <section className="fact-card fact-inspector" aria-label="Fact inspector">
-      <header>
-        <p className="fact-card__kind">{kindName(fact.current.kind, 1)}</p>
-        <h3 className="fact-card__value"><FactValue values={fact.current} /></h3>
-      </header>
-      <div className="fact-card__detail">
-        {concern && (
-          <p className="fact-card__alert fact-card__alert--caution">
-            <MessageCircleWarning className="fact-card__alert-icon" aria-hidden="true" focusable="false" size={16} />
-            <span>
-              The patient wrote on {formatDate(concern.created_at)}:{' '}
-              <span className="fact-card__concern-message">“{concern.message}”</span> Answer it on the
-              Documents tab.
-            </span>
-          </p>
-        )}
-        {fact.status === 'corrected' && (
-          <p className="fact-card__was">
-            The AI read: <s>{factText(extracted)}</s>
-          </p>
-        )}
-        {fact.problems.length > 0 && (
-          <ul className="fact-card__alert fact-card__alert--caution fact-card__problems plain-list" aria-label="Why it is Unverified">
-            {fact.problems.map((problem) => (
-              <li key={problem}>
-                <TriangleAlert className="fact-card__alert-icon" aria-hidden="true" focusable="false" size={16} strokeWidth={2} />
-                {problem}
-              </li>
-            ))}
-          </ul>
-        )}
-        {lowConfidence && (
-          <p className="fact-card__alert fact-card__alert--caution">
-            <TriangleAlert className="fact-card__alert-icon" aria-hidden="true" focusable="false" size={16} strokeWidth={2} />
-            <span>
-              Low AI confidence (<span className="num">{extracted.confidence.toFixed(2)}</span>). Check the quote.
-            </span>
-          </p>
-        )}
-        {/* The quote, then one muted line: where it is and who stands behind it. */}
-        <figure className="fact-card__evidence">
-          <blockquote className="fact-card__quote">{extracted.quote}</blockquote>
-          <figcaption className="fact-card__where">
-            <span>{fact.document_filename} · <span className="num">page {extracted.page}</span></span>
-          </figcaption>
-        </figure>
-        {/* Who stands behind it, on one line for every fact, so the decisions below keep
-            their place from one fact to the next. The history says it for a decided one. */}
-        {!(fact.review && past) && (
-          <p className={`fact-card__standing fact-card__where--${status.tone}`}>
-            <StatusIcon className="fact-card__where-icon" aria-hidden="true" focusable="false" size={14} strokeWidth={2} />
-            <span>{provenance(fact)}</span>
-          </p>
-        )}
-        {past ? <AuditTrailStrip events={past} />
-          : fact.review?.note && <p className="fact-card__note">Note: “{fact.review.note}”</p>}
-        {children}
+      <div className="fact-inspector__body">
+        <header>
+          <p className="fact-card__kind">{kindName(fact.current.kind, 1)}</p>
+          <h3 className="fact-card__value"><FactValue values={fact.current} /></h3>
+        </header>
+        <div className="fact-card__detail">
+          {concern && (
+            <p className="fact-card__alert fact-card__alert--caution">
+              <MessageCircleWarning className="fact-card__alert-icon" aria-hidden="true" focusable="false" size={16} />
+              <span>
+                The patient wrote on {formatDate(concern.created_at)}:{' '}
+                <span className="fact-card__concern-message">“{concern.message}”</span> Answer it on the
+                Documents tab.
+              </span>
+            </p>
+          )}
+          {fact.status === 'corrected' && (
+            <p className="fact-card__was">
+              The AI read: <s>{factText(extracted)}</s>
+            </p>
+          )}
+          {fact.problems.length > 0 && (
+            <ul className="fact-card__alert fact-card__alert--caution fact-card__problems plain-list" aria-label="Why it is Unverified">
+              {fact.problems.map((problem) => (
+                <li key={problem}>
+                  <TriangleAlert className="fact-card__alert-icon" aria-hidden="true" focusable="false" size={16} strokeWidth={2} />
+                  {problem}
+                </li>
+              ))}
+            </ul>
+          )}
+          {lowConfidence && (
+            <p className="fact-card__alert fact-card__alert--caution">
+              <TriangleAlert className="fact-card__alert-icon" aria-hidden="true" focusable="false" size={16} strokeWidth={2} />
+              <span>
+                Low AI confidence (<span className="num">{extracted.confidence.toFixed(2)}</span>). Check the quote.
+              </span>
+            </p>
+          )}
+          {/* The quote, then one muted line: where it is and who stands behind it. */}
+          <figure className="fact-card__evidence">
+            <blockquote className="fact-card__quote">{extracted.quote}</blockquote>
+            <figcaption className="fact-card__where">
+              <span>{showFile ? <>{fact.document_filename} · page </> : 'Page '}<span className="num">{extracted.page}</span></span>
+            </figcaption>
+          </figure>
+          {/* Who stands behind it, on one line for every fact, so the decisions below keep
+              their place from one fact to the next. The history says it for a decided one. */}
+          {!(fact.review && past) && (
+            <p className={`fact-card__standing fact-card__where--${status.tone}`}>
+              <StatusIcon className="fact-card__where-icon" aria-hidden="true" focusable="false" size={14} strokeWidth={2} />
+              <span>{provenance(fact)}</span>
+            </p>
+          )}
+          {past ? <AuditTrailStrip events={past} />
+            : fact.review?.note && <p className="fact-card__note">Note: “{fact.review.note}”</p>}
+          {children}
+        </div>
       </div>
       {footer && <div className="fact-card__footer">{footer}</div>}
     </section>

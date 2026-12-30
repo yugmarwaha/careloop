@@ -598,7 +598,7 @@ function Review({ askedFor, linkedDocument }: { askedFor: number | null; linkedD
         {selected && (
           <div className="fact-review__source">
             <div onKeyDown={onKeyDown}>
-              <FactInspector fact={selected} history={history?.get(selected.id)}
+              <FactInspector fact={selected} showFile={documentId === null} history={history?.get(selected.id)}
                 concern={concerns.get(selected.id)} footer={footerOf(selected)}>
                 {editing?.id === selected.id && <div key={selected.id}>{form(selected)}</div>}
               </FactInspector>
