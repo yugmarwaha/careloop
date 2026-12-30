@@ -156,6 +156,22 @@ describe('search', () => {
     expect(search()).toHaveFocus()
   })
 
+  it('answers the slash shortcut as soon as the search box appears', async () => {
+    fakeServer([DANIEL, AISHA])
+    let focused: boolean | undefined
+    const observer = new MutationObserver(() => {
+      const box = screen.queryByRole('searchbox')
+      if (!box || focused !== undefined) return
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: '/', bubbles: true }))
+      focused = document.activeElement === box
+    })
+    observer.observe(document.body, { childList: true, subtree: true })
+    renderList()
+    await screen.findByRole('link', { name: 'Daniel Reyes' })
+    observer.disconnect()
+    expect(focused).toBe(true)
+  })
+
   it('finds part of a name or MRN whatever the case or accents', async () => {
     fakeServer([DANIEL, AISHA, JOSE])
     renderList()

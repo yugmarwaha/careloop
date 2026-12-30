@@ -453,7 +453,8 @@ function WorkPill({ item, patient, full }: { item: WorkCount; patient: Patient; 
 function SearchBox({ value, onChange }: { value: string; onChange: (value: string) => void }) {
   const text = useText()
   const input = useRef<HTMLInputElement>(null)
-  useEffect(() => {
+  // Listen before paint, so the shortcut works as soon as the box is visible.
+  useLayoutEffect(() => {
     function focusSearch(event: globalThis.KeyboardEvent) {
       if (event.key !== '/' || event.defaultPrevented || event.isComposing ||
           event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return
