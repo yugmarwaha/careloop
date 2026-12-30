@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type RefObject } from 'react'
-import { ChevronDown, CircleCheck, Info, Lock, Search, TriangleAlert } from 'lucide-react'
-import { Link, useSearchParams } from 'react-router'
+import { ChevronDown, CircleCheck, Info, Lock, TriangleAlert } from 'lucide-react'
+import { Link, useOutletContext, useSearchParams } from 'react-router'
 import {
   api,
   documentPageUrl,
@@ -29,7 +29,7 @@ import {
 import { factText, KIND_ORDER, kindName } from '../facts'
 import { FactInspector } from '../components/FactCard'
 import EvidenceSearch from './EvidenceSearch'
-import { usePatientId, useReloadPatient } from './workspace'
+import { usePatientId, type WorkspaceContext } from './workspace'
 import './FactReviewPage.css'
 
 /** A fact still waiting for a clinician. Unverified facts wait too: a check failed,
@@ -99,10 +99,7 @@ function linkId(params: URLSearchParams, name: string) {
 }
 
 function Review({ askedFor, linkedDocument }: { askedFor: number | null; linkedDocument: number | null }) {
-  const patientId = usePatientId()
-  // Loads the heading again after each change here, so its counts, the tab badges and
-  // the allergy band follow the decision without a tab change.
-  const reloadPatient = useReloadPatient()
+  const { patientId, patient, reloadPatient } = useOutletContext<WorkspaceContext>()
   const { session } = useAuth()
   const canReview = session.status === 'signed-in' && session.user.role === 'clinician'
 
@@ -130,11 +127,6 @@ function Review({ askedFor, linkedDocument }: { askedFor: number | null; linkedD
   const [kept, setKept] = useState<ReadonlySet<number>>(new Set())
   // Kinds whose group the user folded.
   const [folded, setFolded] = useState<ReadonlySet<FactKind>>(new Set())
-  // Evidence search, open inline at the top of the facts panel, and the button that opens
-  // it, which takes focus back when the panel closes.
-  const [searching, setSearching] = useState(false)
-  const searchButton = useRef<HTMLButtonElement>(null)
-  const closedSearch = useRef(false)
 
   useEffect(() => {
     let live = true
@@ -200,12 +192,6 @@ function Review({ askedFor, linkedDocument }: { askedFor: number | null; linkedD
       live = false
     }
   }, [patientId])
-  useEffect(() => {
-    if (!searching && closedSearch.current) {
-      closedSearch.current = false
-      searchButton.current?.focus()
-    }
-  }, [searching])
 
   if (error) {
     return (
@@ -228,9 +214,7 @@ function Review({ askedFor, linkedDocument }: { askedFor: number | null; linkedD
             Facts appear once a document has been read.
           </StateMessage>
         </section>
-        <section className="card card--flush">
-          <EvidenceSearch patientId={patientId} />
-        </section>
+        <EvidenceSearch patientId={patientId} patient={patient} />
       </div>
     )
   }
@@ -253,11 +237,6 @@ function Review({ askedFor, linkedDocument }: { askedFor: number | null; linkedD
   const shown = rowsOf(all, kept)
   const selected = shown.find((fact) => fact.id === selectedId) ?? shown[0]
   const position = selected ? shown.indexOf(selected) : -1
-
-  function closeSearch() {
-    closedSearch.current = true
-    setSearching(false)
-  }
 
   function chooseFilter(next: Filter) {
     setFilter(next)
@@ -544,25 +523,9 @@ function Review({ askedFor, linkedDocument }: { askedFor: number | null; linkedD
                   <Info aria-hidden="true" focusable="false" size={16} strokeWidth={2} />
                   <Tip names>Only verified or corrected facts are used in the summary.</Tip>
                 </span>
-                {!searching && (
-                  <button
-                    ref={searchButton}
-                    type="button"
-                    className="fact-review__tool has-tip"
-                    onClick={() => setSearching(true)}
-                    aria-label="Search documents"
-                  >
-                    <Search aria-hidden="true" focusable="false" size={16} strokeWidth={2} />
-                    <Tip>Search documents</Tip>
-                  </button>
-                )}
+                <EvidenceSearch patientId={patientId} patient={patient} />
               </div>
             </div>
-            {searching && (
-              <div className="fact-review__search">
-                <EvidenceSearch patientId={patientId} onClose={closeSearch} />
-              </div>
-            )}
             {historyError && (
               <div className="fact-review__history-error">
                 <StateMessage variant="error" onRetry={loadHistory}>

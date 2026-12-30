@@ -38,10 +38,6 @@
     position: sticky;
     top: calc(var(--sticky-top, var(--topbar-height)) + var(--space-4));
   }
-
-  .fact-review__work:has(.fact-review__search) {
-    position: static;
-  }
 }
 
 @media (max-width: 61.9375rem) {
@@ -160,12 +156,6 @@
 .fact-review__info .tip {
   width: 15rem;
   white-space: normal;
-}
-
-.fact-review__search {
-  flex: none;
-  border-bottom: 1px solid var(--color-border);
-  box-shadow: 0 6px 12px -10px var(--chrome-shadow);
 }
 
 .fact-review__history-error {

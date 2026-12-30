@@ -1,178 +1,243 @@
-/* EvidenceSearch: a slim search row, then the passages as a clean list, each a file
-   line over its snippet with the question's words marked. On the Facts tab it opens
-   under the facts toolbar, its results scrolling inside it. Tokens only. */
+.evidence-trigger,
+.evidence-search {
+  --search-ink: var(--color-brand-loop-ink);
+  --search-tint: color-mix(in srgb, var(--search-ink) 10%, var(--color-surface));
+  overflow-wrap: anywhere;
+}
+
+.evidence-trigger,
+.evidence-search :is(button, a, label, header, li > div) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.evidence-trigger,
+.evidence-search :is(button, a) {
+  min-height: 40px;
+  border: 0;
+  border-radius: 9px;
+  color: var(--search-ink);
+  background: none;
+  font: inherit;
+  font-weight: 570;
+  text-align: start;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.evidence-trigger {
+  justify-self: center;
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-surface);
+  padding: 8px 14px;
+}
+
+.evidence-trigger[aria-expanded='true'] {
+  background: var(--search-tint);
+  border-color: transparent;
+}
 
 .evidence-search {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  background: var(--color-surface);
-}
-
-.evidence-search__bar {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4);
-}
-
-.evidence-search__form {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  gap: var(--space-2);
-  min-width: 0;
-}
-
-.evidence-search__field {
-  position: relative;
-  flex: 1;
-  min-width: 0;
-}
-
-.evidence-search__field .field {
-  margin: 0;
-}
-
-.evidence-search__glass {
-  position: absolute;
-  top: 50%;
-  left: 10px;
-  z-index: 1;
-  color: var(--color-ink-subtle);
-  transform: translateY(-50%);
-  pointer-events: none;
-}
-
-.evidence-search__field .field input[type='search'] {
-  padding-inline-start: 2rem;
-}
-
-.evidence-search__close {
-  display: inline-grid;
-  flex: none;
-  place-items: center;
-  width: var(--control-height);
-  height: var(--control-height);
+  width: min(600px, 94vw);
+  max-width: 100%;
+  max-height: 92dvh;
+  margin: auto;
   padding: 0;
-  color: var(--color-ink-muted);
-  background: transparent;
   border: 0;
-  border-radius: var(--radius-md);
-  cursor: pointer;
-}
-
-.evidence-search__close:hover {
+  border-radius: 16px;
+  box-shadow: var(--shadow-overlay);
+  background: var(--color-surface);
   color: var(--color-ink);
-  background: var(--color-row-hover);
+  line-height: 1.45;
+  overflow: auto;
+  overscroll-behavior: contain;
+  container-type: inline-size;
 }
 
-.evidence-search__close:focus-visible,
-.evidence-search__open:focus-visible {
-  outline: var(--focus-ring);
-  outline-offset: var(--focus-offset-inset);
+/* A native modal makes the chart inert, but its backdrop still receives wheel gestures. */
+html:has(.evidence-search[open]) {
+  overflow: hidden;
+  scrollbar-gutter: stable;
 }
 
-.evidence-search__icon {
+.evidence-search::backdrop {
+  background: #0b14264d;
+}
+
+.evidence-search__panel {
+  padding: 20px;
+}
+
+.evidence-trigger svg,
+.evidence-search svg {
   flex: none;
+  stroke-width: 1.85;
 }
 
-.evidence-search__error {
-  padding: 0 var(--space-4) var(--space-3);
+.evidence-search header {
+  justify-content: space-between;
+  margin-bottom: 16px;
 }
 
-.evidence-search__error .notice {
+.evidence-search h2 {
   margin: 0;
+  font-size: 18px;
+  line-height: 1.25;
+  font-weight: 630;
+  letter-spacing: -0.02em;
 }
 
-/* "3 passages found for …": the results' overline. */
-.evidence-search__status {
-  margin: 0;
-  padding: 0 var(--space-4) var(--space-2);
-  font-size: var(--text-12);
-  font-weight: var(--weight-semibold);
-  letter-spacing: var(--tracking-label);
-  text-transform: uppercase;
+.evidence-search :is(small, time) {
+  display: block;
+  margin-top: 3px;
   color: var(--color-ink-subtle);
+  font-size: 13px;
+  font-weight: 400;
 }
 
-.evidence-search__results {
-  max-height: min(24rem, 45vh);
-  margin: 0;
-  overflow-y: auto;
-  border-top: 1px solid var(--color-border);
-  scrollbar-width: thin;
+.evidence-search .evidence-search__close {
+  padding: 10px;
+  color: var(--color-ink-muted);
 }
 
-.evidence-search__result {
-  padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4);
-  border-bottom: 1px solid var(--color-border);
+.evidence-search form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
 }
 
-.evidence-search__result:last-child {
-  border-bottom: 0;
+.evidence-search label {
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 9px;
+  border: 1px solid var(--color-border-control);
+  color: var(--color-ink-muted);
 }
 
-.evidence-search__result:hover {
-  background: var(--color-row-hover);
+.evidence-search label:focus-within {
+  outline: 2px solid var(--search-ink);
+  outline-offset: 1px;
 }
 
-.evidence-search__head {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: 1.5rem;
-}
-
-.evidence-search__file {
-  flex: none;
-  color: var(--color-ink-subtle);
-}
-
-.evidence-search__where {
-  flex: 1;
+.evidence-search input {
   min-width: 0;
-  margin: 0;
-  overflow: hidden;
-  font-size: var(--text-13);
-  font-weight: var(--weight-semibold);
+  width: 100%;
+  min-height: 40px;
+  outline: 0;
+  border: 0;
+  background: none;
   color: var(--color-ink);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  font: inherit;
+  font-size: 16px;
 }
 
-.evidence-search__open {
-  display: inline-grid;
-  flex: none;
-  place-items: center;
-  width: 1.5rem;
-  height: 1.5rem;
+.evidence-search form button {
+  min-height: 44px;
+  padding: 0 18px;
+  background: var(--search-ink);
+  color: var(--color-surface);
+  justify-content: center;
+}
+
+.evidence-search button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.evidence-search p {
+  font-size: 13px;
+  margin: 16px 0 0;
   color: var(--color-ink-muted);
-  border-radius: var(--radius-sm);
 }
 
-.evidence-search__open:hover {
-  color: var(--color-accent);
-  background: var(--color-accent-tint);
+.evidence-search [role='alert'] {
+  color: var(--color-risk-text);
 }
 
-/* The snippet, three lines at most, its matching words in the page's highlighter. */
-.evidence-search__text {
-  display: -webkit-box;
-  margin: var(--space-1) 0 0 calc(14px + var(--space-2));
-  overflow: hidden;
-  font-size: var(--text-13);
-  line-height: var(--leading-prose);
-  color: var(--color-ink-muted);
-  overflow-wrap: anywhere;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-  line-clamp: 3;
+.evidence-search ol {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
 }
 
-.evidence-search__text mark {
-  padding: 0 1px;
-  color: var(--color-paper-ink);
-  background: var(--color-mark);
-  border-radius: 2px;
+.evidence-search li {
+  border-top: 1px solid var(--color-border);
+  padding: 10px 0;
+}
+
+.evidence-search li:last-child {
+  padding-bottom: 0;
+}
+
+.evidence-search li > div {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  row-gap: 0;
+}
+
+.evidence-search a {
+  text-decoration: none;
+}
+
+.evidence-search blockquote {
+  font-size: 15px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  margin: 4px 0;
+}
+
+.evidence-search mark {
+  padding: 2px;
+  border-radius: 4px;
+  background: var(--search-tint);
+  color: var(--search-ink);
+  font-weight: 650;
+}
+
+@container (max-width: 455px) {
+  .evidence-search__panel {
+    padding: 15px;
+  }
+}
+
+@container (max-width: 345px) {
+  .evidence-search form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .evidence-search li > div {
+    align-items: start;
+    flex-direction: column;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .evidence-trigger:hover,
+  .evidence-search .evidence-search__close:hover {
+    background: var(--color-row-hover);
+  }
+
+  .evidence-search a:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+
+.evidence-trigger:active,
+.evidence-search button:enabled:active {
+  opacity: 0.8;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .evidence-search[open] {
+    animation: evidence-enter 200ms var(--ease-out);
+  }
+}
+
+@keyframes evidence-enter {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
 }

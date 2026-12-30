@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Concern, FactValues, PageText, ReviewFact, Role } from '../api/client'
 import type { AuditEvent } from '../components'
 import { routes } from '../routes'
-import { answerWorkspace } from './workspace.testing'
+import { answerWorkspace, TEST_PATIENT } from './workspace.testing'
 
 const NONE = {
   dose: null, dose_unit_text: null, frequency: null, route: null, active: null,
@@ -79,6 +79,8 @@ function fakeServer(options: {
     if (url === '/api/auth/me') {
       return Response.json({ id: 2, email: 'pnair@clinic.example', full_name: 'Priya Nair', role: options.role ?? 'clinician' })
     }
+    if (url === '/api/patients/5/documents') return Response.json([{ id: 7, patient_id: 5, document_date: '2026-10-02' }])
+    if (url === '/api/patients/5/search') return Response.json([])
     if (url === '/api/patients/5/facts') {
       return state.factsFail ?? Response.json(stored)
     }
@@ -253,12 +255,12 @@ describe('the Facts tab', () => {
     const { calls } = fakeServer({ role: 'nurse' })
     openFacts()
 
-    // Search is a button in the facts panel's header; its panel opens inline, focus in
-    // the field.
     await screen.findByRole('region', { name: 'Extracted facts (4)' })
-    expect(screen.queryByRole('region', { name: 'Evidence search' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('dialog', { name: 'Search documents' })).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Search documents' }))
-    const panel = screen.getByRole('region', { name: 'Evidence search' })
+    const panel = screen.getByRole('dialog', { name: 'Search documents' })
+    expect(panel).toHaveTextContent(TEST_PATIENT.full_name)
+    expect(panel).toHaveTextContent(TEST_PATIENT.mrn)
     expect(within(panel).getByRole('searchbox')).toHaveFocus()
     fireEvent.change(within(panel).getByRole('searchbox'), { target: { value: 'potassium' } })
     fireEvent.click(within(panel).getByRole('button', { name: 'Search' }))
@@ -272,15 +274,14 @@ describe('the Facts tab', () => {
 
     await screen.findByRole('region', { name: 'Extracted facts (4)' })
     fireEvent.click(screen.getByRole('button', { name: 'Search documents' }))
-    // Opening hides the header button: Close is the one way back.
-    expect(screen.queryByRole('button', { name: 'Search documents' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Search documents' })).toHaveAttribute('aria-expanded', 'true')
     fireEvent.click(screen.getByRole('button', { name: 'Close search' }))
-    expect(screen.queryByRole('region', { name: 'Evidence search' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('dialog', { name: 'Search documents' })).not.toBeInTheDocument()
     await waitFor(() => expect(screen.getByRole('button', { name: 'Search documents' })).toHaveFocus())
 
     fireEvent.click(screen.getByRole('button', { name: 'Search documents' }))
     fireEvent.keyDown(screen.getByRole('searchbox'), { key: 'Escape' })
-    expect(screen.queryByRole('region', { name: 'Evidence search' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('dialog', { name: 'Search documents' })).not.toBeInTheDocument()
     await waitFor(() => expect(screen.getByRole('button', { name: 'Search documents' })).toHaveFocus())
   })
 
@@ -379,9 +380,12 @@ describe('the Facts tab', () => {
 
     const penicillin = await select('penicillin (rash)')
     fireEvent.keyDown(document.body, { key: 'a' })
-    // Evidence search opens inline from its header button; its field is outside the list.
     fireEvent.click(screen.getByRole('button', { name: 'Search documents' }))
-    fireEvent.keyDown(screen.getByRole('searchbox'), { key: 'a' })
+    const field = screen.getByRole('searchbox')
+    for (const key of ['a', 'c', 'r', 'j', 'k']) fireEvent.keyDown(field, { key })
+    expect(field).toHaveFocus()
+    fireEvent.keyDown(field, { key: 'Escape' })
+    expect(bar('penicillin (rash)')).toBeVisible()
     expect(posts(calls)).toEqual([])
 
     const toggle = screen.getByRole('button', { name: 'Keyboard shortcuts' })
@@ -574,7 +578,10 @@ describe('the Facts tab', () => {
     expect(await screen.findByText('No facts yet')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Go to Documents' })).toHaveAttribute('href', '/patients/5/documents')
     // A read document can have passages to find even when no fact came out of it.
-    expect(screen.getByRole('region', { name: 'Evidence search' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Search documents' }))
+    const dialog = screen.getByRole('dialog', { name: 'Search documents' })
+    expect(dialog).toHaveTextContent(TEST_PATIENT.mrn)
+    expect(within(dialog).getByRole('searchbox')).toHaveFocus()
   })
 
   it('shows the server’s message when the facts cannot load, and tries again', async () => {

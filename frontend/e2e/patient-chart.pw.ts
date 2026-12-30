@@ -71,3 +71,60 @@ for (const width of [390, 1280]) {
     await fits()
   })
 }
+
+for (const role of ['clinician', 'nurse']) {
+  test(`Spotlight keeps the ${role}'s Inspector in place through failure and retry`, async ({ page }) => {
+    await page.setViewportSize({ width: role === 'nurse' ? 360 : 1280, height: 820 })
+    let release!: () => void
+    const pending = new Promise<void>(resolve => { release = resolve })
+    let searches = 0
+    await page.route(url => url.pathname.startsWith('/api/'), async route => {
+      const request = route.request()
+      const key = new URL(request.url()).pathname.slice(5)
+      if (key === 'auth/me') return route.fulfill({ json: { id: 2, role, full_name: 'Demo Staff', email: 'staff@example.test' } })
+      if (key === 'patients/5/search') {
+        expect(request.method()).toBe('POST')
+        expect(request.postDataJSON()).toEqual({ query: 'Metformin' })
+        if (++searches === 1) {
+          await pending
+          return route.fulfill({ status: 503, json: { detail: 'Search unavailable.' } })
+        }
+        return route.fulfill({ json: [{ document_id: 2, filename: documents[1].filename, page: 1, text: facts[1].extracted.quote }] })
+      }
+      return responses.has(key) ? route.fulfill({ json: responses.get(key) }) : route.fulfill({ status: 404 })
+    })
+    await page.goto('/patients/5/facts?fact=1')
+    const inspector = page.getByRole('region', { name: 'Fact inspector' })
+    await expect(inspector.getByRole('heading')).toHaveText('Metformin 500 mg')
+    const trigger = page.getByRole('button', { name: 'Search documents' })
+    await trigger.focus()
+    const top = await page.evaluate(() => window.scrollY)
+    await trigger.press('Enter')
+    const dialog = page.getByRole('dialog', { name: 'Search documents' })
+    const field = dialog.getByRole('searchbox')
+    await expect(field).toBeFocused()
+    await expect(field).toHaveValue('')
+    if (role === 'nurse') {
+      // The chart is taller than this viewport. A wheel over the backdrop must not move it.
+      expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeGreaterThan(820)
+      await page.mouse.move(20, 45)
+      await page.mouse.wheel(0, 500)
+    }
+    await expect(dialog.getByRole('button', { name: 'Search', exact: true })).toBeDisabled()
+    await field.pressSequentially('Metformin')
+    await field.press('Enter')
+    await expect(dialog.getByRole('status')).toHaveText('Searching…')
+    release()
+    await expect(dialog.getByRole('alert')).toHaveText('Search unavailable.')
+    await dialog.getByRole('button', { name: 'Try again' }).click()
+    const link = dialog.getByRole('link', { name: 'Open prescription.pdf, page 1' })
+    await expect(link).toHaveAttribute('href', '/api/documents/2/file#page=1')
+    await expect(link).toHaveAttribute('target', '_blank')
+    await expect(dialog.locator('mark')).toHaveText('Metformin')
+    expect(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true)
+    await field.press('Escape')
+    await expect(trigger).toBeFocused()
+    await expect(inspector.getByRole('heading')).toHaveText('Metformin 500 mg')
+    expect(await page.evaluate(() => window.scrollY)).toBe(top)
+  })
+}

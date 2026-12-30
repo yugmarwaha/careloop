@@ -1,7 +1,7 @@
-import { useId, useState, type FormEvent, type KeyboardEvent } from 'react'
-import { ExternalLink, FileText, Search, X } from 'lucide-react'
-import { api, documentPageUrl, errorMessage, type SearchResult } from '../api/client'
-import { Button, Field, Notice, Tip } from '../components'
+import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
+import { ArrowUpRight, FileText, Search, X } from 'lucide-react'
+import { api, documentPageUrl, errorMessage, type Patient, type SearchResult } from '../api/client'
+import { useText } from '../preferences/context'
 import './EvidenceSearch.css'
 
 /** The words of a question worth marking in a passage: three letters or more, so "in"
@@ -10,13 +10,7 @@ function termsOf(query: string): string[] {
   return [...new Set(query.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((word) => word.length >= 3))]
 }
 
-/** How far into a passage its first match may be before the snippet skips ahead. */
-const LEAD = 80
-
-/** `text` cut into runs, those that match a term marked, from a little before the first
- * match when that is far in. A plain search over the
- * lower-cased text, not a RegExp built from the question: SAST flags a pattern built
- * from a value at run time. Lower-casing keeps the length for the scripts in our data. */
+// Never build a regular expression from the query or interpret a passage as HTML.
 function markTerms(text: string, terms: string[]): { text: string; hit: boolean }[] {
   const lower = text.toLowerCase()
   const hits = new Array<boolean>(text.length).fill(false)
@@ -27,16 +21,8 @@ function markTerms(text: string, terms: string[]): { text: string; hit: boolean 
       }
     }
   }
-  // A passage whose first match is far in starts a little before it, so the match
-  // shows inside the snippet's three lines.
-  const first = hits.indexOf(true)
-  let from = 0
-  if (first > LEAD) {
-    const space = text.lastIndexOf(' ', first - LEAD / 2)
-    from = space > 0 ? space + 1 : first - LEAD / 2
-  }
-  const runs: { text: string; hit: boolean }[] = from > 0 ? [{ text: '… ', hit: false }] : []
-  for (let i = from; i < text.length; i++) {
+  const runs: { text: string; hit: boolean }[] = []
+  for (let i = 0; i < text.length; i++) {
     const last = runs[runs.length - 1]
     if (last && last.hit === hits[i]) last.text += text[i]
     else runs.push({ text: text[i], hit: hits[i] })
@@ -44,122 +30,170 @@ function markTerms(text: string, terms: string[]): { text: string; hit: boolean 
   return runs
 }
 
-/** Evidence search on the Facts tab (`ST4CP9`): finds the passages in this patient's
- * documents closest in meaning to a question, so a clinician can check a fact against
- * another document. The backend searches only this patient's text and decides
- * nothing: every passage comes back with its file and page, to open and judge. The
- * question's words are marked in each passage, as text.
- *
- * The Facts tab opens it at the top of the facts panel from the toolbar's search
- * button and passes `onClose`: the panel then takes focus into its field, offers a
- * close button, and closes on Escape. Without it (the empty Facts tab, where the panel
- * is the page's one tool) it just sits there. Keys typed in it never reach the fact
- * list's shortcuts (A, C, R, J, K). */
-export default function EvidenceSearch({ patientId, onClose }: { patientId: number; onClose?: () => void }) {
-  const noteId = useId()
-  const [query, setQuery] = useState('')
-  const [sending, setSending] = useState(false)
-  // What the last search asked and found; null before the first one.
-  const [found, setFound] = useState<{ query: string; results: SearchResult[] } | null>(null)
-  const [error, setError] = useState<string | null>(null)
-  const asked = query.trim()
-  // One status region, on the page from the start, so screen readers announce each
-  // change: a region added with its text already in it is often not read.
-  const status = sending
-    ? 'Searching…'
-    : found
-      ? found.results.length === 0
-        ? `No passages found for “${found.query}”.`
-        : `${found.results.length} ${found.results.length === 1 ? 'passage' : 'passages'} found for “${found.query}”.`
-      : ''
-  const terms = found ? termsOf(found.query) : []
+interface SearchProps {
+  patientId: number
+  patient?: Patient | null
+}
 
-  function onKeyDown(event: KeyboardEvent<HTMLElement>) {
-    // The shortcuts belong to the fact list.
-    event.stopPropagation()
-    if (event.key === 'Escape' && onClose) onClose()
+export default function EvidenceSearch(props: SearchProps) {
+  return <SearchTrigger key={props.patientId} {...props} />
+}
+
+function SearchTrigger({ patientId, patient }: SearchProps) {
+  const { title } = useText().evidenceSearch
+  const trigger = useRef<HTMLButtonElement>(null)
+  const [open, setOpen] = useState(false)
+
+  return (
+    <>
+      <button type="button" className="evidence-trigger" ref={trigger}
+        aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>
+        <Search size={16} aria-hidden="true" />
+        {title}
+      </button>
+      {open && (
+        <SearchDialog patientId={patientId} patient={patient} onClose={() => {
+          setOpen(false)
+          trigger.current?.focus({ preventScroll: true })
+        }} />
+      )}
+    </>
+  )
+}
+
+type SearchState =
+  | { status: 'idle' | 'loading' }
+  | { status: 'error'; message: string }
+  | { status: 'ready'; query: string; results: SearchResult[] }
+
+function SearchDialog({ patientId, patient, onClose }: SearchProps & { onClose: () => void }) {
+  const { evidenceSearch: words, tryAgain } = useText()
+  const titleId = useId()
+  const chartId = useId()
+  const descriptionId = useId()
+  const dialog = useRef<HTMLDialogElement>(null)
+  const input = useRef<HTMLInputElement>(null)
+  const [query, setQuery] = useState('')
+  const [state, setState] = useState<SearchState>({ status: 'idle' })
+  const [dates, setDates] = useState<Map<number, string | null>>()
+  const request = useRef(0)
+
+  useLayoutEffect(() => {
+    const modal = dialog.current!
+    if (modal.showModal) modal.showModal()
+    else modal.setAttribute('open', '') // jsdom
+    input.current?.focus()
+    return () => modal.close?.()
+  }, [])
+
+  // Search can still return passages when the optional file metadata is unavailable.
+  useEffect(() => {
+    let live = true
+    api.documents(patientId).then(
+      (files) => {
+        if (live) setDates(new Map(files.map(file => [file.id, file.document_date])))
+      },
+      () => undefined,
+    )
+    return () => { live = false }
+  }, [patientId])
+
+  function close() {
+    dialog.current?.close?.()
+    onClose()
+  }
+
+  function change(value: string) {
+    setQuery(value)
+    if (!value.trim() || state.status === 'error') {
+      // A late response must not repopulate a cleared field.
+      request.current++
+      setState({ status: 'idle' })
+    }
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!asked) return
-    setSending(true)
-    setError(null)
+    const asked = query.trim()
+    if (!asked || state.status === 'loading') return
+    const id = ++request.current
+    setState({ status: 'loading' })
     try {
-      setFound({ query: asked, results: await api.search(patientId, asked) })
+      const results = await api.search(patientId, asked)
+      if (request.current === id) setState({ status: 'ready', query: asked, results })
     } catch (caught: unknown) {
-      setFound(null)
-      setError(errorMessage(caught))
-    } finally {
-      setSending(false)
+      if (request.current === id) setState({ status: 'error', message: errorMessage(caught) })
     }
   }
 
+  const terms = state.status === 'ready' ? termsOf(state.query) : []
+  const status = state.status === 'loading' ? words.busy
+    : state.status === 'ready' ? words.results(state.results.length, state.query)
+    : state.status === 'error' ? ''
+    : dates?.size === 0 ? words.empty : words.prompt
+
   return (
-    <section className="evidence-search" aria-label="Evidence search" onKeyDown={onKeyDown}>
-      <div className="evidence-search__bar">
-        <form className="evidence-search__form" role="search" onSubmit={submit}>
-          <div className="evidence-search__field">
-            <Search className="evidence-search__glass" aria-hidden="true" focusable="false" size={16} strokeWidth={2} />
-            <Field label="Search this patient's documents" labelHidden>
-              {(control) => (
-                <input
-                  {...control}
-                  autoFocus={onClose !== undefined}
-                  type="search"
-                  maxLength={500}
-                  placeholder="For example: potassium, or stopped lisinopril"
-                  aria-describedby={noteId}
-                  value={query}
-                  onChange={(event) => setQuery(event.target.value)}
-                />
-              )}
-            </Field>
+    <dialog className="evidence-search" ref={dialog} aria-labelledby={titleId}
+      aria-describedby={chartId}
+      onKeyDown={event => {
+        event.stopPropagation()
+        if (event.key === 'Escape') {
+          event.preventDefault()
+          close()
+        }
+      }}
+      onCancel={event => { event.preventDefault(); close() }}
+      onClick={event => { if (event.target === event.currentTarget) close() }}>
+      <div className="evidence-search__panel">
+        <header>
+          <div>
+            <h2 id={titleId}>{words.title}</h2>
+            <small id={chartId}>{patient ? `${patient.full_name} · ${patient.mrn}` : words.noIdentity}</small>
           </div>
-          <Button type="submit" disabled={!asked || sending}>
-            Search
-          </Button>
-        </form>
-        {onClose && (
-          <button type="button" className="evidence-search__close has-tip" onClick={onClose} aria-label="Close search">
-            <X className="evidence-search__icon" aria-hidden="true" focusable="false" size={16} strokeWidth={2} />
-            <Tip>Close search (Esc)</Tip>
+          <button type="button" className="evidence-search__close" aria-label={words.close} onClick={close}>
+            <X size={19} aria-hidden="true" />
           </button>
+        </header>
+        <form role="search" aria-label={words.title} onSubmit={submit}>
+          <label>
+            <Search size={18} aria-hidden="true" />
+            <input ref={input} type="search" autoComplete="off" maxLength={500}
+              aria-label={words.field} aria-describedby={descriptionId} placeholder={words.placeholder} value={query}
+              onChange={event => change(event.target.value)} />
+          </label>
+          <button type="submit" disabled={!query.trim() || state.status === 'loading'}>
+            {state.status === 'error' ? tryAgain : words.submit}
+          </button>
+        </form>
+        <span id={descriptionId} className="visually-hidden">{words.description}</span>
+        <p role="status">{status}</p>
+        {state.status === 'error' && <p role="alert">{state.message}</p>}
+        {state.status === 'ready' && state.results.length > 0 && (
+          <ol aria-label={words.list}>
+            {state.results.map(({ document_id, filename, page, text }, index) => {
+              const date = dates?.get(document_id)
+              return (
+                <li key={`${document_id}:${page}:${index}`}>
+                  <div>
+                    <a href={documentPageUrl(document_id, page)} target="_blank" rel="noreferrer"
+                      aria-label={words.open(filename, page)}>
+                      <FileText size={16} aria-hidden="true" />
+                      <span>{filename} · {words.page} {page}</span>
+                      <ArrowUpRight size={16} aria-hidden="true" />
+                    </a>
+                    {date && <time dateTime={date}>{words.date(date)}</time>}
+                  </div>
+                  <blockquote lang="en">
+                    {markTerms(text, terms).map((run, at) =>
+                      run.hit ? <mark key={at}>{run.text}</mark> : run.text,
+                    )}
+                  </blockquote>
+                </li>
+              )
+            })}
+          </ol>
         )}
       </div>
-      <p className="visually-hidden" id={noteId}>
-        Finds passages in this patient’s documents. It decides nothing.
-      </p>
-      {error && (
-        <div className="evidence-search__error">
-          <Notice tone="error">{error}</Notice>
-        </div>
-      )}
-      <p className={found && !sending ? 'evidence-search__status' : 'visually-hidden'} role="status">
-        {status}
-      </p>
-      {found && !sending && found.results.length > 0 && (
-        <ol className="evidence-search__results plain-list" aria-label="Passages found">
-          {found.results.map((result, index) => (
-            <li key={`${result.document_id}:${result.page}:${index}`} className="evidence-search__result">
-              <div className="evidence-search__head">
-                <FileText className="evidence-search__file" aria-hidden="true" focusable="false" size={14} strokeWidth={2} />
-                <h3 className="evidence-search__where">{result.filename} · page {result.page}</h3>
-                <a className="evidence-search__open has-tip" href={documentPageUrl(result.document_id, result.page)}
-                  target="_blank" rel="noreferrer" aria-label={`Open ${result.filename}, page ${result.page}`}>
-                  <ExternalLink className="evidence-search__icon" aria-hidden="true" focusable="false" size={14} strokeWidth={2} />
-                  <Tip>Open the original (new tab)</Tip>
-                </a>
-              </div>
-              <p className="evidence-search__text">
-                {markTerms(result.text, terms).map((run, at) =>
-                  run.hit ? <mark key={at}>{run.text}</mark> : <span key={at}>{run.text}</span>,
-                )}
-              </p>
-            </li>
-          ))}
-        </ol>
-      )}
-    </section>
+    </dialog>
   )
 }

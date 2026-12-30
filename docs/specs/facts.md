@@ -13,7 +13,7 @@ For: nurse, clinician. Only a clinician decides; a nurse reads the same facts an
 - **The source** beside it shows the page's text with every quote highlighted and the selected one outlined.
 - **Deciding.** One bar approves, corrects (every field of the kind) or rejects the fact, the last two with an optional note; moves to the previous or next fact; and undoes a decision. Focus moves to the next fact still waiting. The keys A, C, R, J and K do the same while focus is in the list or the inspector, and can be turned off.
 - **Unverified facts.** Approve on a verified fact is one click or key. On an Unverified one it opens a confirmation that names the reasons and links the original page, and only **Approve anyway** approves, which no key does.
-- **Search documents** opens [evidence search](search.md) above the list.
+- **Search documents** opens the [evidence search](search.md) dialog over the Inspector, including when no facts are available.
 
 ### Timeline tab, at `/patients/{id}/timeline`
 

@@ -1,4 +1,5 @@
 import type { Role, Sex, SummaryState } from '../api/client'
+import { formatDate } from '../format'
 
 /** The counts a sentence about open work is built from. */
 export interface OpenWork {
@@ -210,6 +211,18 @@ const en = {
   railResize: 'Resize sidebar',
   railResizeCollapsed: 'Collapsed to icons',
   clearSearch: 'Clear search',
+  evidenceSearch: {
+    title: 'Search documents', close: 'Close search', submit: 'Search',
+    description: 'Finds passages in this patient’s documents. It decides nothing.',
+    noIdentity: 'Patient name and MRN unavailable.',
+    field: "Search this patient's documents", placeholder: 'Try metformin',
+    prompt: 'Enter a word or phrase.', empty: 'No documents to search.', busy: 'Searching…',
+    list: 'Passages found', page: 'Page', date: formatDate,
+    open: (file: string, page: number) => `Open ${file}, page ${page}`,
+    results: (count: number, query: string) => count
+      ? `${count} ${plural(count, 'passage', 'passages')} found for “${query}”.`
+      : `No passages found for “${query}”.`,
+  },
   // The patient portal's rail.
   navHome: 'Home',
   portalHealth: {
@@ -574,6 +587,21 @@ const es: Messages = {
   railResize: 'Cambiar el ancho de la barra lateral',
   railResizeCollapsed: 'Reducida a iconos',
   clearSearch: 'Borrar búsqueda',
+  evidenceSearch: {
+    title: 'Buscar documentos', close: 'Cerrar búsqueda', submit: 'Buscar',
+    description: 'Busca pasajes en los documentos de este paciente. No toma decisiones.',
+    noIdentity: 'Nombre y número de historia clínica no disponibles.',
+    field: 'Buscar en los documentos de este paciente', placeholder: 'Prueba metformin',
+    prompt: 'Escribe una palabra o frase.', empty: 'No hay documentos para buscar.', busy: 'Buscando…',
+    list: 'Pasajes encontrados', page: 'Página',
+    date: (day) => new Date(day + 'T00:00:00').toLocaleDateString('es-ES', {
+      day: 'numeric', month: 'short', year: 'numeric',
+    }),
+    open: (file, page) => `Abrir ${file}, página ${page}`,
+    results: (count, query) => count
+      ? `${count} ${plural(count, 'pasaje encontrado', 'pasajes encontrados')} para «${query}».`
+      : `No se encontraron pasajes para «${query}».`,
+  },
   navHome: 'Inicio',
   portalHealth: {
     categories: 'Categorías',
