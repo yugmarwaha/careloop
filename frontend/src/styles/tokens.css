@@ -1,12 +1,5 @@
-/* Design tokens: the one place for colour, type, spacing, shape, depth and motion.
-   Components and pages use these variables, never raw values, so a change is one edit.
-   tokens.test.ts reads every hex colour below and checks each pair it lists against
-   WCAG 2.1 AA in both themes, so an edit that breaks contrast fails the tests.
+/* Shared design tokens. Color pairs in tokens.test.ts use six-digit hex values. */
 
-   The look (decision ymarwaha/040): a clinical workstation. Cool neutral greys carry
-   almost everything; one clinical blue says "you can act here"; the deep navy chrome
-   frames the work; colour beyond that is reserved for meaning (risk, caution,
-   verified, AI-suggested). Colours stay hex, never var(), because the test reads hex. */
 :root {
   /* Neutral base. */
   --color-ink: #0f1728; /* text and headings */
@@ -23,25 +16,16 @@
   --color-disabled-text: #5d6779;
   --color-disabled-bg: #eceff3;
 
-  /* Chrome: the navigation sidebar, deep navy in both themes. */
-  --color-chrome: #0b1426;
-  --color-chrome-tide: #12213d; /* the far end of the sidebar's faint gradient */
-  --color-chrome-raised: #17284a; /* a hovered or current sidebar item */
-  --color-chrome-line: #22355a; /* hairlines on the chrome */
-  --color-on-chrome: #ffffff;
-  --color-on-chrome-muted: #aab6cc; /* secondary words on the chrome */
-  --color-focus-on-chrome: #8fb3ff;
+  /* Rail, admin and patient portal selection states. */
+  --color-selection-ink: #096b63;
+  --color-selection-tint: #def3ef;
 
   /* Sign-in backdrop and feedback. */
   --color-sign-in-blue: #d2e4ff;
   --color-sign-in-mint: #c9f3ee;
   --color-sign-in-error: #b42318;
 
-  /* Brand: teal wordmark accents. Decorative; it never marks a state. */
-  --color-brand-loop: #4fd8cb;
-  --color-brand-loop-light: #d6f7f3;
   --color-brand-loop-ink: #0b7068; /* the brand teal on a light surface */
-  --color-brand-beat: #0b1426;
 
   /* Interaction: one clinical blue for links, the current tab, selection, focus and the
      main action. */
@@ -117,8 +101,6 @@
   --space-12: 3rem;
 
   /* Sizes. */
-  --row-height: 2.75rem; /* 44 px table rows */
-  --header-row-height: 2.25rem;
   --control-height: 2rem; /* 32 px buttons and inputs */
   --control-height-touch: 2.25rem;
   --topbar-height: 3.5rem;
@@ -156,8 +138,7 @@
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-/* Dark mode (data-theme="dark" on <html>). Only colours change, and only these. The
-   paper and its marks stay a white sheet; the chrome is navy in both themes. */
+/* Document paper stays white in both themes. */
 :root[data-theme='dark'] {
   color-scheme: dark;
   --color-ink: #e8edf5;
@@ -173,13 +154,12 @@
   --color-border-control: #73839c;
   --color-disabled-text: #98a5b9;
   --color-disabled-bg: #1b273d;
-  --color-chrome: #060c18;
-  --color-chrome-tide: #0b1730;
+  --color-selection-ink: #72e3d1;
+  --color-selection-tint: #173e42;
   --color-sign-in-blue: #18325e;
   --color-sign-in-mint: #103b42;
   --color-sign-in-error: #ff9a8f;
   --color-brand-loop-ink: #5fdcd0;
-  --color-brand-beat: #ffffff;
   --color-accent: #7aa7ff;
   --color-accent-hover: #9cbcff;
   --color-accent-tint: #152647;

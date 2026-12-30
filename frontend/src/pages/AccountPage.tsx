@@ -8,7 +8,7 @@ import { useText } from '../preferences/context'
 import './AccountPage.css'
 
 /** The shortest password the backend takes (`auth.PASSWORD_MIN_LENGTH`). */
-export const PASSWORD_MIN = 12
+const PASSWORD_MIN = 12
 
 type PasswordField = 'current' | 'next' | 'again'
 type Refusal = 'missing' | 'tooShort' | 'mismatch' | 'incorrect' | 'reused' | 'tooLong' | { detail: string }

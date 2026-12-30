@@ -14,7 +14,7 @@ export interface Segment {
  * space, because a PDF's text layer breaks lines wherever the page did. The backend's
  * quote-on-page check (RT4CP5) should match by the same rule, so a fact it passes is
  * always highlighted here. */
-export function findQuote(text: string, quote: string): [number, number] | null {
+function findQuote(text: string, quote: string): [number, number] | null {
   // A plain search over folded text, not a RegExp built from the quote: the quote comes
   // from the model, and SAST (Semgrep) flags any regex built from a value at run time.
   const needle = fold(quote.trim()).folded

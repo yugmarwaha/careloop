@@ -1,6 +1,6 @@
 // The portal's words built from data, for its pages and their tests. Fixed text, never
 // the model's (decision raggarwal24/015).
-import type { Concern, PortalDocument, PortalDocumentState, PortalItem } from '../../api/client'
+import type { Concern, PortalDocument, PortalItem } from '../../api/client'
 import { formatDate, patientDocType } from '../../format'
 
 /** Keep date-only values on the same calendar day in both languages. */
@@ -18,11 +18,6 @@ export function portalType(type: PortalDocument['doc_type'], spanish = false): s
     lab_report: 'Informe de laboratorio',
     unknown: 'Otro documento',
   }[type]
-}
-
-/** "1 item" or "3 items". */
-export function count(n: number, one: string, many: string): string {
-  return `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`
 }
 
 /** An amount and its unit, as written: "500 mg", "7.2 %". */
@@ -52,13 +47,6 @@ export function itemDetails(item: PortalItem, spanish = false): string[] {
       break
   }
   return details.filter((d): d is string => Boolean(d))
-}
-
-/** What a document's state means to the patient. */
-export const DOCUMENT_STATES: Record<PortalDocumentState, string> = {
-  being_read: 'Being read',
-  ready: 'Ready',
-  checking: 'Your clinic is checking this file',
 }
 
 /** "Lab report, 2 Oct 2026", or "Prescription, added on 4 Oct 2026" when the document

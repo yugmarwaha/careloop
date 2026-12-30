@@ -133,10 +133,6 @@ hr {
   font-variant-numeric: var(--font-numeric);
 }
 
-.nowrap {
-  white-space: nowrap;
-}
-
 .plain-list {
   list-style: none;
   margin: 0;
@@ -168,28 +164,6 @@ hr {
   clip: rect(0 0 0 0);
   white-space: nowrap;
   border: 0;
-}
-
-/* 12-column grid for a screen's regions. Everything stacks under 768 px, in DOM order. */
-.grid-12 {
-  display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-  gap: var(--space-5);
-  align-items: start;
-}
-
-.grid-12 > * {
-  grid-column: span 12;
-  min-width: 0;
-}
-
-.grid-12 > .col-4 { grid-column: span 4; }
-.grid-12 > .col-8 { grid-column: span 8; }
-
-@media (max-width: 47.9375rem) {
-  .grid-12 > [class*='col-'] {
-    grid-column: span 12;
-  }
 }
 
 /* ---- The shell ------------------------------------------------------------------ */
@@ -382,8 +356,6 @@ main:focus {
 
 
 .app-rail {
-  --rail-tint: light-dark(#def3ef, #173e42);
-  --rail-ink: light-dark(#096b63, #72e3d1);
   display: flex;
   flex-direction: column;
   z-index: 20;
@@ -429,8 +401,8 @@ main:focus {
 }
 .app-rail__item:hover { text-decoration: none; color: inherit }
 .app-rail__item[aria-current], .account__avatar {
-  color: var(--rail-ink);
-  background: var(--rail-tint);
+  color: var(--color-selection-ink);
+  background: var(--color-selection-tint);
   font-weight: 600;
 }
 .rounds-synthetic { margin: auto 10px 10px; color: var(--color-ink-subtle); font-size: 13px }
@@ -790,13 +762,8 @@ main:focus {
 }
 
 .app-shell--admin {
-  --soft: #def3ef;
-  --teal: #096b63;
-}
-
-[data-theme="dark"] .app-shell--admin {
-  --soft: #173e42;
-  --teal: #72e3d1;
+  --soft: var(--color-selection-tint);
+  --teal: var(--color-selection-ink);
 }
 
 /* Both admin confirmations render in a portal outside the shell. */

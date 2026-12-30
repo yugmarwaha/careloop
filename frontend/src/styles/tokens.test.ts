@@ -14,7 +14,7 @@ function hexColors(css: string): Record<string, string> {
 
 // The light colours sit in `:root`; dark mode overrides some of them in the block that
 // starts at DARK. Dark is light with those overrides, which is what the browser applies,
-// so a colour dark leaves alone (the paper, the chrome) is checked in both themes.
+// so a colour dark leaves alone (the paper) is checked in both themes.
 const DARK = ":root[data-theme='dark']"
 const darkStart = tokensCss.indexOf(DARK)
 const darkBlock = tokensCss.slice(darkStart, tokensCss.indexOf('}', darkStart))
@@ -58,30 +58,19 @@ const pairs: [foreground: string, background: string, minimum: number][] = [
   ),
   ['color-on-accent', 'color-accent', TEXT],
   ['color-on-accent', 'color-accent-hover', TEXT],
-  // The brand teal drawn on a surface (the light rail's "Loop", the sign-in focus line).
+  // Brand teal on neutral surfaces.
   ...['color-surface', 'color-page', 'color-surface-subtle'].map(
     (bg): [string, string, number] => ['color-brand-loop-ink', bg, TEXT],
-  ),
-  // The mark's heartbeat on a surface (the light rail, the sign-in card), a graphic.
-  ...['color-surface', 'color-page', 'color-surface-subtle'].map(
-    (bg): [string, string, number] => ['color-brand-beat', bg, UI],
   ),
   ['color-disabled-text', 'color-disabled-bg', TEXT],
   // Metadata and column labels.
   ...['color-page', 'color-surface', 'color-surface-subtle', 'color-row-hover', 'color-row-selected'].map(
     (bg): [string, string, number] => ['color-ink-subtle', bg, TEXT],
   ),
-  // Words on the sidebar, at rest and on a hovered or current item.
-  ...['color-chrome', 'color-chrome-tide', 'color-chrome-raised'].flatMap((bg): [string, string, number][] => [
-    ['color-on-chrome', bg, TEXT],
-    ['color-on-chrome-muted', bg, TEXT],
-  ]),
-  ['color-focus-on-chrome', 'color-chrome-raised', UI],
-  // Chrome: one gradient from deep navy to the tide teal, so
-  // everything drawn on it is checked against both ends (decision ymarwaha/031).
-  ...['color-chrome', 'color-chrome-tide'].map((bg): [string, string, number] => ['color-on-chrome', bg, TEXT]),
-  ['color-brand-loop', 'color-chrome', TEXT], // the avatar's ring, and "Loop" on the darkest navy
-  ['color-on-chrome', 'color-chrome', TEXT], // initials on the avatar
+  // Shared navigation, portal and admin selection states.
+  ['color-selection-ink', 'color-selection-tint', TEXT],
+  ['color-selection-ink', 'color-surface', TEXT],
+  ['color-focus', 'color-selection-tint', UI],
   // The primary button, at rest, under the pointer and pressed.
   ['color-on-primary', 'color-primary', TEXT],
   ['color-on-primary', 'color-primary-hover', TEXT],
@@ -108,11 +97,6 @@ const pairs: [foreground: string, background: string, minimum: number][] = [
   ),
   ['color-accent', 'color-row-selected', UI], // the selected row's edge and tick
   ['color-ai-border', 'color-ai-bg', UI],
-  ...['color-chrome', 'color-chrome-tide'].map(
-    (bg): [string, string, number] => ['color-focus-on-chrome', bg, UI],
-  ),
-  // The current rail link's bar, on the bare chrome (decision ymarwaha/032).
-  ...['color-chrome', 'color-chrome-tide'].map((bg): [string, string, number] => ['color-brand-loop', bg, UI]),
   ['color-risk-border', 'color-surface', UI],
   ['color-risk-border', 'color-risk-bg', UI],
   ['color-risk-strong', 'color-surface', UI],

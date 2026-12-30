@@ -6,7 +6,7 @@ import type { Lane, WorkKind } from '../preferences/messages'
 
 /** The lane tiles, in the order of the workflow: everyone, then what waits on a person,
  * then documents still being read. */
-export const LANES: readonly Lane[] = ['all', 'facts', 'conflicts', 'failed', 'reading']
+const LANES: readonly Lane[] = ['all', 'facts', 'conflicts', 'failed', 'reading']
 
 /** Each lane's and each kind of work's count for one patient. */
 const COUNT: Record<Exclude<Lane, 'all'> | WorkKind, (patient: Patient) => number> = {
