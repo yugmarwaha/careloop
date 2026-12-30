@@ -208,7 +208,13 @@
 .rounds-reveal[aria-expanded=true] svg { transform: rotate(90deg); color: var(--rounds-ink) }
 .rounds-compare tr:is(.rounds-open,.rounds-details) > *, .rounds-compare tr:has(.rounds-reveal):hover > * { background: var(--tinted) }
 .rounds-compare tr:is(.rounds-open,.rounds-details) > :first-child { box-shadow: inset 3px 0 var(--rounds-ink) }
-.rounds-compare .rounds-details td { border: 0; height: auto; padding: 0 24px 20px 56px }
+.rounds-compare .rounds-details td { border: 0; height: auto; padding: 0 }
+.rounds-slide { height: 0; overflow: clip }
+.rounds-content { padding: 0 24px 20px 56px }
+@media (prefers-reduced-motion: no-preference) {
+  .rounds-slide { transition: height var(--motion-medium) var(--ease-out) }
+  .rounds-reveal svg { transition: transform var(--motion-medium) var(--ease-out) }
+}
 .patient-brief { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,2fr); gap: 28px; align-items: center; overflow-wrap: anywhere }
 .patient-brief p { margin: 0; color: var(--color-ink-muted); font-size: 14px; line-height: 1.5 }
 .patient-brief > div:first-child a, .patient-brief button {
@@ -266,8 +272,9 @@
   .rounds-compare tr:is(.rounds-open,.rounds-details) > :first-child { box-shadow: none }
   .rounds-compare tbody tr:is(.rounds-open,.rounds-details), .rounds-compare tbody tr:has(.rounds-reveal):hover { background: var(--tinted) }
   .rounds-compare tbody tr:is(.rounds-open,.rounds-details) { box-shadow: inset 3px 0 var(--rounds-ink) }
-  .rounds-compare tbody tr.rounds-details { display: block; border-top: 0 }
-  .rounds-compare .rounds-details td { display: block; padding: 0 6px 8px }
+  .rounds-compare tbody tr.rounds-details { display: block; border-top: 0; padding: 0 }
+  .rounds-compare .rounds-details td { display: block; padding: 0 }
+  .rounds-content { padding: 10px 16px 18px }
   .rounds-compare td:nth-child(2) { grid-row: 2; grid-column: 1/-1 }
   .rounds-compare td:nth-child(3) { display: none }
   .patient-brief { grid-template-columns: minmax(0,1fr); gap: 12px }

@@ -1,5 +1,5 @@
 import { createPortal } from 'react-dom'
-import { Fragment, memo, useContext, useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
+import { Fragment, memo, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import {
   ArrowUpDown, CalendarDays, ChevronRight, FileWarning, GitCompareArrows, ListChecks, LoaderCircle, MessageCircleWarning, Search, Plus, UserRoundPlus,
@@ -45,6 +45,54 @@ function compare(a: Patient, b: Patient, order: string) {
   const right = b.latest_document_at
   if (!left || !right) return Number(Boolean(right)) - Number(Boolean(left)) || name
   return (Date.parse(right) - Date.parse(left)) * (order === 'newest' ? 1 : -1) || name
+}
+
+// Let CSS reverse an in-flight transition. Measure the natural inner height so a
+// delayed response, a retry or a change of width can retarget it without clipping.
+function BriefRow({ open, children }: { open: boolean; children: ReactNode }) {
+  const [present, setPresent] = useState(open)
+  const panel = useRef<HTMLDivElement>(null)
+  const content = useRef<HTMLDivElement>(null)
+
+  useLayoutEffect(() => {
+    const box = panel.current
+    const inner = content.current
+    if (!box || !inner) return
+    if (open) {
+      setPresent(true)
+      if (typeof ResizeObserver === 'undefined') {
+        box.style.height = 'auto'
+        return
+      }
+      const measure = () => { box.style.height = inner.getBoundingClientRect().height + 'px' }
+      measure()
+      const observer = new ResizeObserver(measure)
+      observer.observe(inner)
+      return () => observer.disconnect()
+    }
+
+    box.style.height = '0px'
+    const closing = box.getAnimations?.().find(a => 'transitionProperty' in a && a.transitionProperty === 'height')
+    if (!closing) {
+      setPresent(false)
+      return
+    }
+    let current = true
+    const remove = () => { if (current) setPresent(false) }
+    void closing.finished.then(remove, remove)
+    return () => { current = false }
+  }, [open])
+
+  if (!open && !present) return null
+  return (
+    <tr className="rounds-details" inert={!open} aria-hidden={!open}>
+      <td colSpan={5}>
+        <div className="rounds-slide" ref={panel}>
+          <div className="rounds-content" ref={content}>{children}</div>
+        </div>
+      </td>
+    </tr>
+  )
 }
 
 const Wave = memo(function Wave() {
@@ -320,9 +368,10 @@ export default function PatientListPage() {
                         </time> : <span aria-label={labels.missing}>—</span>}</td>
                         <td><SavePatient id={patient.id} name={patient.full_name} /></td>
                       </tr>
-                      {open && <tr className="rounds-details"><td colSpan={5}>
-                        <PatientBrief key={kind + label} id={patient.id} kind={kind} label={label} />
-                      </td></tr>}
+                      {kind && <BriefRow open={open}>
+                        <PatientBrief key={kind + label} id={patient.id} kind={kind} label={label}
+                          preview={preview?.issue ?? preview?.source} />
+                      </BriefRow>}
                     </Fragment>
                   )
                 })}

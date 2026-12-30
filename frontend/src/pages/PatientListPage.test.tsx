@@ -21,7 +21,7 @@ const AISHA: Patient = {
 /** A fake backend with a signed-in nurse and `patients` as their list. `POST /patients`
  * adds the patient, or answers 409 for an MRN already listed. `overrides` answers a
  * request, such as `GET /api/patients`, in place of the fake. */
-function fakeServer(patients: Patient[] = [DANIEL, AISHA], overrides: Record<string, () => Response> = {}) {
+function fakeServer(patients: Patient[] = [DANIEL, AISHA], overrides: Record<string, () => Response | Promise<Response>> = {}) {
   const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
     const method = init?.method ?? 'GET'
     if (`${method} ${url}` in overrides) return overrides[`${method} ${url}`]()
@@ -320,6 +320,47 @@ describe('Rounds', () => {
     expect(listed()).toEqual(['Aisha Mensah','Daniel Reyes','Ada West'])
     fireEvent.change(screen.getByRole('combobox', { name: 'Received' }), { target: { value: 'today' } })
     expect(listed()).toEqual(['Daniel Reyes'])
+  })
+
+  it('keeps a concern in the same text layout while loading its full message', async () => {
+    const preview = 'Please check my record.'
+    const message = preview + ' I received a different document.'
+    let resolve!: (response: Response) => void
+    const pending = new Promise<Response>(done => { resolve = done })
+    fakeServer([{ ...AISHA, open_concern_count: 1,
+      work_previews: { concerns: { issue: preview, source: 'report.pdf' } },
+    }], { 'GET /api/patients/6/concerns?status=open': () => pending })
+    renderList()
+    fireEvent.click(await screen.findByRole('button', { name: 'Show details for Aisha Mensah' }))
+    const review = screen.getByRole('link', { name: 'Review chart' })
+    const details = review.closest('tr')!
+    expect(details.querySelector('.brief-loading')).toBeNull()
+    expect(within(details).getByText(preview)).toBeVisible()
+    resolve(Response.json([{ message }]))
+    expect(await within(details).findByText(message)).toBeVisible()
+    expect(within(details).getByRole('link', { name: 'Review chart' })).toBe(review)
+  })
+
+  it('retires closing details from keyboard navigation and survives a quick reversal', async () => {
+    fakeServer([{ ...AISHA, open_concern_count: 1 }], {
+      'GET /api/patients/6/concerns?status=open': () => Response.json([{ message: 'Please check this.' }]),
+    })
+    renderList()
+    const toggle = await screen.findByRole('button', { name: 'Show details for Aisha Mensah' })
+    fireEvent.click(toggle)
+    const details = (await screen.findByText('Please check this.')).closest('tr')!
+    // jsdom has no transition clock. Keep the outgoing height transition pending.
+    const body = details.querySelector('td > div')!
+    let finish!: () => void
+    const finished = new Promise<void>(done => { finish = done })
+    Object.defineProperty(body, 'getAnimations', { value: () => [{ transitionProperty: 'height', finished }] })
+    fireEvent.click(toggle)
+    expect(details).toHaveAttribute('inert')
+    expect(screen.queryByRole('link', { name: 'Review chart' })).toBeNull()
+    fireEvent.click(toggle)
+    await act(async () => finish())
+    expect(details).not.toHaveAttribute('inert')
+    expect(screen.getByRole('link', { name: 'Review chart' }).closest('tr')).toBe(details)
   })
 
   it('loads a brief only on expansion, retries, and orders quotes by record date with original page links', async () => {

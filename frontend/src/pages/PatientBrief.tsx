@@ -49,7 +49,9 @@ async function loadBrief(id: number, kind: WorkKind | 'reading'): Promise<Brief>
   }
 }
 
-export function PatientBrief({ id, kind, label }: { id: number; kind: WorkKind | 'reading'; label: string }) {
+export function PatientBrief({ id, kind, label, preview }: {
+  id: number; kind: WorkKind | 'reading'; label: string; preview?: string
+}) {
   const [brief, setBrief] = useState<Brief>()
   const [error, setError] = useState('')
   const [attempt, retry] = useState(0)
@@ -66,15 +68,20 @@ export function PatientBrief({ id, kind, label }: { id: number; kind: WorkKind |
     return () => { live = false }
   }, [id, kind, attempt])
 
+  const loading = !brief && !error
+  // Only conflicts and facts have an evidence column. Start text-only briefs in
+  // their final layout with the bounded list preview while the full reason loads.
+  const evidence = kind === 'conflicts' || kind === 'facts'
+  const reason = loading && !evidence ? preview : brief?.reason
   return (
-    <div className="patient-brief">
+    <div className="patient-brief" aria-busy={loading}>
       <div>
-        <p>{brief?.reason || label}</p>
+        <p>{reason || label}</p>
         <Link to={`/patients/${id}/${tab}${brief?.query ?? ''}`}>{words.review}<ArrowRight size={15} aria-hidden="true" /></Link>
       </div>
-      <div aria-busy={!brief && !error}>
+      <div>
         {error ? <p>{error} <button onClick={() => { setError(''); retry(attempt + 1) }}>{text.tryAgain}</button></p>
-          : !brief ? <div className="brief-loading" /> : brief.sources.map((source, i) => (
+          : loading && evidence ? <div className="brief-loading" /> : brief?.sources.map((source, i) => (
             <a key={source.id} href={documentPageUrl(source.document_id, source.extracted.page)} target="_blank" rel="noreferrer">
               <small>{!brief.chronological ? words.source : i ? words.prior : words.latest}</small>
               <span><FileText size={15} aria-hidden="true" />{source.document_filename} · p. {source.extracted.page}</span>
