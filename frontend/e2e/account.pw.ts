@@ -26,7 +26,6 @@ for (const role of ['patient', 'clinician', 'nurse', 'admin']) {
     const link = rail.locator('nav a:not([aria-current])').first()
     const caption = rail.locator('.app-rail__area')
     const labels = [caption, link.locator('.app-rail__label'), toggle.locator('.app-rail__label'), trigger.locator('small')]
-    if (role === 'clinician' || role === 'nurse') labels.push(rail.locator('.rounds-synthetic'))
     for (const element of labels) {
       await expect(element).toHaveCSS('font-family', /IBM Plex Sans/)
       await expect(element).toHaveCSS('font-size', '14px')
@@ -58,13 +57,17 @@ for (const role of ['patient', 'clinician', 'nurse', 'admin']) {
     await expect(links.first()).toBeFocused()
     await links.last().press('Tab')
     await expect(toggle).toBeFocused()
+    // The shell places every page, so nothing on any page may move with the sidebar.
+    const layout = () => page.locator('main, main *').evaluateAll(nodes => nodes.map(node => {
+      const { x, y, width, height } = node.getBoundingClientRect()
+      return [x, y, width, height]
+    }))
+    const still = await layout()
     await toggle.click()
     await expect(toggle).toHaveAttribute('aria-expanded', 'false')
     await expect(rail).toHaveCSS('width', '78px')
-    if (role === 'clinician' || role === 'nurse') {
-      await expect(rail.locator('.rounds-synthetic')).toHaveCSS('font-size', '14px')
-    }
     expect(await positions()).toEqual(before)
+    expect(await layout()).toEqual(still)
     await toggle.click()
     await expect(toggle).toHaveAttribute('aria-expanded', 'true')
     await expect(rail).toHaveCSS('width', restoredWidth)

@@ -9,9 +9,9 @@
 
 ## Rail
 
-**Choice.** Use a collapsible left sidebar across all three workspaces. Rail keeps destination names visible while letting people reclaim screen width. Tabs used a horizontal header with a top-right menu. Compact showed icons by default and opened a full-height account drawer. Neither alternative was selected.
+**Choice.** Use a collapsible left sidebar across all three workspaces. Rail keeps destination names visible and collapses to icons for a quieter screen. Tabs used a horizontal header with a top-right menu. Compact showed icons by default and opened a full-height account drawer. Neither alternative was selected.
 
-**Desktop.** Start expanded at 248 px on a neutral surface with a subtle right border. Use 14 px IBM Plex Sans and the shared rail text color for navigation, the synthetic data notice, the toggle and the account role. Use a semibold workspace heading in sentence case. Put the 44 px sidebar toggle above the account button, below the staff synthetic data notice. Hide the heading and toggle text on collapse. Stack left-aligned icons and labels in 44 px rows. Highlight the active destination with a pale teal rounded background and stronger teal text. Collapse to a 78 px strip with the mark, navigation icons, toggle and avatar. Keep the mark, toggle, navigation icons and avatar in place while the edge moves. Skip animation during dragging and for reduced motion. Reveal labels on hover and keyboard focus.
+**Desktop.** Start expanded at 248 px on a neutral surface with a subtle right border. Use 14 px IBM Plex Sans and the shared rail text color for navigation, the toggle and the account role. Use a semibold workspace heading in sentence case. Put the 44 px sidebar toggle above the account button. Hide the heading and toggle text on collapse. Stack left-aligned icons and labels in 44 px rows. Highlight the active destination with a pale teal rounded background and stronger teal text. Collapse to a 78 px strip with the mark, navigation icons, toggle and avatar. Keep the mark, toggle, navigation icons and avatar in place while the edge moves. The page keeps the expanded sidebar's place in both states, so its position, width and layout never change on toggle. Only dragging the edge resizes it. Skip animation during dragging and for reduced motion. Reveal labels on hover and keyboard focus.
 
 | Workspace | Destinations shown in the review |
 | --- | --- |
@@ -27,9 +27,11 @@ See the [administrator review](admin.md) for the three administrator destination
 
 **Acceptance checks**
 
-- Switching destinations updates the active marker. Collapsing and expanding preserves the current page.
+- Switching destinations updates the active marker. Collapsing and expanding preserves the current page, and nothing in it moves or resizes.
 - All destinations have accessible names and visible keyboard focus. Opening the menu moves focus inside. Escape, Close and clicking outside dismiss it and return focus to the trigger.
 - Check each role in both themes and languages. Verify that long identities remain readable and every menu action stays reachable on a phone.
+
+**Synthetic data notice.** Show it where someone could enter real information: sign-in, Add patient and Upload document. Keep it out of the sidebar, which is for navigation.
 
 ## Inline
 

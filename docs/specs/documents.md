@@ -11,7 +11,7 @@ For: nurse, clinician.
 - **The list.** Every document with its type, date and status, newest upload first. It can be searched by file name, type or uploader, and sorted by upload date, file name, document date, uploader or status. It reloads every 2 seconds while a document is Queued or Reading, and stops when none is.
 - **The reader** beside the list shows the selected document: who uploaded it and a link to the original, and once it is Done, its text with each fact's quote highlighted and links to its facts and open conflicts. The text covers page 1 and every page a fact came from. A link that names a document missing from this chart says so and never shows another one.
 - **Status.** A document moves through Queued, Reading, then Done with its number of facts, or Failed. A Failed one shows its reason in plain words, **Retry**, and **Upload a new copy**, which starts an upload with the failed document's type and date.
-- **Uploading** takes two steps. First choose or drop one PDF, PNG or JPG. Then check the patient, the type ("Detect automatically" unless chosen) and the optional date, and upload.
+- **Uploading** takes two steps. First choose or drop one PDF, PNG or JPG. Then check the patient, the type ("Detect automatically" unless chosen) and the optional date, and upload. Both steps remind staff to use synthetic data only.
 - **Patient concerns**, above the list, and the control that hides a document from the patient are in [patient portal](patient-portal.md#staff-controls).
 
 ## Extraction

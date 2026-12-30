@@ -1,5 +1,5 @@
 import {
-  Bookmark, Check, FlaskConical, Inbox, PanelLeft, Files, HeartPulse, History as HistoryIcon, House, Mail,
+  Bookmark, Check, Inbox, PanelLeft, Files, HeartPulse, History as HistoryIcon, House, Mail,
   ScrollText, ShieldCheck, Users, X, type LucideIcon,
 } from 'lucide-react'
 import { useCallback, useEffect, useId, useRef, useState, useContext, type CSSProperties } from 'react'
@@ -114,7 +114,6 @@ export default function Layout() {
                 )
               })}
             </nav>
-            {staff && <span className="rounds-synthetic"><FlaskConical size={20} aria-hidden="true" />{text.rounds.synthetic}</span>}
             <button
               type="button"
               className="app-rail__toggle has-tip"

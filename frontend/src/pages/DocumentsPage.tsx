@@ -576,6 +576,7 @@ function UploadForm({
         </div>
       )}
       <div className="upload-form__actions">
+        <small>Use synthetic data only</small>
         <Button onClick={() => details ? check(null) : onCancel()} disabled={sending}>
           {details ? 'Back' : 'Cancel'}
         </Button>

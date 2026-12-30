@@ -5,8 +5,8 @@
   position: sticky;
   top: var(--topbar-height);
   z-index: 15;
-  margin: calc(-1 * var(--space-6)) calc(-1 * var(--chart-gutter)) var(--space-6);
-  padding: var(--space-4) var(--chart-gutter) 0;
+  margin: calc(-1 * var(--space-6)) calc(-1 * var(--chart-gutter)) var(--space-6) calc(-1 * var(--chart-gutter) - var(--rail-reach, 0px));
+  padding: var(--space-4) var(--chart-gutter) 0 calc(var(--chart-gutter) + var(--rail-reach, 0px));
   background: var(--color-surface);
   border-bottom: 1px solid var(--color-border);
   box-shadow: 0 1px 0 rgba(15, 23, 40, 0.02), 0 4px 12px -8px rgba(15, 23, 40, 0.12);

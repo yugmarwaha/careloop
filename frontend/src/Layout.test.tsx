@@ -220,7 +220,6 @@ describe('the app shell', () => {
     const trigger = await header.findByRole('button', { name: /Priya Nair/ })
     const toggle = header.getByRole('button', { name: /^(Collapse|Expand) sidebar$/ })
     expect(header.getByRole('navigation')).toAppearBefore(toggle)
-    if (role === 'clinician' || role === 'nurse') expect(header.getByText('Synthetic data')).toAppearBefore(toggle)
     expect(toggle).toAppearBefore(trigger)
     expect(toggle).toHaveAttribute('aria-expanded', 'false')
     for (const action of ['cancel', 'outside', 'close']) {

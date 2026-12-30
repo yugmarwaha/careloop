@@ -109,7 +109,7 @@
 }
 
 .app-shell--rounds > main:has(.patient-list-page) {
-  padding: 0 0 48px;
+  padding: 0 0 48px var(--rail-reach, 0px);
   background: light-dark(#eef4f2,var(--color-page));
 }
 .patient-list-page {
@@ -121,7 +121,8 @@
   position: relative;
   overflow: hidden;
   background: var(--ocean);
-  padding: 24px 0;
+  margin-left: calc(-1 * var(--rail-reach, 0px));
+  padding: 24px 0 24px var(--rail-reach, 0px);
 }
 .rounds-wave { opacity: .42; position: absolute; width: 61%; height: 153px; top: -28px; right: 0; pointer-events: none }
 .rounds-hero > div, .rounds-sheet {
