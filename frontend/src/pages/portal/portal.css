@@ -168,15 +168,17 @@
   letter-spacing: -.025em;
 }
 
-.portal-home .portal-overview__verified,
-.portal-home .status-label--human {
+.portal-home :is(.portal-overview__verified, .status-label) {
   background: none;
+  border: 0;
   color: var(--color-selection-ink);
   font-size: 13px;
   font-weight: 600;
   gap: 6px;
   padding: 0;
 }
+
+.portal-home .status-label--ai { color: var(--color-caution-text) }
 
 .portal-home .status-label {
   white-space: normal;

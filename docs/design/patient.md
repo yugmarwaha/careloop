@@ -56,6 +56,6 @@ Check that cancellation returns focus to the trigger. Preserve text on failure a
 
 ## Shared checks
 
-Mark quotes and record disagreements with a tinted panel, without a side stripe.
+Mark quotes and record disagreements with a tinted panel, without a side stripe. Show **Not yet verified** in the caution color on Home and My health.
 
 Use the [approved account controls](shared.md#preview). Test keyboard navigation, both languages and themes, narrow screens, loading, empty data, failure and retry. Keep the portal disclaimer and all existing access and verification rules.
