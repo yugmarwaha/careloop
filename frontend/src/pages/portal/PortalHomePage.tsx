@@ -84,21 +84,23 @@ function Home({ me, overview, record, documents }: HomeData) {
         {selected === 'health' && (
           <>
             <section className="portal-overview" aria-labelledby="overview-heading">
-              <div className="portal-overview__body">
-                <h2 id="overview-heading">{home.overview}</h2>
-                {overview?.sentences.length ? (
-                  <>
-                    <p lang="en">{overview.sentences.join(' ')}</p>
-                    <div className="verification">
-                      <span className="portal-overview__verified">
-                        <ShieldCheck size={18} aria-hidden="true" />{home.verified}
-                      </span>
-                      <small>{overview.approved_by_name} · {portalDate(overview.approved_at, spanish)}</small>
-                    </div>
-                  </>
-                ) : <p className="portal-empty">{home.noOverview}</p>}
+              <div className="portal-overview__top">
+                <div className="portal-overview__body">
+                  <h2 id="overview-heading">{home.overview}</h2>
+                  {overview?.sentences.length ? (
+                    <>
+                      <p lang="en">{overview.sentences.join(' ')}</p>
+                      <div className="verification">
+                        <span className="portal-overview__verified">
+                          <ShieldCheck size={18} aria-hidden="true" />{home.verified}
+                        </span>
+                        <small>{overview.approved_by_name} · {portalDate(overview.approved_at, spanish)}</small>
+                      </div>
+                    </>
+                  ) : <p className="portal-empty">{home.noOverview}</p>}
+                </div>
+                <PortalArt />
               </div>
-              <PortalArt />
               <div className="portal-overview__foot">
                 <span>{home.counts(me.counts.verified, me.counts.not_yet_verified)}</span>
                 <Link to="/portal/health">{text.navMyHealth}<ArrowRight size={18} aria-hidden="true" /></Link>

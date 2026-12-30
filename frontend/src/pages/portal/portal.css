@@ -24,6 +24,7 @@
 
 .portal-empty {
   margin: 0;
+  text-wrap: pretty;
   color: var(--color-ink-muted);
 }
 
@@ -139,11 +140,23 @@
 
 .portal-overview {
   padding-block: 32px 10px;
-  position: relative;
-  isolation: isolate;
   container-type: inline-size;
   background: linear-gradient(120deg, var(--color-selection-tint), color-mix(in srgb, var(--color-selection-tint) 54%, var(--color-surface)));
   border-color: color-mix(in srgb, var(--color-selection-ink) 13%, transparent);
+}
+
+/* The illustration sits in the row above the foot, so a short overview cannot let the
+   divider run through it. */
+.portal-overview__top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.portal-overview__body {
+  flex: 1;
+  min-width: 0;
 }
 
 .portal-overview__body p[lang] {
@@ -189,11 +202,9 @@
 .portal-overview__foot span { flex: 1 1 200px }
 
 .portal-art {
-  position: absolute;
-  right: 3%;
-  top: 10%;
+  flex: none;
   width: 27%;
-  z-index: -1;
+  margin-top: -8px;
 }
 
 .pa-halo, .pa-shadow { fill: var(--color-selection-ink); opacity: .12 }
@@ -298,10 +309,6 @@
 .portal-home__mail span { flex: 1 }
 .portal-home strong { color: var(--color-ink); font-size: 15px; font-weight: 600 }
 .portal-home .portal-allergy strong { font-size: 17px }
-
-@container (min-width: 450px) {
-  .portal-overview__body { width: 71% }
-}
 
 @container (max-width: 715px) {
   .portal-home__stack { gap: 16px }

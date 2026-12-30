@@ -15,7 +15,7 @@
 
 Keep the patient's name, date of birth and MRN above a three-way section switcher. Show one section at a time. The other options put the overview or recent updates first on a combined page.
 
-- **Health** opens by default with the approved overview, clinician attribution, verification counts, My health link and labeled allergies.
+- **Health** opens by default with the approved overview and its illustration above the divider, clinician attribution, verification counts, My health link and labeled allergies.
 - **Updates** pairs recent documents with clinic replies. Each file opens its source. Link to all documents and messages.
 - **Care team** lists names and roles with initials.
 
