@@ -54,11 +54,43 @@
   padding: var(--space-4) var(--space-5) 0;
 }
 
+/* The AI mark, then room for two lines of news (writing, refused), so a message
+   that comes or goes moves nothing. */
+.overview-doc__top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+  min-height: 2.75rem;
+}
+
+.overview-doc__news {
+  min-width: 0;
+  max-width: 34rem;
+}
+
+.overview-doc__news .notice {
+  padding: 2px 0 0;
+  gap: var(--space-2);
+  font-size: var(--text-13);
+  line-height: 1.125rem;
+  background: none;
+  border: 0;
+}
+
+.overview-doc__news .notice__icon {
+  width: 16px;
+  height: 16px;
+}
+
+.overview-doc__rail > .notice { margin: 0 var(--space-5) var(--space-5); }
+
 .overview-doc__ai-mark {
   display: inline-flex;
   align-items: center;
+  flex: none;
   gap: var(--space-1);
-  margin: 0 0 var(--space-5);
+  margin: 0;
   padding: 2px var(--space-2);
   font-size: var(--text-12);
   font-weight: var(--weight-medium);
@@ -94,7 +126,7 @@
 .overview-doc__sources { padding: .75rem; border-radius: var(--radius-md); background: var(--color-accent-tint); }
 .overview-doc__sources > div { display: flow-root; }
 .overview-doc__sources > div + div { margin-top: .75rem; }
-.overview-doc__sources blockquote { font-size: var(--text-14); margin: 0 0 .4rem; padding-left: .75rem; border-left: 2px solid var(--color-accent); color: var(--color-ink); }
+.overview-doc__sources blockquote { font-size: var(--text-14); margin: 0 0 .4rem; color: var(--color-ink); }
 .overview-doc__sources .citation-chip { float: right; }
 .overview-doc__sources .citation-chip__popover:not([hidden]) { right: 0; left: auto; }
 @media (max-width: 48rem) {

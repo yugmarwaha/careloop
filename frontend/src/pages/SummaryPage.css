@@ -60,17 +60,41 @@
   gap: var(--space-2);
 }
 
-/* "Copied" lives in its own status line, shown only while it has words. */
-.summary-doc__copied {
-  margin: 0;
-  font-size: var(--text-13);
-  color: var(--color-ink-muted);
+/* The AI mark, then room for two lines of news (writing, copied, refused), so a message
+   that comes or goes moves nothing. */
+.summary-doc__top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+  min-height: 2.75rem;
 }
 
-.summary-doc__copied:not(:empty) {
-  padding: var(--space-2) var(--space-5);
-  background: var(--color-surface-subtle);
-  border-bottom: 1px solid var(--color-border);
+.summary-doc__news {
+  min-width: 0;
+  max-width: 34rem;
+}
+
+.summary-doc__news .notice {
+  padding: 2px 0 0;
+  gap: var(--space-2);
+  font-size: var(--text-13);
+  line-height: 1.125rem;
+  background: none;
+  border: 0;
+}
+
+.summary-doc__news .notice__icon {
+  width: 16px;
+  height: 16px;
+}
+
+.summary-doc__copied {
+  margin: 0;
+  padding-top: 2px;
+  font-size: var(--text-13);
+  line-height: 1.125rem;
+  color: var(--color-ink-muted);
 }
 
 /* The paper: one column at reading width, generous margins, 16/1.6. */
@@ -83,8 +107,9 @@
 .summary-page__ai-mark {
   display: inline-flex;
   align-items: center;
+  flex: none;
   gap: var(--space-1);
-  margin: 0 0 var(--space-5);
+  margin: 0;
   padding: 2px var(--space-2);
   font-size: var(--text-12);
   font-weight: var(--weight-medium);
@@ -219,8 +244,7 @@
 @media print {
   .summary-page .button,
   .summary-doc__actions,
-  .summary-doc__copied,
-  .summary-page__ai-mark,
+  .summary-doc__top,
   .summary-sources__view {
     display: none;
   }

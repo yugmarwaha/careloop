@@ -190,10 +190,12 @@ describe('the Summary tab', () => {
     expect(screen.queryByRole('button', { name: /Generate/ })).not.toBeInTheDocument()
   })
 
-  it('shows the server’s message when the summary cannot load', async () => {
-    fakeServer({ views: [Response.json({ detail: 'Patient not found.' }, { status: 404 })] })
+  it('shows the server’s message when the summary cannot load, and tries again', async () => {
+    fakeServer({ views: [Response.json({ detail: 'Patient not found.' }, { status: 404 }), { current: null, attempt: null }] })
     openSummary()
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Patient not found.')
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(await screen.findByText('No summary yet')).toBeInTheDocument()
   })
 })

@@ -25,4 +25,16 @@ describe('PatientHeader', () => {
 
     expect(screen.getByText(/2 documents could not be read, so this may be incomplete\./)).toBeInTheDocument()
   })
+
+  it('holds the room for the details and allergies while the patient loads', () => {
+    render(
+      <MemoryRouter>
+        <PatientHeader patientId={5} patient={null} loading allergies={{ state: 'loading' }} onRetryAllergies={() => {}}
+          documentTitle="Patient" />
+      </MemoryRouter>,
+    )
+
+    expect(document.querySelector('.patient-header__identity--waiting')).toHaveAttribute('aria-hidden', 'true')
+    expect(screen.getByText('Checking the record…')).toBeInTheDocument()
+  })
 })

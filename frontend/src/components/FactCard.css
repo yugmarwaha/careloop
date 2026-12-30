@@ -52,8 +52,12 @@
   color: var(--color-neutral-text);
 }
 
+/* Wrapped, and above the last row: a tip that reached past the list, even while hidden,
+   gave the list scrollbars it did not need. */
 .fact-card__status .tip {
-  white-space: nowrap;
+  width: max-content;
+  max-width: 17rem;
+  white-space: normal;
 }
 
 .fact-card__fact {
@@ -133,8 +137,9 @@
 }
 
 .fact-card.is-selected {
-  background: color-mix(in srgb, var(--color-brand-loop-ink) 8%, var(--color-surface));
-  box-shadow: inset 3px 0 var(--color-brand-loop-ink);
+  background: color-mix(in srgb, var(--color-brand-loop-ink) 12%, var(--color-surface));
+  /* The ring marks it without relying on colour. */
+  box-shadow: inset 0 0 0 1px var(--color-brand-loop-ink);
 }
 
 .fact-card.is-selected:has(.fact-card__select:focus-visible) {
@@ -239,7 +244,6 @@
   gap: var(--space-2);
 }
 
-/* The quote wears the yellow of its mark on the page beside it. */
 .fact-card__quote {
   margin: 0;
   padding: var(--space-2) var(--space-3);
@@ -248,8 +252,7 @@
   color: var(--color-ink);
   overflow-wrap: anywhere;
   background: var(--color-surface-subtle);
-  border-left: 3px solid var(--color-mark-selected);
-  border-radius: 0 var(--radius-md) var(--radius-md) 0;
+  border-radius: var(--radius-md);
 }
 
 .fact-card__quote::before {
@@ -270,9 +273,20 @@
   overflow-wrap: anywhere;
 }
 
+/* Two lines, as a decided fact's history with its note takes. */
+.fact-card__standing {
+  display: flex;
+  min-height: 2.375rem;
+  align-items: flex-start;
+  gap: var(--space-2);
+  font-size: var(--text-13);
+  line-height: 1.125rem;
+  color: var(--color-ink-muted);
+}
+
 .fact-card__where-icon {
   flex: none;
-  margin-top: 1px;
+  margin-top: 2px;
 }
 
 .fact-card__where--ai .fact-card__where-icon {

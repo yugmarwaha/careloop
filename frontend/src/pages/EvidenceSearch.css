@@ -41,8 +41,9 @@
 .evidence-search {
   width: min(600px, 94vw);
   max-width: 100%;
-  max-height: 92dvh;
-  margin: auto;
+  /* Hung from the top: results grow downward and the search field stays put. */
+  margin: min(12dvh, 6rem) auto auto;
+  max-height: calc(96dvh - min(12dvh, 6rem));
   padding: 0;
   border: 0;
   border-radius: 16px;
@@ -133,6 +134,7 @@ html:has(.evidence-search[open]) {
 }
 
 .evidence-search form button {
+  min-width: 6.5rem;
   min-height: 44px;
   padding: 0 18px;
   background: var(--search-ink);

@@ -13,8 +13,11 @@ export type AllergyState =
 
 export interface AllergyBandProps {
   allergies: AllergyState
-  /** Where **Review allergies** leads (the Facts tab), or undefined on that tab. */
+  /** Where **Review allergies** leads: the Facts tab. */
   reviewHref?: string
+  /** That tab is open. The link is not offered but keeps its place, so the band is the
+   * same height on every tab. */
+  reviewing?: boolean
   onRetry: () => void
   /** The patient's documents not read yet: Failed, and Queued or Reading. Either can hold
    * an allergy the band cannot show, so the band says it may be incomplete. */
@@ -44,7 +47,7 @@ export interface AllergyBandProps {
  * A label's closing full stop is kept for screen readers and hidden on screen, where
  * the pill already ends it. */
 export function AllergyBand({
-  allergies, reviewHref, onRetry, unreadDocuments = { failed: 0, reading: 0 },
+  allergies, reviewHref, reviewing = false, onRetry, unreadDocuments = { failed: 0, reading: 0 },
 }: AllergyBandProps) {
   const unread = unreadWords(unreadDocuments)
   if (allergies.state === 'loading') {
@@ -132,11 +135,13 @@ export function AllergyBand({
         </details>
       )}
       {unread && <span className="allergy-band__meta">{`${unread}, so this may be incomplete.`}</span>}
-      {reviewHref && unreviewed.length > 0 && (
+      {reviewHref && unreviewed.length > 0 && (reviewing ? (
+        <span className="allergy-band__action allergy-band__action--held" aria-hidden="true">Review allergies</span>
+      ) : (
         <Link className="allergy-band__action" to={reviewHref}>
           Review allergies
         </Link>
-      )}
+      ))}
     </div>
   )
 }

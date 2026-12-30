@@ -1,10 +1,10 @@
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { describe, expect, it, vi } from 'vitest'
 import type { Patient } from '../api/client'
 
 import PatientWorkspace from './PatientWorkspace'
-import { useChartEvidence, useReloadPatient } from './workspace'
+import { useChartEvidence, useFactDecided, useReloadPatient } from './workspace'
 import { routes } from '../routes'
 import { POLL_MS } from './DocumentsPage'
 import { answerWorkspace, TEST_PATIENT as DANIEL } from './workspace.testing'
@@ -118,8 +118,12 @@ describe('the Failed documents signal', () => {
 
 function DecisionProbe() {
   const reload = useReloadPatient()
+  const decided = useFactDecided()
   const facts = useChartEvidence()
-  return <button onClick={reload}>Refresh {facts.filter(f => f.status === 'approved').length} approved</button>
+  return <>
+    <button onClick={reload}>Refresh {facts.filter(f => f.status === 'approved').length} approved</button>
+    <button onClick={decided}>Decide</button>
+  </>
 }
 
 it.each(['rejected', 'unavailable'])('invalidates evidence when counts stay fixed and a fact is %s', async outcome => {
@@ -138,4 +142,48 @@ it.each(['rejected', 'unavailable'])('invalidates evidence when counts stay fixe
   expect(await screen.findByRole('button', { name: 'Refresh 0 approved' }, { timeout: 1200 })).toBeInTheDocument()
   expect(screen.queryByText('latex')).not.toBeInTheDocument()
   expect(await screen.findByText(outcome === 'unavailable' ? /Allergies unavailable/ : /Allergies not recorded/)).toBeInTheDocument()
+})
+
+// Dropping the evidence on every reload blinked the allergies and moved the tabs.
+it('keeps evidence on screen through an ordinary reload, and drops it once a fact is decided', async () => {
+  let asked = 0
+  vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+    if (url === '/api/patients/5') return Response.json(DANIEL)
+    if (++asked > 1) return new Promise<Response>(() => {})
+    return Response.json([{ id: 1, status: 'approved', extracted: { page: 1 }, current: { kind: 'allergy', name: 'latex' } }])
+  }))
+  render(<RouterProvider router={createMemoryRouter([{
+    path: '/patients/:patientId', element: <PatientWorkspace />, children: [{ index: true, element: <DecisionProbe /> }],
+  }], { initialEntries: ['/patients/5'] })} />)
+  fireEvent.click(await screen.findByRole('button', { name: 'Refresh 1 approved' }))
+  await waitFor(() => expect(asked).toBe(2))
+  expect(screen.getByRole('button', { name: 'Refresh 1 approved' })).toBeInTheDocument()
+  expect(screen.getByText('latex')).toBeInTheDocument()
+
+  fireEvent.click(screen.getByRole('button', { name: 'Decide' }))
+  expect(await screen.findByRole('button', { name: 'Refresh 0 approved' })).toBeInTheDocument()
+  expect(screen.queryByText('latex')).not.toBeInTheDocument()
+})
+
+// A discarded slow answer left Summary and Patient overview loading while documents were read.
+it('takes an answer that a later request overtook, and never an older one after it', async () => {
+  const answers: ((response: Response) => void)[] = []
+  vi.stubGlobal('fetch', vi.fn((url: string) => url === '/api/patients/5'
+    ? Promise.resolve(Response.json(DANIEL)) : new Promise<Response>(resolve => { answers.push(resolve) })))
+  const facts = (count: number) => Response.json(Array.from({ length: count }, (_, id) => (
+    { id, status: 'approved', extracted: { page: 1 }, current: { kind: 'diagnosis', name: 'asthma' } })))
+  render(<RouterProvider router={createMemoryRouter([{
+    path: '/patients/:patientId', element: <PatientWorkspace />, children: [{ index: true, element: <DecisionProbe /> }],
+  }], { initialEntries: ['/patients/5'] })} />)
+  await waitFor(() => expect(answers).toHaveLength(1))
+  for (const asked of [2, 3]) {
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh 0 approved' }))
+    await waitFor(() => expect(answers).toHaveLength(asked))
+  }
+  await act(async () => answers[1](facts(2)))
+  expect(await screen.findByRole('button', { name: 'Refresh 2 approved' })).toBeInTheDocument()
+  await act(async () => answers[0](facts(1)))
+  expect(screen.getByRole('button', { name: 'Refresh 2 approved' })).toBeInTheDocument()
+  await act(async () => answers[2](facts(3)))
+  expect(await screen.findByRole('button', { name: 'Refresh 3 approved' })).toBeInTheDocument()
 })

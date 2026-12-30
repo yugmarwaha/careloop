@@ -118,4 +118,19 @@ describe('the Patient overview tab', () => {
     await waitFor(() => expect(calls.filter((c) => c === 'GET /api/patients/5').length).toBeGreaterThan(1))
     expect(screen.queryByRole('button', { name: 'Approve for patient' })).toBeNull()
   })
+
+  it('says beside Approve why an approval was refused', async () => {
+    fakeServer('clinician', [{ current: overview(), attempt: null }])
+    const server = globalThis.fetch
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) =>
+      url.endsWith('/approval') ? Response.json({ detail: 'A newer overview exists.' }, { status: 409 }) : server(url, init)))
+    openTab()
+
+    const approve = await screen.findByRole('button', { name: 'Approve for patient' })
+    fireEvent.click(approve)
+
+    const alert = await screen.findByRole('alert')
+    expect(alert).toHaveTextContent('A newer overview exists.')
+    expect(approve.closest('section')).toContainElement(alert)
+  })
 })

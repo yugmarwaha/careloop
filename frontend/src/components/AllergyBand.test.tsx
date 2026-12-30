@@ -70,4 +70,15 @@ describe('AllergyBand', () => {
       .toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Review allergies' })).toHaveAttribute('href', '/patients/5/facts')
   })
+
+  it('holds the link’s place on the Facts tab without offering it, so the band keeps its height', () => {
+    render(
+      <MemoryRouter>
+        <AllergyBand allergies={{ state: 'ready', allergies: [fact(1, {})] }} reviewHref="/patients/5/facts" reviewing onRetry={() => {}} />
+      </MemoryRouter>,
+    )
+
+    expect(screen.queryByRole('link', { name: 'Review allergies' })).not.toBeInTheDocument()
+    expect(screen.getByText('Review allergies')).toHaveClass('allergy-band__action--held')
+  })
 })

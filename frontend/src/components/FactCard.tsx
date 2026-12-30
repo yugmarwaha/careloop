@@ -38,6 +38,8 @@ export interface FactCardProps {
   /** The fact under review: its row opens into a raised panel, and its quote is the one
    * the source viewer fills. */
   selected: boolean
+  /** Name the file on the row. Off when the list already shows one document's facts. */
+  showFile?: boolean
   onSelect: () => void
   /** Changes to a new non-zero number when the fact's select button should take focus,
    * such as after a decision moved the review on to this fact. */
@@ -51,6 +53,7 @@ export interface FactCardProps {
 export function FactCard({
   fact,
   selected,
+  showFile = true,
   onSelect,
   focusRequest = 0,
   concern = null,
@@ -96,7 +99,7 @@ export function FactCard({
               <FactValue values={fact.current} />
             </button>
           </h4>
-          <span className="fact-card__file">{fact.document_filename} · p.{extracted.page}</span>
+          <span className="fact-card__file">{showFile ? `${fact.document_filename} · p.${extracted.page}` : `Page ${extracted.page}`}</span>
         </div>
         {concern && (
           <span className="fact-card__flag">
@@ -132,6 +135,7 @@ export function FactInspector({ fact, history, concern, children, footer }: Fact
   const lowConfidence = extracted.confidence < LOW_CONFIDENCE
   const status = factStatusLabel(fact)
   const StatusIcon = status.icon
+  const past = history && history.length > 0 ? history : null
   return (
     <section className="fact-card fact-inspector" aria-label="Fact inspector">
       <header>
@@ -175,18 +179,20 @@ export function FactInspector({ fact, history, concern, children, footer }: Fact
         {/* The quote, then one muted line: where it is and who stands behind it. */}
         <figure className="fact-card__evidence">
           <blockquote className="fact-card__quote">{extracted.quote}</blockquote>
-          <figcaption className={`fact-card__where fact-card__where--${status.tone}`}>
-            <StatusIcon className="fact-card__where-icon" aria-hidden="true" focusable="false" size={14} strokeWidth={2} />
-            <span>
-              {fact.document_filename} · <span className="num">page {extracted.page}</span> · {provenance(fact)}
-            </span>
+          <figcaption className="fact-card__where">
+            <span>{fact.document_filename} · <span className="num">page {extracted.page}</span></span>
           </figcaption>
         </figure>
-        {history && history.length > 0 ? (
-          <AuditTrailStrip events={history} />
-        ) : (
-          fact.review?.note && <p className="fact-card__note">Note: “{fact.review.note}”</p>
+        {/* Who stands behind it, on one line for every fact, so the decisions below keep
+            their place from one fact to the next. The history says it for a decided one. */}
+        {!(fact.review && past) && (
+          <p className={`fact-card__standing fact-card__where--${status.tone}`}>
+            <StatusIcon className="fact-card__where-icon" aria-hidden="true" focusable="false" size={14} strokeWidth={2} />
+            <span>{provenance(fact)}</span>
+          </p>
         )}
+        {past ? <AuditTrailStrip events={past} />
+          : fact.review?.note && <p className="fact-card__note">Note: “{fact.review.note}”</p>}
         {children}
       </div>
       {footer && <div className="fact-card__footer">{footer}</div>}
