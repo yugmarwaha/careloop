@@ -158,12 +158,10 @@ export function ConflictComparison({
   const reopening = !open && reopeningIn === conflict.status
   const reopenButton = useRef<HTMLButtonElement>(null)
   const history = conflict.history.length > 0 && <AuditTrailStrip events={historyEvents(conflict)} />
-  // The row's edge: the tier while open; green once resolved, grey once dismissed.
-  const tone = open ? rule.tier : conflict.status === 'resolved' ? 'human' : 'neutral'
 
   return (
     <section
-      className={`conflict-row conflict-row--${tone}${open ? '' : ' conflict-row--decided'}${expanded ? ' conflict-row--expanded' : ''}`}
+      className={`conflict-row${open ? ` conflict-row--${rule.tier}` : ' conflict-row--decided'}${expanded ? ' conflict-row--expanded' : ''}`}
       aria-labelledby={headingId}
     >
       <div className="conflict-row__line">
@@ -210,13 +208,11 @@ export function ConflictComparison({
               {decided.label}
             </StatusLabel>
           )}
-        </div>
-        <div className="conflict-row__decider num">
           {conflict.decision && (
-            <>
+            <span className="conflict-row__decider num">
               <span className="visually-hidden">Decided by </span>
               {shortName(conflict.decision.decider_name)} · {formatDate(conflict.decision.decided_at)}
-            </>
+            </span>
           )}
         </div>
         <div className="conflict-row__actions">
@@ -353,6 +349,10 @@ export function ConflictComparison({
             </div>
             <SourceViewer key={selected.id} fact={selected} quotes={[selected]} />
           </aside>
+        )}
+        {/* Holds the dock's place beside the ledger, so closing it moves nothing. */}
+        {expanded && !selected && (
+          <div className="ledger-dock ledger-dock--empty"><p>Select a source to read it here.</p></div>
         )}
       </div>
     </section>
@@ -588,7 +588,6 @@ function DecisionForm({
                 onChange={(event) => setNote(event.target.value)} />
             )}
           </Field>
-          {error && <Notice tone="error">{error}</Notice>}
           <div className="button-row conflict-row__buttons">
             <Button disabled={busy} onClick={() => choose(null)}>Cancel</Button>
             <Button variant="primary" icon={choice === 'resolve' ? CircleCheck : Ban}
@@ -597,6 +596,8 @@ function DecisionForm({
               {busy ? 'Saving…' : choice === 'resolve' ? 'Mark resolved' : 'Confirm dismissal'}
             </Button>
           </div>
+          {/* Under the buttons, so the one just pressed stays put. */}
+          {error && <Notice tone="error">{error}</Notice>}
         </>
       )}
     </div>
@@ -641,7 +642,6 @@ function ReopenForm({
             onChange={(event) => setNote(event.target.value)} />
         )}
       </Field>
-      {error && <Notice tone="error">{error}</Notice>}
       <div className="button-row conflict-row__buttons">
         <Button variant="primary" icon={RotateCcw}
           onClick={(event) => run(event, async () => onReopened(await api.reopenConflict(conflict.id, note)))}
@@ -650,6 +650,7 @@ function ReopenForm({
         </Button>
         <Button onClick={onCancel}>Cancel</Button>
       </div>
+      {error && <Notice tone="error">{error}</Notice>}
     </div>
   )
 }

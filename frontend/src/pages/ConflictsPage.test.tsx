@@ -428,6 +428,8 @@ describe('deciding a conflict', () => {
     fireEvent.click(row.getByRole('button', { name: 'Close source' }))
     expect(latest).toHaveFocus()
     expect(row.queryByRole('complementary')).not.toBeInTheDocument()
+    // Something keeps the dock's place, so the ledger does not reflow.
+    expect(row.getByText('Select a source to read it here.')).toBeInTheDocument()
   })
 
   it('requires an explicit decision and clears the previous draft when switching', async () => {
