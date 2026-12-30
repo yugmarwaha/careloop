@@ -19,7 +19,7 @@ For: nurse, clinician. Only a clinician decides; a nurse reads the same facts an
 
 For: nurse, clinician.
 
-One stop per document, by its date, or by its upload day, which it says. Oldest comes first, and the order can be reversed. Choosing a stop shows that document's accepted facts by kind, each marked Verified or Corrected beside its source quote, which opens the original page. A document with facts waiting for review says how many and links to them.
+One stop per document, by its date, or by its upload day, which it says. Oldest comes first, and the order can be reversed. Choosing a stop shows that document's accepted facts by kind, each marked Verified or Corrected, with a link to its original page. The source quote appears beside the fact when its words differ from the fact's own. A document with facts waiting for review says how many and links to them.
 
 ## Data
 

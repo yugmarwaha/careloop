@@ -44,6 +44,7 @@ function fakeServer(timeline: TimelineEntry[] | Response) {
     }
     if (url === '/api/patients/5/facts') return Response.json([
       { id: 1, document_id: 1, status: 'corrected', current: { kind: 'medication' }, extracted: { page: 2, quote: 'Metformin daily' } },
+      { id: 3, document_id: 1, status: 'approved', current: { kind: 'diagnosis' }, extracted: { page: 1, quote: 'Type 2  diabetes' } },
       { id: 4, document_id: 1, status: 'pending', current: { kind: 'diagnosis' }, extracted: { page: 1, quote: 'unconfirmed' } },
     ])
     const heading = answerWorkspace(url)
@@ -75,6 +76,9 @@ describe('the Timeline tab', () => {
     expect(discharge).toHaveTextContent('Discharge summary')
     expect((await screen.findByText('Metformin daily')).closest('a')).toHaveAttribute('href', expect.stringContaining('#page=2'))
     expect(screen.queryByText('unconfirmed')).toBeNull()
+    // A quote that matches the fact is not repeated, but its page stays one click away.
+    expect(discharge.querySelectorAll('q')).toHaveLength(1)
+    expect(screen.getByRole('link', { name: 'Open source, p. 1' })).toHaveAttribute('href', expect.stringContaining('#page=1'))
     const groups = within(discharge).getAllByRole('term').map((term) => [
       term.textContent,
       ...[...term.nextElementSibling!.querySelectorAll('.timeline-fact')].map((chip) => chip.textContent?.trim()),

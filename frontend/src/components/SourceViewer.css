@@ -140,11 +140,15 @@
   font-variant-numeric: var(--font-numeric);
   color: var(--color-ink);
   text-align: center;
-  appearance: none;
+  appearance: none; /* browsers without base-select (index.css) */
   background: transparent;
   border: 0;
   border-radius: var(--radius-sm);
   cursor: pointer;
+}
+
+.source-viewer__select select::picker-icon {
+  display: none;
 }
 
 .source-viewer__select select:hover {
@@ -201,10 +205,10 @@
 }
 
 /* The desk is the scroll box, so choosing a fact never moves the window. A screen may
-   cap its height (the conflicts list does). */
+   show the whole page instead (the conflicts list does). */
 .source-viewer__page {
   position: relative; /* a quote's offsetTop is measured from here (scrollIntoBox) */
-  max-height: 40rem;
+  max-height: max(40rem, calc(100dvh - 6rem));
   overflow-y: auto;
   padding: var(--space-6) var(--space-5);
   font-family: var(--font-sans);
@@ -219,13 +223,13 @@
   outline-offset: var(--focus-offset-inset);
 }
 
-/* A sheet of paper, letter-shaped until its text needs more; line breaks are the
+/* A sheet of paper, letter-shaped until its text needs more. A min-height here would
+   stop the sheet growing with its text; line breaks are the
    page's own. White in both themes. */
 .source-viewer__sheet {
   box-sizing: border-box;
   width: 100%;
   max-width: 46rem;
-  min-height: 12rem;
   margin: 0 auto;
   padding: clamp(var(--space-5), 7%, var(--space-12)) clamp(var(--space-5), 8%, 3.5rem);
   /* Smaller and Larger text scale this. */

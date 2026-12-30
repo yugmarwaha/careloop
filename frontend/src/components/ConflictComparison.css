@@ -727,8 +727,10 @@
   box-shadow: none;
 }
 
+/* The whole page, so there is no scroll box inside the screen. */
 .ledger-dock .source-viewer__page {
-  max-height: 26rem;
+  max-height: none;
+  scrollbar-gutter: auto;
 }
 
 @container (min-width: 58rem) {

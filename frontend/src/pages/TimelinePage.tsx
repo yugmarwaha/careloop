@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
-import { ArrowDownUp, CircleCheck, Pencil } from 'lucide-react'
+import { ArrowDownUp, ArrowUpRight, CircleCheck, Pencil } from 'lucide-react'
 import { api, documentFileUrl, documentPageUrl, errorMessage, type TimelineEntry } from '../api/client'
 import { Button, Notice, StateMessage } from '../components'
 import { factText, KIND_ORDER, kindName } from '../facts'
@@ -67,6 +67,8 @@ export default function TimelinePage() {
   )
 }
 
+const plain = (words: string) => words.trim().replace(/\s+/g, ' ').toLowerCase()
+
 function Visit({ entry }: { entry: TimelineEntry }) {
   const patientId = usePatientId()
   // The timeline determines membership and corrected values. Only join source
@@ -78,9 +80,11 @@ function Visit({ entry }: { entry: TimelineEntry }) {
   return (
     <article className="timeline-visit card" aria-label={entry.filename}>
       <header>
-        <span>{formatDate(entry.date)} · {entry.dated_by === 'upload' ? 'Upload date' : 'Document date'}</span>
-        <h3>{documentTypeName(entry.doc_type)}</h3>
-        <a href={documentFileUrl(entry.document_id)} target="_blank" rel="noreferrer">{entry.filename}</a>
+        <div>
+          <h3>{documentTypeName(entry.doc_type)}</h3>
+          <span>{formatDate(entry.date)} · {entry.dated_by === 'upload' ? 'Upload date' : 'Document date'} · </span>
+          <a href={documentFileUrl(entry.document_id)} target="_blank" rel="noreferrer">{entry.filename}</a>
+        </div>
         {waiting > 0 && (
           <Link to={`/patients/${patientId}/facts?document=${entry.document_id}`}>
             {waiting} {waiting === 1 ? 'fact' : 'facts'} waiting for review
@@ -98,17 +102,21 @@ function Visit({ entry }: { entry: TimelineEntry }) {
                 <dd>
                   {facts.map(fact => {
                     const source = sources.get(fact.id)
+                    const words = factText(fact.values)
+                    // A quote that only repeats the fact adds nothing. Its page link stays.
+                    const quote = source?.quote && plain(source.quote) !== plain(words) ? source.quote : null
                     const Icon = fact.corrected ? Pencil : CircleCheck
                     return (
                       <div key={fact.id} className="timeline-pair">
                         <div className="timeline-fact">
-                          <strong>{factText(fact.values)}</strong>{' '}
-                          <span><Icon aria-hidden size={14} />{fact.corrected ? 'Corrected' : 'Verified'}</span>
+                          <Icon aria-hidden size={16} />
+                          <strong>{words}</strong>{' '}
+                          <span className={fact.corrected ? undefined : 'visually-hidden'}>{fact.corrected ? 'Corrected' : 'Verified'}</span>
                         </div>
                         {source?.quote ? (
                           <a href={documentPageUrl(entry.document_id, source.page)} target="_blank" rel="noreferrer">
-                            <span>Source · p. {source.page}</span>
-                            <mark>{source.quote}</mark>
+                            {quote && <q>{quote}</q>}
+                            <span><span className="visually-hidden">Open source, </span>p. {source.page}<ArrowUpRight aria-hidden size={14} /></span>
                           </a>
                         ) : <Link to={`/patients/${patientId}/facts?fact=${fact.id}`}>View fact</Link>}
                       </div>
