@@ -3,6 +3,7 @@ import { ScrollText, Search, ShieldCheck, ShieldMinus, UserMinus, UserPlus, X } 
 import { api, errorMessage, type AuditEvent } from '../api/client'
 import { Button, StateMessage } from '../components'
 import { usePreferences } from '../preferences/context'
+import { StillLabel } from './StillLabel'
 import './AdminAudit.css'
 
 const PAGE_SIZE = 50
@@ -26,6 +27,8 @@ export default function AdminAudit() {
   const [filter, setFilter] = useState('')
   const searchBox = useRef<HTMLInputElement>(null)
   const resultCount = useRef<HTMLSpanElement>(null)
+  const moreButton = useRef<HTMLButtonElement>(null)
+  const failure = useRef<HTMLDivElement>(null)
   const list = useRef<HTMLTableSectionElement>(null)
   const pageCursor = useRef(0)
   const beforeId = events[events.length - 1]?.id
@@ -72,13 +75,19 @@ export default function AdminAudit() {
   )
   // Continue at the first newly loaded match unless the reader moved on while waiting.
   useLayoutEffect(() => {
-    if (pending || error || !pageCursor.current) return
+    if (pending || !pageCursor.current) return
+    if (error) {
+      // The error took the button's place, so its retry takes the focus.
+      if (document.activeElement === document.body) failure.current?.querySelector('button')?.focus({ preventScroll: true })
+      return
+    }
     const cursor = pageCursor.current
     pageCursor.current = 0
-    if (document.activeElement !== document.body) return
+    const focused = document.activeElement
+    if (focused !== document.body && focused !== moreButton.current) return
     const first = matches.findIndex(row => row.event.id < cursor)
     const target = first < 0 ? resultCount.current : list.current?.rows[first]
-    target?.focus()
+    target?.focus({ preventScroll: true })
   }, [pending, error, matches])
 
   const headers = [words.time, words.actor, words.action, words.affected, words.patient]
@@ -90,22 +99,22 @@ export default function AdminAudit() {
   return (
     <section className="audit-shell">
       <h1>{words.title}</h1>
-      <p>{words.subtitle} {more && words.scope}</p>
-      {events.length > 0 && (
-        <div className="audit-controls">
-          <div className="audit-find">
-            <Search size={17} aria-hidden />
-            <input ref={searchBox} value={search} aria-label={words.search} placeholder={words.search}
-              onChange={e => setSearch(e.target.value)} />
-            {search && <button aria-label={text.clearSearch} onClick={clearSearch}><X size={17} aria-hidden /></button>}
-          </div>
-          <select value={filter} aria-label={words.filter} onChange={e => setFilter(e.target.value)}>
-            <option value="">{words.all}</option>
-            {Array.from(actions, ([code, label]) => <option key={code} value={code}>{label}</option>)}
-          </select>
-          <span role="status" ref={resultCount} tabIndex={-1}>{words.count(matches.length)}</span>
+      <p>{words.subtitle}</p>
+      <div className="audit-controls">
+        <div className="audit-find">
+          <Search size={17} aria-hidden />
+          <input ref={searchBox} value={search} aria-label={words.search} placeholder={words.search}
+            onChange={e => setSearch(e.target.value)} />
+          {search && <button aria-label={text.clearSearch} onClick={clearSearch}><X size={17} aria-hidden /></button>}
         </div>
-      )}
+        <select value={filter} aria-label={words.filter} onChange={e => setFilter(e.target.value)}>
+          <option value="">{words.all}</option>
+          {Array.from(actions, ([code, label]) => <option key={code} value={code}>{label}</option>)}
+        </select>
+        <span role="status" ref={resultCount} tabIndex={-1}>
+          {events.length > 0 && words.count(matches.length)}
+        </span>
+      </div>
       {matches.length > 0 ? (
         <div className="audit-card">
           <table aria-label={words.activity}>
@@ -121,7 +130,9 @@ export default function AdminAudit() {
                       <span className="audit-action"><span><Icon size={17} aria-hidden /></span>{label}</span>
                     </td>
                     <td data-label={words.affected}>{event.user_name || '—'}</td>
-                    <td data-label={words.patient}>{patient || '—'}</td>
+                    <td data-label={words.patient}>
+                      {patient ? <span>{event.patient_name}<small>{event.patient_mrn}</small></span> : '—'}
+                    </td>
                   </tr>
                 )
               })}
@@ -136,11 +147,22 @@ export default function AdminAudit() {
         </div>
       )}
       {error ? (
-        <StateMessage variant="error" onRetry={() => { setError(''); setPending(true) }}>{error}</StateMessage>
-      ) : pending ? (
+        <div ref={failure}>
+          <StateMessage variant="error" onRetry={() => { setError(''); setPending(true) }}>{error}</StateMessage>
+        </div>
+      ) : pending && !events.length ? (
         <StateMessage variant="loading" label={words.loading} />
       ) : more && (
-        <Button onClick={() => { pageCursor.current = beforeId; setPending(true) }}>{words.more}</Button>
+        <div className="audit-more">
+          <Button ref={moreButton} aria-disabled={pending} onClick={() => {
+            if (pending) return
+            pageCursor.current = beforeId
+            setPending(true)
+          }}>
+            <StillLabel labels={[words.more, words.loading]}>{pending ? words.loading : words.more}</StillLabel>
+          </Button>
+          <span>{words.scope}</span>
+        </div>
       )}
     </section>
   )
