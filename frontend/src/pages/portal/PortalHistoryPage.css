@@ -1,0 +1,229 @@
+.hx {
+  --teal: var(--color-brand-loop-ink);
+  --soft: color-mix(in srgb, var(--teal) 10%, var(--color-surface));
+  font-size: 16px;
+  --hx-gap: clamp(17px, 2.3vw, 26px);
+  --hx-line: var(--color-border);
+  --hx-muted: var(--color-ink-muted);
+  max-width: 1010px;
+  padding: clamp(23px, 3.7vw, 52px) clamp(15px, 3.6vw, 48px) 24px;
+  margin: auto;
+  container-type: inline-size;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
+.hx :is(h1, h2, p, ol) {
+  margin: 0;
+}
+.hx h1 {
+  font-size: clamp(27px, 3vw, 34px);
+  letter-spacing: -0.035em;
+  font-weight: 660;
+  line-height: 1.2;
+}
+.hx h2 {
+  font-size: 19px;
+  font-weight: 630;
+  letter-spacing: -0.025em;
+  line-height: 1.3;
+}
+.hx p,
+.hx small,
+.hx-by {
+  color: var(--hx-muted);
+}
+.hx small,
+.hx-by {
+  font-size: 13px;
+  display: block;
+}
+.hx strong {
+  font-weight: 600;
+  font-size: 15px;
+}
+.hx svg {
+  flex: none;
+  stroke-width: 1.85;
+}
+.hx-by a {
+  text-decoration: none;
+  color: var(--teal);
+  min-height: 40px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+}
+.hx-intro {
+  text-align: center;
+  margin-bottom: 26px;
+}
+.hx-intro p {
+  margin-top: 8px;
+  font-size: 15px;
+}
+.hx-card {
+  background: var(--color-surface);
+  border: 1px solid var(--hx-line);
+  border-radius: 17px;
+  padding: var(--hx-gap) var(--hx-gap) 0;
+  container-type: inline-size;
+}
+.hx-empty {
+  text-align: center;
+  padding: 44px 18px;
+}
+.hx-empty svg {
+  color: var(--teal);
+  margin-bottom: 12px;
+}
+.hx-empty p {
+  margin-top: 5px;
+}
+.hx-title,
+.hx-by,
+.hx-check,
+.hx-processing,
+.hx-conflict {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.hx-icon {
+  width: 42px;
+  height: 42px;
+  background: var(--soft);
+  color: var(--teal);
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  flex: none;
+}
+.hx-by {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 1px 10px;
+  margin: 8px 0 10px;
+}
+
+.hx-entry {
+  border-top: 1px solid var(--hx-line);
+  padding: 16px 0;
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  gap: 10px 22px;
+}
+.hx-entry:last-child {
+  padding-bottom: var(--hx-gap);
+}
+.hx-entry p,
+.hx-entry small {
+  margin-top: 3px;
+}
+.hx-check,
+.hx-conflict {
+  font-size: 13px;
+  font-weight: 560;
+  color: var(--teal);
+  gap: 6px;
+}
+.hx-pending,
+.hx-processing {
+  color: var(--color-ink-muted);
+}
+.hx-conflict {
+  grid-column: 1/-1;
+  background: var(--color-caution-bg);
+  color: var(--color-caution-text);
+  border-radius: 9px;
+  padding: 10px 12px;
+}
+.hx-processing {
+  border-top: 1px solid var(--hx-line);
+  padding: 18px 0 22px;
+}
+.hx ol {
+  list-style: none;
+  padding: 0;
+}
+.hx li {
+  display: grid;
+  grid-template-columns: 130px minmax(0, 1fr);
+  gap: 42px;
+}
+.hx li:not(:last-child) {
+  padding-bottom: 22px;
+}
+.hx-date {
+  position: relative;
+  text-align: right;
+  color: var(--teal);
+  font-size: 14px;
+  font-weight: 620;
+  padding-top: 33px;
+}
+.hx-date:after {
+  content: '';
+  box-sizing: content-box;
+  width: 9px;
+  height: 9px;
+  background: var(--teal);
+  border: 4px solid var(--soft);
+  border-radius: 50%;
+  position: absolute;
+  top: 35px;
+  right: -29.5px;
+}
+.hx li:not(:last-child) .hx-date:before {
+  content: '';
+  position: absolute;
+  right: -22px;
+  top: 44px;
+  width: 2px;
+  bottom: -66px;
+  background: var(--color-border-strong);
+}
+@container (max-width:700px) {
+  .hx li {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+    padding-left: 23px;
+    position: relative;
+  }
+  .hx-date {
+    padding: 0;
+    text-align: left;
+    position: static;
+  }
+  .hx-date:after {
+    left: 0;
+    top: 2px;
+  }
+  .hx li:not(:last-child) .hx-date:before {
+    left: 7.5px;
+    top: 9px;
+    bottom: -9px;
+  }
+}
+@container (max-width:520px) {
+  .hx-entry {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .hx h2 {
+    font-size: 17px;
+  }
+  .hx-by {
+    margin-top: 12px;
+  }
+}
+.hx-by a:active {
+  text-decoration: underline;
+}
+@media (hover: hover) and (pointer: fine) {
+  .hx-by a:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}

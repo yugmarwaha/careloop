@@ -40,7 +40,7 @@ Sees every document staff have not hidden, newest first in a responsive grid of 
 
 For: patient.
 
-Reads their record over time: one entry per document, newest first, with who added it and every item read from it, each with its label and who verified it. A document still being read, or being checked, says so.
+Sees their name above a newest-first timeline. Each document shows its date (marked as added when only the upload day is known), type, uploader, **Open original** link and items with verification labels, reviewer and review date when verified. A document still being read, or being checked, says so.
 
 ### Messages, at `/portal/messages`
 

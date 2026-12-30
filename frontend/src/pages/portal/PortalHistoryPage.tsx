@@ -1,103 +1,148 @@
-import { useId, useMemo, useState, type ReactNode } from 'react'
-import { api, portalFileUrl, type Concern, type HistoryEntry } from '../../api/client'
-import { PageHeading, StateMessage } from '../../components'
-import { AddedBy } from './AddedBy'
+import { ArrowUpRight, BadgeCheck, Clock3, FileSearch, History, TriangleAlert } from 'lucide-react'
+import { api, portalFileUrl, type HistoryEntry, type PortalItem } from '../../api/client'
+import { PortalDocumentIcon } from './PortalDocumentIcon'
+import { usePreferences } from '../../preferences/context'
 import { ClosingNote } from './ClosingNote'
-import { DocumentStateLabel } from './DocumentStateLabel'
 import { PageState } from './PageState'
-import { PortalItem } from './PortalItem'
 import { useLoaded } from './useLoaded'
-import { documentTitle, openConcernDates } from './words'
+import { itemDetails, portalDate, portalType, documentTitle } from './words'
 import './portal.css'
+import './PortalHistoryPage.css'
 
-interface HistoryData {
-  entries: HistoryEntry[]
-  concerns: Concern[]
+async function loadHistory() {
+  const [entries, profile] = await Promise.all([api.portal.history(), api.portal.me()])
+  return { entries, name: profile.full_name }
 }
 
-async function loadHistory(): Promise<HistoryData> {
-  const [entries, concerns] = await Promise.all([api.portal.history(), api.portal.concerns()])
-  return { entries, concerns }
-}
-
-/** The patient's History page, at `/portal/history`: their record over time, one entry
- * per document, newest first, each with who added it and every item read from it, with
- * its label and who verified it. */
 export default function PortalHistoryPage() {
+  const { language, text } = usePreferences()
+  const es = language === 'es'
   return (
-    <PageState title="History" loaded={useLoaded(loadHistory)}>
-      {(data) => <History {...data} />}
+    <PageState spanish={es} title={text.navHistory} loaded={useLoaded(loadHistory)}>
+      {({ entries, name }) => (
+        <div className="portal-approved hx">
+          <header className="hx-intro">
+            <h1>{text.navHistory}</h1>
+            <p>
+              {name} · {es ? 'Más recientes primero' : 'Newest first'}
+            </p>
+          </header>
+          {entries.length === 0 ? (
+            <section className="hx-card hx-empty">
+              <History size={37} aria-hidden="true" />
+              <h2>{es ? 'Aún no hay registros' : 'No records yet'}</h2>
+              <p>
+                {es
+                  ? 'Aquí aparecerán los documentos que comparta tu clínica.'
+                  : 'Documents your clinic shares will appear here.'}
+              </p>
+            </section>
+          ) : (
+            <ol>
+              {entries.map((entry) => (
+                <Entry key={entry.document.id} entry={entry} />
+              ))}
+            </ol>
+          )}
+          <ClosingNote spanish={es} />
+        </div>
+      )}
     </PageState>
   )
 }
 
-function History({ entries, concerns }: HistoryData) {
-  const [status, setStatus] = useState('')
-  const concernDates = useMemo(() => openConcernDates(concerns), [concerns])
+function Entry({ entry: { document: doc, items } }: { entry: HistoryEntry }) {
+  const { language, text } = usePreferences()
+  const es = language === 'es'
+  const words = text.portalDocuments
+  const type = portalType(doc.doc_type, es)
+  const date = portalDate(doc.document_date, es)
+  const title = documentTitle(doc, es)
+  const original = es ? 'Abrir original' : 'Open original'
+  const state = doc.state === 'ready' ? words.verified(0, 0) : words.states[doc.state]
+  const StateIcon = doc.state === 'being_read' ? Clock3 : FileSearch
+
   return (
-    <div className="portal-page">
-      <PageHeading title="History" />
-      <p className="visually-hidden" role="status">
-        {status}
-      </p>
-      {entries.length === 0 ? (
-        <div className="card">
-          <StateMessage variant="empty" art="timeline" title="Your clinic has not added any documents yet." />
+    <li>
+      <div className="hx-date">
+        {doc.dated_by === 'upload' && words.upload + ' '}
+        <time dateTime={doc.document_date}>{date}</time>
+      </div>
+      <section className="hx-card" aria-label={title}>
+        <div className="hx-title">
+          <span className="hx-icon">
+            <PortalDocumentIcon type={doc.doc_type} size={20} />
+          </span>
+          <h2>{type}</h2>
         </div>
-      ) : (
-        <ol className="portal-timeline">
-          {entries.map((entry) => (
-            <li key={entry.document.id} className="portal-timeline__entry">
-              <Entry entry={entry}>
-                {entry.items.map((item) => (
-                  <PortalItem
-                    key={item.fact_id}
-                    item={item}
-                    level={4}
-                    concernDate={concernDates.get(item.fact_id) ?? null}
-                    onConcernSent={() => setStatus('Sent to your clinic.')}
-                  />
-                ))}
-              </Entry>
-            </li>
-          ))}
-        </ol>
-      )}
-      <ClosingNote />
-    </div>
+        <div className="hx-by">
+          <span>
+            {words.added} {doc.added_by_name}, {text.roles[doc.added_by_role]}
+          </span>
+          <a
+            href={portalFileUrl(doc.id)}
+            target="_blank"
+            rel="noreferrer"
+            aria-label={`${original} · ${title}`}
+          >
+            {original}
+            <ArrowUpRight size={16} aria-hidden="true" />
+          </a>
+        </div>
+        {(doc.state !== 'ready' || !items.length) && (
+          <div className="hx-processing">
+            <StateIcon size={18} aria-hidden="true" />
+            {state}
+          </div>
+        )}
+        {items.map((item) => (
+          <HistoryItem key={item.fact_id} item={item} es={es} />
+        ))}
+      </section>
+    </li>
   )
 }
 
-function Entry({ entry, children }: { entry: HistoryEntry; children: ReactNode[] }) {
-  const titleId = useId()
-  const { document } = entry
+function HistoryItem({ item, es }: { item: PortalItem; es: boolean }) {
+  const verified = item.verification === 'verified'
+  const Icon = verified ? BadgeCheck : Clock3
+  const reviewer = [item.verified_by_name, item.verified_at && portalDate(item.verified_at, es)]
+    .filter(Boolean)
+    .join(', ')
+  const { text } = usePreferences()
+  const details = itemDetails(item, es)
+
   return (
-    <section className="card portal-entry" aria-labelledby={titleId}>
-      <header className="portal-entry__head">
-        <h2 id={titleId} className="portal-entry__title">
-          <a href={portalFileUrl(document.id)} target="_blank" rel="noreferrer">
-            {documentTitle(document)}
-          </a>
-        </h2>
-        <p className="portal-entry__meta">
-          <AddedBy document={document} />
-        </p>
-      </header>
-      {document.state === 'being_read' && (
-        <p className="portal-entry__state">
-          <DocumentStateLabel state="being_read" />
-          <span>Your clinic is still reading this document. What it says will show here.</span>
-        </p>
+    <article className="hx-entry" aria-label={item.name}>
+      <div>
+        <strong lang="en">{item.name}</strong>
+        {details.length > 0 && <p>{details.join(' · ')}</p>}
+        {item.amount_hidden && <p>{text.portalRecord.hidden}</p>}
+      </div>
+      <div>
+        <div className={verified ? 'hx-check' : 'hx-check hx-pending'}>
+          <Icon size={16} aria-hidden="true" />
+          {verified ? text.portalHome.verified : text.portalHealth.filters.not_yet_verified}
+        </div>
+        {verified ? (
+          <>
+            {reviewer && <small>{reviewer}</small>}
+            {item.corrected && <small>{text.portalRecord.correction}</small>}
+          </>
+        ) : (
+          <small>
+            {es
+              ? 'Tu médico aún no ha confirmado este dato.'
+              : 'Your clinician has not confirmed this item yet.'}
+          </small>
+        )}
+      </div>
+      {item.in_open_conflict && (
+        <div className="hx-conflict">
+          <TriangleAlert size={16} aria-hidden="true" />
+          {text.portalRecord.conflict}
+        </div>
       )}
-      {document.state === 'checking' && (
-        <p className="portal-entry__state">
-          <DocumentStateLabel state="checking" />
-        </p>
-      )}
-      {document.state === 'ready' && children.length === 0 && (
-        <p className="portal-entry__state portal-empty">No items were read from it.</p>
-      )}
-      {children.length > 0 && <div className="portal-entry__items">{children}</div>}
-    </section>
+    </article>
   )
 }
