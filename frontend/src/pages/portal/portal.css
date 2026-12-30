@@ -427,8 +427,7 @@
   font-size: var(--text-14);
   color: var(--color-ink-muted);
   background: var(--color-surface-subtle);
-  border-left: 3px solid var(--color-border-strong);
-  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  border-radius: var(--radius-md);
   overflow-wrap: anywhere;
 }
 
@@ -442,7 +441,6 @@
   color: var(--color-caution-text);
   background: var(--color-caution-bg);
   border-radius: var(--radius-md);
-  box-shadow: inset 3px 0 0 var(--color-caution-border);
 }
 
 .portal-item__conflict svg {
