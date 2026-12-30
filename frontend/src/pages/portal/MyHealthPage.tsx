@@ -154,7 +154,6 @@ function Health({ me, record, overview, concerns }: HealthData) {
           <div className="health-heading">
             <Icon size={19} aria-hidden="true" />
             <h2 id={id}>{title}</h2>
-            <span>{items.length.toLocaleString(language)}</span>
           </div>
           {!items.length
             ? <p className="health-empty">{empty ? words.empty(title) : words.filtered(title)}</p>

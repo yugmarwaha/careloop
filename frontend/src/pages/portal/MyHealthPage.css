@@ -147,14 +147,6 @@
   margin: 0;
 }
 
-.health-heading span {
-  margin-left: auto;
-  font-size: 13px;
-  background: var(--health-tint);
-  border-radius: 20px;
-  padding: 1px 8px;
-}
-
 .health-tests {
   margin: 0;
   padding: 0;

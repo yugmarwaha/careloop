@@ -23,7 +23,7 @@ Keep the identity visible across switches. Show the selected control visually an
 
 ## Categories
 
-Show verification counts, Print and the verification filter above a row of category buttons. Each has an icon, label and filtered count. Start with Medicines. Show only the selected category, with the verified entries first, instead of the alternatives of a long page or a list beside an inspector.
+Show verification counts, Print and the verification filter above a row of category buttons. Each has an icon, label and filtered count. Do not repeat the count in the category’s own heading. Start with Medicines. Show only the selected category, with the verified entries first, instead of the alternatives of a long page or a list beside an inspector.
 
 Keep the category selected when filtering, including when it has no matches. Keep all five categories accessible on narrow screens. Preserve source links, concern actions, verification and conflict labels, hidden unverified amounts and full print coverage as described in the [portal spec](../specs/patient-portal.md).
 
