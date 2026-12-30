@@ -2,22 +2,8 @@
   --account-accent: var(--color-brand-loop-ink);
   --account-tint: color-mix(in srgb, var(--account-accent) 9%, var(--color-surface));
   container-type: inline-size;
-  width: min(906px, 100% - 2 * clamp(16px, 4vw, 48px));
-  margin-inline: auto;
-  padding-block: clamp(20px, 4vw, 52px);
   line-height: 1.5;
   overflow-wrap: anywhere;
-}
-
-.account-page .page-heading {
-  margin-bottom: 26px;
-}
-
-.account-page h1 {
-  font-size: clamp(1.6875rem, 3vw, 2.125rem);
-  font-weight: 650;
-  line-height: 1.3;
-  letter-spacing: -0.04em;
 }
 
 .account-page__grid {

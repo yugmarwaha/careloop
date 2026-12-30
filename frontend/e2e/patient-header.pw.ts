@@ -93,3 +93,27 @@ for (const view of ['saved', 'worklist']) {
     }
   })
 }
+
+test('the chart reserves the initials before patient identity loads', async ({ page }) => {
+  let release!: () => void
+  const pending = new Promise<void>(resolve => { release = resolve })
+  await page.route('**/api/auth/me', route => route.fulfill({ json: {
+    id: 1, email: 'demo@clinic.example', full_name: 'Demo Clinician', role: 'clinician',
+  } }))
+  await page.route('**/api/patients/5/*', route => route.fulfill({ json: [] }))
+  await page.route('**/api/patients/5', async route => {
+    await pending
+    await route.fulfill({ json: {
+      id: 5, full_name: 'Jo Lee', mrn: 'SYN-005', age: 50, sex: null, date_of_birth: null,
+      waiting_count: 0, reading_document_count: 0, failed_document_count: 0,
+      open_conflict_count: 0, open_concern_count: 0, summary_status: 'none',
+    } })
+  })
+  await page.goto('/patients/5/documents')
+  const title = page.locator('.patient-header h1')
+  await expect(title).toHaveText('Patient')
+  const initial = (await title.boundingBox())!
+  release()
+  await expect(title).toHaveText('Jo Lee')
+  expect((await title.boundingBox())!.x).toBeCloseTo(initial.x, 0)
+})

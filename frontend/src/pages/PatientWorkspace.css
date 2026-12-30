@@ -44,8 +44,8 @@
 
 .app-shell--rounds:has(.patient-workspace) { container-type: inline-size; }
 .patient-workspace {
-  --chart-gutter: max(var(--space-8), (100cqi - 1180px) / 2);
-  max-width: 1180px;
+  --chart-gutter: max(var(--workspace-gutter), (100cqi - var(--workspace-width)) / 2);
+  max-width: var(--workspace-width);
   margin-inline: auto;
   --color-accent: var(--color-brand-loop-ink);
   --color-accent-tint: color-mix(in srgb, var(--color-brand-loop-ink) 10%, var(--color-surface));
@@ -77,7 +77,12 @@
 .patient-workspace .tab-nav__tab:nth-last-child(2) { margin-left: auto; }
 .patient-workspace .tab-nav__tab::after { display: none; }
 .patient-workspace .tab-nav__tab:hover { background: var(--color-accent-tint); }
-.patient-workspace .tab-nav__tab[aria-current='page'] { background: #10484a; color: white; }
+/* The fill marks the current tab. A heavier label would move every following tab. */
+.patient-workspace .tab-nav__tab[aria-current='page'] {
+  background: #10484a;
+  color: white;
+  font-weight: var(--weight-medium);
+}
 .patient-workspace .tab-nav__tab[aria-current='page'] .tab-nav__icon { color: currentColor; }
 .patient-workspace .tab-nav__tab[aria-current='page']:focus-visible { outline-color: white; }
 :root[data-theme='dark'] .patient-workspace .tab-nav__tab[aria-current='page'] {

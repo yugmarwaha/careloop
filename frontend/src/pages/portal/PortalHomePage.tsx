@@ -44,7 +44,7 @@ async function loadHome(): Promise<HomeData> {
 export default function PortalHomePage() {
   const { text, language } = usePreferences()
   return (
-    <PageState title={text.navHome} loaded={useLoaded(loadHome)} spanish={language === 'es'}>
+    <PageState home title={text.navHome} loaded={useLoaded(loadHome)} spanish={language === 'es'}>
       {(data) => <Home {...data} />}
     </PageState>
   )

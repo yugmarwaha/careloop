@@ -2,21 +2,19 @@
   --line: var(--color-border);
   --card: var(--color-surface);
   --muted: var(--color-ink-muted);
-  max-width: 1160px;
-  margin: auto;
   line-height: 1.45;
   overflow-wrap: anywhere;
   container-type: inline-size;
 }
 
-.users-head :is(h1,h2) {
+.users-head h2 {
   margin: 0;
   line-height: 1.22;
   letter-spacing: -.03em;
   font-size: 20px;
   font-weight: 640;
 }
-.users-head h1 { font-size: clamp(26px,3vw,34px) }
+.users-head h1 { display: flex; align-items: center; gap: 12px; flex-wrap: wrap }
 .users-head h1 span {
   display: inline-block;
   font-size: 14px;
@@ -27,8 +25,7 @@
   background: var(--card);
   color: var(--muted);
   padding: 4px 9px;
-  vertical-align: middle;
-  margin-left: 6px;
+  line-height: 1.2;
 }
 
 .users-head, .users-actions, .users-person, .users-detail dl div,
@@ -38,7 +35,10 @@
   gap: 10px;
 }
 .users-head, .users-detail dl div { justify-content: space-between; flex-wrap: wrap }
-.admin-users > .users-head { margin-bottom: 24px }
+.admin-users > .users-head { align-items: flex-start; align-content: flex-start }
+@container (max-width: 330px) {
+  .admin-users > .users-head { flex-direction: column; gap: 8px }
+}
 .admin-users button {
   height: auto;
   font-size: 14px;

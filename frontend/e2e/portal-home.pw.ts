@@ -34,14 +34,19 @@ test('a patient retries Home and opens Updates and Documents by keyboard on a ph
   })
   await page.goto('/portal')
   await expect(page.locator('.state-message__skeleton')).toBeVisible()
+  const greeting = page.locator('main h1')
+  const headingTop = (await greeting.boundingBox())!.y
+  await expect(greeting).toHaveCSS('text-align', 'center')
   await page.screenshot({ path: info.outputPath('home-loading.png') })
   release()
   const retry = page.getByRole('button', { name: 'Try again' })
   await expect(retry).toBeVisible()
+  expect((await greeting.boundingBox())!.y).toBe(headingTop)
   await page.screenshot({ path: info.outputPath('home-error.png') })
   available = true
   await retry.press('Enter')
   await expect(page.getByRole('button', { name: 'Health', pressed: true })).toBeVisible()
+  expect((await greeting.boundingBox())!.y).toBe(headingTop)
   const updates = page.getByRole('button', { name: 'Updates' })
   await updates.press('Enter')
   await expect(updates).toBeFocused()
@@ -103,3 +108,67 @@ test('document concerns preserve the draft and send only after review', async ({
   await expect(page.getByText(/You told the clinic about this on/)).toBeFocused()
   expect(requests).toEqual([{ document_id: 42, message: 'Please check this date.' }])
 })
+
+for (const width of [1600, 390]) {
+  test(`portal headings stay aligned across loading, retries and pages at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 })
+    const patient = { id: 8, full_name: 'María Cruz', email: 'demo@patient.example', role: 'patient' }
+    await page.route('**/api/auth/me', route => route.fulfill({ json: patient }))
+    const documents = [{
+      id: 42, filename: 'SYN-42.pdf', doc_type: 'lab_report', document_date: '2026-10-02', dated_by: 'document',
+      added_at: '2026-10-03T00:00:00Z', added_by_name: 'Jo Smith', added_by_role: 'nurse', state: 'checking',
+    }]
+    const responses = {
+      me: { ...patient, counts: { verified: 1, not_yet_verified: 0 } },
+      record: { medicines: [], stopped_medicines: [], allergies: [], conditions: [], test_results: [] },
+      overview: null, concerns: [], history: [],
+    }
+    for (const [path, json] of Object.entries(responses)) {
+      await page.route('**/api/portal/' + path, route => route.fulfill({ json }))
+    }
+    let release!: () => void
+    const pending = new Promise<void>(resolve => { release = resolve })
+    let available = false
+    await page.route('**/api/portal/documents', async route => {
+      if (available) return route.fulfill({ json: documents })
+      await pending
+      await route.fulfill({ status: 503, json: { detail: 'Unavailable' } })
+    })
+    const heading = async () => page.locator('main h1').evaluate(node => {
+      const { x, y, height } = node.getBoundingClientRect()
+      const { fontSize, textAlign } = getComputedStyle(node)
+      return { x, y, height, fontSize, textAlign }
+    })
+    await page.goto('/portal/documents')
+    await expect(page.locator('.state-message__skeleton')).toBeVisible()
+    const initial = await heading()
+    release()
+    const retry = page.getByRole('button', { name: 'Try again' })
+    await expect(retry).toBeVisible()
+    expect(await heading()).toEqual(initial)
+    available = true
+    await retry.click()
+    const grid = page.locator('.portal-documents__grid')
+    await expect(grid).toBeVisible()
+    expect(await heading()).toEqual(initial)
+    const { y, width: frame } = (await grid.boundingBox())!
+    for (const [name, selector] of [
+      ['My health', '.health-filter'], ['History', '.hx-empty'], ['Messages', '.pm-empty'],
+    ]) {
+      await page.getByRole('navigation').getByRole('link', { name }).click()
+      const content = page.locator(selector)
+      await expect(content).toBeVisible()
+      expect(await heading()).toEqual(initial)
+      expect((await page.locator('main > .portal-approved').boundingBox())!.width).toBe(frame)
+      // Phone subtitles and the print action may wrap onto extra lines.
+      if (width === 1600) expect((await content.boundingBox())!.y).toBeCloseTo(y, 0)
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
+    }
+    documents.length = 0
+    await page.getByRole('navigation').getByRole('link', { name: 'Documents' }).click()
+    const empty = page.locator('.portal-documents > .card')
+    await expect(empty).toBeVisible()
+    expect(await heading()).toEqual(initial)
+    if (width === 1600) expect((await empty.boundingBox())!.y).toBeCloseTo(y, 0)
+  })
+}

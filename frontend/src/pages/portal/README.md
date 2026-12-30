@@ -20,6 +20,6 @@ Every word a patient reads is fixed here, the document's own text, or a fact's v
 | `PortalArt.tsx` | Home's illustration, drawn in code: a record card with a heart, a pulse line and a clinician's check, coloured by the `.pa-*` classes. |
 | `useLoaded.ts`, `PageState.tsx` | What every portal page does first: load its data once, keep the answer or the error, and show the heading with loading, or the error with **Try again**, until it is there. |
 | `words.ts` | Localized dates and document types (`portalDate`, `portalType`) and words built from data, including `itemDetails`, `amount`, `documentTitle` ("Lab report, 2 Oct 2026") and `openConcernDates`. |
-| `portal.css` | The Home switcher, overview illustration, document grid, shared item and verification labels, disclaimer and print rules. |
+| `portal.css` | Shared intro spacing, centered Home layout and switcher, overview illustration, document grid, shared item and verification labels, disclaimer and print rules. |
 | `portal.testing.ts` | For the tests: `portalItem`, a record, a profile and an overview, `portalDocument`, and `fakePortal`, a fake backend for a signed-in patient that records each request. |
 | `*.test.tsx` | Each page and component against `fakePortal`. |

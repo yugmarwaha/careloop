@@ -5,21 +5,12 @@
   --hx-gap: clamp(17px, 2.3vw, 26px);
   --hx-line: var(--color-border);
   --hx-muted: var(--color-ink-muted);
-  max-width: 1010px;
-  padding: clamp(23px, 3.7vw, 52px) clamp(15px, 3.6vw, 48px) 24px;
-  margin: auto;
   container-type: inline-size;
   overflow-wrap: anywhere;
   line-height: 1.5;
 }
 .hx :is(h1, h2, p, ol) {
   margin: 0;
-}
-.hx h1 {
-  font-size: clamp(27px, 3vw, 34px);
-  letter-spacing: -0.035em;
-  font-weight: 660;
-  line-height: 1.2;
 }
 .hx h2 {
   font-size: 19px;
@@ -54,14 +45,6 @@
   align-items: center;
   gap: 6px;
   font-weight: 600;
-}
-.hx-intro {
-  text-align: center;
-  margin-bottom: 26px;
-}
-.hx-intro p {
-  margin-top: 8px;
-  font-size: 15px;
 }
 .hx-card {
   background: var(--color-surface);

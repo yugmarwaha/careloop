@@ -236,7 +236,12 @@ export default function PatientListPage() {
       <header className="rounds-hero">
         <Wave />
         <div>
-          <h1>{title}</h1>
+          {/* Share a grid cell so every list reserves the tallest translated title. */}
+          <div className="rounds-title">
+            {[labels.heading, labels.directory, labels.savedTitle].map(label =>
+              label === title ? <h1 key={label}>{label}</h1> : <span key={label} aria-hidden="true">{label}</span>,
+            )}
+          </div>
           {queue.length > 0 && <SearchBox value={query} onChange={setQuery} />}
           {!empty && createPatient}
         </div>

@@ -124,9 +124,31 @@
   padding: 24px 0;
 }
 .rounds-wave { opacity: .42; position: absolute; width: 61%; height: 153px; top: -28px; right: 0; pointer-events: none }
-.rounds-hero > div, .rounds-sheet { width: min(1180px,93%); margin: auto; position: relative }
-.rounds-hero > div { display: grid; grid-template-columns: 1fr 39% .87fr; align-items: center; gap: 12px; min-height: 46px }
-.rounds-hero h1 { font-size: 30px; color: white; line-height: 1.2; margin: 0; letter-spacing: -.04em }
+.rounds-hero > div, .rounds-sheet {
+  width: min(var(--workspace-width), 100% - 2 * var(--workspace-gutter));
+  margin: auto;
+  position: relative;
+}
+.rounds-hero > div {
+  display: grid;
+  grid-template-columns: 1fr 39% .87fr;
+  /* The optional search wraps to a second row and disappears on empty lists. */
+  grid-template-rows: minmax(46px, auto);
+  align-items: center;
+  gap: 12px;
+}
+.rounds-title { display: grid; min-width: 0; font-size: 30px }
+.rounds-title > * {
+  grid-area: 1 / 1;
+  margin: 0;
+  font-size: inherit;
+  font-weight: var(--weight-semibold);
+  color: white;
+  line-height: 1.2;
+  letter-spacing: -.04em;
+  overflow-wrap: anywhere;
+}
+.rounds-title span { visibility: hidden }
 .rounds-hero .button {
   background: #e1f8ef;
   color: #103e39;
@@ -282,7 +304,7 @@
 }
 @container (max-width: 660px) {
   .rounds-hero { padding-block: 16px }
-  .rounds-hero h1 { font-size: 23px }
+  .rounds-title { font-size: 23px }
   .rounds-hero .button { padding: 6px 10px; font-size: 13px }
   .rounds-controls { padding: 12px; gap: 8px }
   .rounds-filters { width: 100% }

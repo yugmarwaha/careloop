@@ -2,9 +2,6 @@
   --health-accent: var(--color-brand-loop-ink);
   --health-tint: color-mix(in srgb, var(--health-accent) 10%, var(--color-surface));
   container-type: inline-size;
-  max-width: 1100px;
-  margin: auto;
-  padding: clamp(19px, 4vw, 54px) clamp(16px, 4vw, 48px) 20px;
   font-size: 15px;
   line-height: 1.5;
   overflow-wrap: anywhere;
@@ -27,18 +24,6 @@
 
 .health-header .page-heading { margin: 0; }
 
-.health-header h1 {
-  margin: 0;
-  font-size: clamp(28px, 3vw, 34px);
-  line-height: 1.2;
-  letter-spacing: -.04em;
-}
-
-.health-header p {
-  margin: 5px 0 0;
-  color: var(--color-ink-subtle);
-}
-
 .health-header .button {
   min-height: 38px;
   padding-inline: 14px;
@@ -50,7 +35,7 @@
   flex-wrap: wrap;
   width: fit-content;
   min-width: 0;
-  margin: 24px 0 18px;
+  margin: 0 0 18px;
   padding: 4px;
   gap: 2px;
   background: var(--color-border);
@@ -251,7 +236,6 @@
 
 @container (max-width: 680px) {
   .health-header { align-items: start; }
-  .health-header p { font-size: 13px; }
   .health-header .button { padding-inline: 9px; }
   .health-filter span { padding: 8px 7px; font-size: 13px; }
   .health-categories { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }

@@ -80,3 +80,63 @@ test('long duplicate names leave room for assignments and confirmation on phones
   await expect(dialog.getByRole('button', { name: 'Remove access' })).toBeInViewport({ ratio: 1 })
   expect(await dialog.evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true)
 })
+
+for (const [width, rail, language] of [
+  [1600, 'default', 'en'], [1440, 'collapsed', 'en'], [1170, '360', 'es'], [390, 'default', 'en'], [320, 'default', 'es'],
+] as const) {
+  test(`admin pages share an origin at ${width}px with ${rail} rail in ${language}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 })
+    await page.addInitScript(({ rail, language }) => {
+      localStorage.setItem('careloop.language', language)
+      if (rail === 'collapsed') localStorage.setItem('careloop.rail', rail)
+      if (rail === '360') localStorage.setItem('careloop.railWidth', rail)
+    }, { rail, language })
+    let release!: () => void
+    const waiting = new Promise<void>(resolve => { release = resolve })
+    await page.route('**/api/admin/users', async route => {
+      await waiting
+      await route.fulfill({ json: [admin, nurse] })
+    })
+    await page.route('**/api/admin/patients', route => route.fulfill({ json: [patient] }))
+    await page.route('**/api/admin/patients/7/assignments', route => route.fulfill({ json: [] }))
+    await page.route('**/api/audit?*', route => route.fulfill({ json: Array.from({ length: 51 }, (_, i) => ({
+      id: 51 - i, created_at: '2026-04-05T10:00:00Z', action: 'user.created', actor_name: admin.full_name,
+    })) }))
+    const geometry = (selector: string) => page.locator(selector).evaluate(async element => {
+      await document.fonts.ready
+      const { x, y, width } = element.getBoundingClientRect()
+      return { x, y, width }
+    })
+    await page.goto('/admin')
+    const title = await geometry('main h1')
+    const action = await geometry('.users-head > button')
+    release()
+    const panel = await geometry('.users-columns')
+    expect(await geometry('.users-head > button')).toEqual(action)
+    const railPosition = await geometry('.app-rail')
+    const linkOffsets = () => page.locator('.app-rail__item').evaluateAll(links =>
+      links.map(link => (link as HTMLElement).offsetLeft))
+    const offsets = await linkOffsets()
+    for (const [path, selector] of [
+      ['/admin/access', '.access-card'], ['/admin/audit', '.audit-controls'],
+      ['/admin', '.users-columns'], ['/account', '.account-page__grid'],
+    ]) {
+      if (path === '/account') {
+        await page.locator('.account__button').click()
+        await page.locator('a[href="/account"]').click()
+      } else {
+        await page.locator(`.app-rail a[href="${path}"]`).click()
+      }
+      const body = await geometry(selector)
+      const heading = await geometry('main h1')
+      expect(heading.x).toBeCloseTo(title.x, 0)
+      expect(heading.y).toBeCloseTo(title.y, 0)
+      expect(body.x).toBeCloseTo(panel.x, 0)
+      expect(body.width).toBeCloseTo(panel.width, 0)
+      if (width !== 320) expect(body.y).toBeCloseTo(panel.y, 0)
+      expect(await geometry('.app-rail')).toEqual(railPosition)
+      expect(await linkOffsets()).toEqual(offsets)
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
+    }
+  })
+}

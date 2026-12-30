@@ -32,7 +32,7 @@ export function PatientHeader({
           aria-label={back} title={back}>
           <ArrowLeft size={17} aria-hidden="true" />
         </Link>
-        {patient && <span className="patient-header__avatar" aria-hidden="true">{initials(patient.full_name)}</span>}
+        <span className="patient-header__avatar" aria-hidden="true">{patient && initials(patient.full_name)}</span>
         <PageHeading title={patient?.full_name ?? 'Patient'} documentTitle={documentTitle} />
         {patient && <SavePatient id={patient.id} name={patient.full_name} />}
       </div>

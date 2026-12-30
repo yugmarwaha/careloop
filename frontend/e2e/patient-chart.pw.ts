@@ -128,3 +128,56 @@ for (const role of ['clinician', 'nurse']) {
     expect(await page.evaluate(() => window.scrollY)).toBe(top)
   })
 }
+
+for (const [width, language] of [[1440, 'en'], [1170, 'es'], [390, 'en'], [320, 'en'], [320, 'es']] as const) {
+  test(`staff views keep the same gutters and controls at ${width}px in ${language}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 850 })
+    await page.addInitScript(lang => localStorage.setItem('careloop.language', lang), language)
+    await page.route(url => url.pathname.startsWith('/api/'), route => {
+      const key = new URL(route.request().url()).pathname.slice(5)
+      return responses.has(key) ? route.fulfill({ json: responses.get(key) }) : route.fulfill({ status: 404 })
+    })
+    const positions = (selector: string) => page.locator(selector).evaluateAll(async nodes => {
+      await document.fonts.ready
+      return nodes.map(node => {
+        const { x, y, width, height } = node.getBoundingClientRect()
+        return [x, y, width, height]
+      })
+    })
+    await page.goto('/patients')
+    await expect(page.getByRole('rowheader')).toContainText(patient.full_name)
+    await page.locator('.save-patient').click()
+    const header = '.rounds-hero h1, .rounds-hero input, .rounds-hero .button, .rounds-sheet'
+    const [title, search, add, sheet] = await positions(header)
+    for (const view of ['all', 'saved']) {
+      const link = page.locator(`.app-rail a[href="/patients?view=${view}"]`)
+      await link.click()
+      await expect(link).toHaveAttribute('aria-current', 'page')
+      const [nextTitle, nextSearch, nextAdd, nextSheet] = await positions(header)
+      expect(nextTitle.slice(0, 2)).toEqual(title.slice(0, 2))
+      expect(nextSearch).toEqual(search)
+      expect(nextAdd).toEqual(add)
+      expect(nextSheet.slice(0, 3)).toEqual(sheet.slice(0, 3))
+    }
+
+    // Empty Saved hides the search. The heading and Add patient stay where they were.
+    await page.locator('.save-patient').click()
+    await expect(page.locator('.rounds-hero input')).toHaveCount(0)
+    const [emptyTitle, emptyAdd] = await positions(header)
+    expect(emptyTitle.slice(0, 2)).toEqual(title.slice(0, 2))
+    expect(emptyAdd).toEqual(add)
+    await page.goto('/patients/5/conflicts')
+    await expect(page.locator('.allergy-band--caution')).toBeVisible()
+    const chart = '.patient-header, .tab-nav__tab'
+    const baseline = await positions(chart)
+    expect(baseline[0][0]).toBeCloseTo(sheet[0], 0)
+    expect(baseline[0][2]).toBeCloseTo(sheet[2], 0)
+    for (const path of ['documents', 'facts', 'timeline', 'summary', 'patient-overview', 'conflicts']) {
+      const tab = page.locator(`.tab-nav__tab[href="/patients/5/${path}"]`)
+      await tab.click()
+      await expect(tab).toHaveAttribute('aria-current', 'page')
+      expect(await positions(chart)).toEqual(baseline)
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
+    }
+  })
+}
