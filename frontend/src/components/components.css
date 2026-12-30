@@ -259,8 +259,9 @@
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 18%, transparent);
 }
 
+/* !important because the longer input selectors above, and a screen's own, outrank it. */
 .field [aria-invalid='true'] {
-  border-color: var(--color-caution-border);
+  border-color: var(--color-caution-border) !important;
 }
 
 input[type='checkbox'],

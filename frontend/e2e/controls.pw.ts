@@ -70,3 +70,20 @@ test('the calendar picks a birth year directly and Escape leaves the dialog open
   await expect(form.getByRole('grid')).toHaveCount(0)
   await expect(form).toBeVisible()
 })
+
+test('an invalid field keeps its amber edge', async ({ page }) => {
+  await signIn(page, 'clinician')
+  await page.route('**/api/patients', route => route.fulfill({ json: [] }))
+  await page.goto('/patients')
+  await page.getByRole('button', { name: 'Add patient' }).click()
+  const field = page.getByRole('dialog', { name: 'Create patient' }).getByRole('textbox').first()
+  await field.evaluate(el => el.setAttribute('aria-invalid', 'true'))
+  const amber = await page.evaluate(() => {
+    const probe = document.body.appendChild(document.createElement('i'))
+    probe.style.color = 'var(--color-caution-border)'
+    const color = getComputedStyle(probe).color
+    probe.remove()
+    return color
+  })
+  await expect(field).toHaveCSS('border-top-color', amber)
+})
