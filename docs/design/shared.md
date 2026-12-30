@@ -19,7 +19,7 @@
 | Administrator | Users, Patient access, Audit log |
 | Clinician and nurse | Worklist, Patients, Saved |
 
-These labels give context for each workspace review. The administrator review still needs to settle whether the three sections stay on one page or become separate destinations.
+See the [administrator review](admin.md) for the three administrator destinations.
 
 **Account menu.** Anchor the initials, name, role and chevrons at the bottom of the sidebar. Open a rounded popover above the trigger. Show the full identity and email, a close button, My account, language and appearance controls, then Log out. A long name may truncate in the trigger and must wrap in the popover.
 

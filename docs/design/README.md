@@ -9,7 +9,7 @@ Start here before changing the frontend. The tables track the current review. Ma
 | [Administrator](admin.md) | Accounts, access and auditing |
 | [Clinicians and nurses](staff.md) | Staff worklists and patient charts |
 
-[Existing staff approvals](staff-baseline.md) provide context for the staff review. They do not count as approval for this round.
+See the [staff review](staff.md) for which [previously approved screens](staff-baseline.md) to keep and which controls still need review.
 
 ## Review independent flows in parallel
 
