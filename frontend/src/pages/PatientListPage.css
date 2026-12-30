@@ -121,7 +121,7 @@
   position: relative;
   overflow: hidden;
   background: var(--ocean);
-  padding: 26px 0 85px;
+  padding: 24px 0;
 }
 .rounds-wave { opacity: .42; position: absolute; width: 61%; height: 153px; top: -28px; right: 0; pointer-events: none }
 .rounds-hero > div, .rounds-sheet { width: min(1180px,93%); margin: auto; position: relative }
@@ -143,10 +143,15 @@
   background: var(--color-surface);
   border-radius: 17px;
   box-shadow: 0 8px 28px #1c39360a,0 1px 3px #10232110;
-  margin-top: -59px;
+  margin-top: var(--space-5);
 }
-.rounds-controls, .rounds-picks { display: flex; align-items: center; gap: 10px; flex-wrap: wrap }
-.rounds-controls { padding: 18px 24px; font-size: 14px }
+.rounds-sheet > .state-message, .rounds-sheet > section > .state-message:not(.state-message--art) {
+  margin: 0;
+  padding: clamp(18px, 3cqi, 28px);
+}
+.rounds-controls, .rounds-picks, .rounds-filters { display: flex; align-items: center; gap: 10px; flex-wrap: wrap }
+.rounds-controls { padding: 14px 18px; font-size: 14px }
+.rounds-filters { gap: 8px; max-width: 100% }
 .rounds-picks { gap: 2px; margin-right: auto }
 .rounds-picks button {
   padding: 9px 10px;
@@ -191,8 +196,8 @@
 .rounds-compare th, .rounds-compare td { padding: 12px; border-top: 1px solid var(--line); height: 78px }
 .rounds-compare th { width: 32%; padding-left: 20px; font-weight: 500 }
 .rounds-compare td:last-child { width: 64px; padding-right: 20px }
-.rounds-compare tr:last-child > :first-child { border-bottom-left-radius: 17px }
-.rounds-compare tr:last-child > :last-child { border-bottom-right-radius: 17px }
+.rounds-compare tbody tr:last-child > :first-child { border-bottom-left-radius: 17px }
+.rounds-compare tbody tr:last-child > :last-child { border-bottom-right-radius: 17px }
 .rounds-person { display: grid; grid-template-columns: 24px 36px 1fr; gap: 12px; align-items: center }
 .rounds-person small, .rounds-summary, .rounds-compare time { display: block; color: var(--color-ink-muted); font-size: 13px }
 .rounds-person a { color: var(--color-ink); font-size: 16px; font-weight: 600; text-decoration: none; overflow-wrap: anywhere }
@@ -203,7 +208,7 @@
 .rounds-reveal[aria-expanded=true] svg { transform: rotate(90deg); color: var(--rounds-ink) }
 .rounds-compare tr:is(.rounds-open,.rounds-details) > *, .rounds-compare tr:has(.rounds-reveal):hover > * { background: var(--tinted) }
 .rounds-compare tr:is(.rounds-open,.rounds-details) > :first-child { box-shadow: inset 3px 0 var(--rounds-ink) }
-.rounds-compare .rounds-details td { border: 0; padding: 0 28px 22px 56px }
+.rounds-compare .rounds-details td { border: 0; height: auto; padding: 0 24px 20px 56px }
 .patient-brief { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,2fr); gap: 28px; align-items: center; overflow-wrap: anywhere }
 .patient-brief p { margin: 0; color: var(--color-ink-muted); font-size: 14px; line-height: 1.5 }
 .patient-brief > div:first-child a, .patient-brief button {
@@ -221,9 +226,17 @@
   border: 0;
   cursor: pointer;
 }
-.patient-brief > div:first-child p { font: 21px/1.35 Georgia,serif; color: var(--color-ink); letter-spacing: -.3px }
+.patient-brief > div:first-child p { font-size: 16px; line-height: 1.5; color: var(--color-ink) }
 .patient-brief > div:last-child:not(:empty) { border-left: 1px solid var(--line); padding-left: 6%; display: grid; gap: 12px }
-.patient-brief:has(> div:last-child:empty) { grid-template-columns: minmax(0,1fr) }
+.patient-brief:has(> div:last-child:empty) { display: block }
+.patient-brief:has(> div:last-child:empty) > div:first-child {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+}
+.patient-brief:has(> div:last-child:empty) p { flex: 1 1 280px }
+.patient-brief:has(> div:last-child:empty) a { margin-top: 0 }
 .patient-brief > div:last-child p { padding: 12px }
 .patient-brief > div:last-child a {
   display: grid;
@@ -242,9 +255,6 @@
 .patient-brief span { color: var(--color-ink-muted); font-size: 13px }
 .patient-brief span svg { vertical-align: middle; margin-right: 6px }
 .brief-loading { min-height: 96px; background: var(--tinted) }
-@container (max-width: 1130px) {
-  .rounds-picks { width: 100% }
-}
 @container (max-width: 919px) {
   .rounds-hero > div { grid-template-columns: minmax(0,1fr) auto }
   .worklist__search { grid-column: 1/-1; grid-row: 2 }
@@ -264,11 +274,12 @@
   .patient-brief > div:last-child:not(:empty) { border: 0; padding: 0 }
 }
 @container (max-width: 660px) {
-  .rounds-hero { padding-top: 14px; padding-bottom: 77px }
+  .rounds-hero { padding-block: 16px }
   .rounds-hero h1 { font-size: 23px }
   .rounds-hero .button { padding: 6px 10px; font-size: 13px }
   .rounds-controls { padding: 12px; gap: 8px }
-  .rounds-controls label { flex: 1; min-width: 0 }
+  .rounds-filters { width: 100% }
+  .rounds-controls label { flex: 1 1 128px; min-width: 0 }
   .rounds-controls select { width: 100%; font-size: 13px }
   .rounds-picks button { padding: 7px; font-size: 13px }
   .rounds-person { grid-template-columns: 24px 1fr; gap: 6px }

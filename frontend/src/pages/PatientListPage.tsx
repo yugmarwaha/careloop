@@ -249,18 +249,20 @@ export default function PatientListPage() {
                   </button>
                 })}
               </div>
-              <label>
-                <CalendarDays aria-hidden="true" size={15} />
-                <select value={period} aria-label={labels.received} onChange={e => setPeriod(e.target.value)}>
-                  {(['any','today','yesterday'] as const).map(key => <option key={key} value={key}>{labels[key]}</option>)}
-                </select>
-              </label>
-              <label>
-                <ArrowUpDown aria-hidden="true" size={15} />
-                <select value={order} aria-label={labels.sort} onChange={e => setOrder(e.target.value)}>
-                  {(['newest','oldest','az','za'] as const).map(key => <option key={key} value={key}>{labels[key]}</option>)}
-                </select>
-              </label>
+              <div className="rounds-filters">
+                <label>
+                  <CalendarDays aria-hidden="true" size={15} />
+                  <select value={period} aria-label={labels.received} onChange={e => setPeriod(e.target.value)}>
+                    {(['any','today','yesterday'] as const).map(key => <option key={key} value={key}>{labels[key]}</option>)}
+                  </select>
+                </label>
+                <label>
+                  <ArrowUpDown aria-hidden="true" size={15} />
+                  <select value={order} aria-label={labels.sort} onChange={e => setOrder(e.target.value)}>
+                    {(['newest','oldest','az','za'] as const).map(key => <option key={key} value={key}>{labels[key]}</option>)}
+                  </select>
+                </label>
+              </div>
             </div>
             <table className="rounds-compare">
               <caption className="visually-hidden">{words.caption}</caption>

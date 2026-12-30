@@ -67,3 +67,29 @@ test('secondary counts stay readable without horizontal scrolling at double text
   await expect(page.locator('.need:not(.need--full) .need__words')).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(400)
 })
+
+for (const view of ['saved', 'worklist']) {
+  test(`empty ${view} clears the header and keeps content inside the card`, async ({ page }) => {
+    await page.route('**/api/auth/me', route => route.fulfill({ json: {
+      id: 1, email: 'demo@clinic.example', full_name: 'Demo Clinician', role: 'clinician',
+    } }))
+    await page.route('**/api/patients', route => route.fulfill({ json: [{
+      id: 1, full_name: 'Demo Patient', mrn: 'SYN-00001', age: null, sex: null, date_of_birth: null,
+      waiting_count: 0, open_conflict_count: 0, failed_document_count: 0, reading_document_count: 0,
+      open_concern_count: 0, summary_status: 'ready',
+    }] }))
+    await page.goto(view === 'saved' ? '/patients?view=saved' : '/patients')
+    const action = page.getByRole('main').getByRole('link', { name: 'All patients' })
+    await expect(action).toBeVisible()
+    for (const width of [1150, 390]) {
+      await page.setViewportSize({ width, height: 840 })
+      const card = (await page.locator('.rounds-sheet').boundingBox())!
+      const header = (await page.locator('.rounds-hero').boundingBox())!
+      const title = (await page.locator('.state-message__title').boundingBox())!
+      const button = (await action.boundingBox())!
+      expect(card.y - header.y - header.height).toBeGreaterThanOrEqual(16)
+      expect(Math.min(title.y - card.y, title.x - card.x, card.x + card.width - title.x - title.width,
+        card.y + card.height - button.y - button.height)).toBeGreaterThanOrEqual(16)
+    }
+  })
+}
