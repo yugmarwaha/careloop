@@ -1,0 +1,277 @@
+.health-record {
+  --health-accent: var(--color-brand-loop-ink);
+  --health-tint: color-mix(in srgb, var(--health-accent) 10%, var(--color-surface));
+  container-type: inline-size;
+  max-width: 1100px;
+  margin: auto;
+  padding: clamp(19px, 4vw, 54px) clamp(16px, 4vw, 48px) 20px;
+  font-size: 15px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+
+.health-header,
+.health-categories,
+.health-categories button,
+.health-heading {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.health-header {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+
+.health-header .page-heading { margin: 0; }
+
+.health-header h1 {
+  margin: 0;
+  font-size: clamp(28px, 3vw, 34px);
+  line-height: 1.2;
+  letter-spacing: -.04em;
+}
+
+.health-header p {
+  margin: 5px 0 0;
+  color: var(--color-ink-subtle);
+}
+
+.health-header .button {
+  min-height: 38px;
+  padding-inline: 14px;
+  border-radius: 9px;
+}
+
+.health-filter {
+  display: flex;
+  flex-wrap: wrap;
+  width: fit-content;
+  min-width: 0;
+  margin: 24px 0 18px;
+  padding: 4px;
+  gap: 2px;
+  background: var(--color-border);
+  border: 0;
+  border-radius: 12px;
+}
+
+.health-filter label {
+  position: relative;
+  cursor: pointer;
+}
+
+.health-filter input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+
+.health-filter span {
+  display: block;
+  padding: 8px 14px;
+  border-radius: 9px;
+  color: var(--color-ink-muted);
+  font-size: 14px;
+}
+
+.health-filter input:checked + span {
+  background: var(--color-surface);
+  color: var(--health-accent);
+  font-weight: 600;
+  box-shadow: var(--shadow-button);
+}
+
+.health-filter input:focus-visible + span {
+  outline: var(--focus-ring);
+}
+
+.health-categories {
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 18px;
+  border-bottom: 1px solid var(--color-border-strong);
+}
+
+.health-categories button {
+  gap: 6px;
+  padding: 10px 9px;
+  min-height: 42px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: none;
+  color: var(--color-ink-muted);
+  font: 500 13px/1.5 var(--font-sans);
+  text-align: left;
+  cursor: pointer;
+}
+
+.health-categories svg,
+.health-heading svg {
+  flex: none;
+}
+
+.health-categories button[aria-pressed=true] {
+  border-color: var(--health-accent);
+  color: var(--health-accent);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .health-categories button:hover,
+  .health-filter input:not(:checked) + span:hover {
+    background: var(--health-tint);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .health-categories button { transition: transform 120ms var(--ease-out); }
+  .health-categories button:active:not(:focus-visible) { transform: scale(.98); }
+}
+
+.health-section {
+  background: var(--color-surface);
+  border-radius: 16px;
+  border: 1px solid var(--color-border);
+}
+
+.health-heading {
+  padding: 18px 22px;
+  color: var(--health-accent);
+}
+
+.health-heading h2,
+.health-record .portal-item__name {
+  color: var(--color-ink);
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -.018em;
+  margin: 0;
+}
+
+.health-heading span {
+  margin-left: auto;
+  font-size: 13px;
+  background: var(--health-tint);
+  border-radius: 20px;
+  padding: 1px 8px;
+}
+
+.health-tests {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.health-history,
+.health-empty {
+  margin: 0;
+  padding: 12px 22px;
+  color: var(--color-ink-muted);
+  font-size: 14px;
+  border-top: 1px solid var(--color-border);
+}
+
+.health-history {
+  background: var(--color-surface-subtle);
+}
+
+.health-history h3 {
+  display: inline;
+  font-size: inherit;
+}
+
+.health-record .portal-items > li {
+  margin: 0;
+  border-top: 1px solid var(--color-border);
+  padding: 20px 22px 12px;
+}
+
+.health-record .portal-item {
+  gap: 9px;
+}
+
+.health-record .portal-item__head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 5px 12px;
+}
+
+.health-record .portal-item__what,
+.health-record .portal-item__head > .verification {
+  display: contents;
+  text-align: left;
+}
+
+.health-record .portal-item__details,
+.health-record .portal-item__hidden,
+.health-record .verification__detail,
+.health-record .verification__note {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.health-record .status-label {
+  grid-area: 1 / 2;
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 20px;
+  color: var(--health-accent);
+  background: var(--health-tint);
+  font: 600 12px/1.5 var(--font-sans);
+  white-space: normal;
+  height: auto;
+}
+
+.health-record .status-label--ai {
+  background: var(--color-caution-bg);
+  color: var(--color-caution-text);
+}
+
+.health-record .verification__detail,
+.health-record .verification__note,
+.health-record .portal-item__source {
+  font-size: 13px;
+}
+
+.health-record .portal-item__quote,
+.health-record .portal-item__hidden {
+  padding: 4px 12px;
+  background: none;
+  border-left: 3px solid var(--color-border-strong);
+  font-size: 14px;
+}
+
+.health-record .portal-item__actions .button {
+  white-space: normal;
+  min-height: 38px;
+}
+
+@container (max-width: 680px) {
+  .health-header { align-items: start; }
+  .health-header p { font-size: 13px; }
+  .health-header .button { padding-inline: 9px; }
+  .health-filter span { padding: 8px 7px; font-size: 13px; }
+  .health-categories { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .health-categories button { padding: 7px 4px; }
+  .health-categories span { margin-left: auto; }
+  .health-heading, .health-record .portal-items > li { padding: 15px; }
+  .health-record .portal-item__head { grid-template-columns: minmax(0, 1fr); }
+  .health-record .status-label { grid-area: 2 / 1; justify-self: start; }
+}
+
+@media print {
+  .health-record {
+    max-width: none;
+    container-type: normal;
+    padding: 0;
+  }
+
+  .health-record, .health-record * { background: white !important; color: black !important; }
+  .health-categories, .health-filter, .health-record button { display: none !important; }
+  .health-section[hidden] { display: block !important; }
+  .health-heading, .health-history { break-after: avoid; }
+  .health-record .portal-item { break-inside: avoid; }
+}

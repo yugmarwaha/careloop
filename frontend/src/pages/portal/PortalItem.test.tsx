@@ -13,8 +13,7 @@ function show(item: Item, concernDate: string | null = null) {
 describe('PortalItem', () => {
   it("sends the patient to the original for an Unverified fact's amount, with no quote", () => {
     const { card } = show(portalItem({
-      verification: 'not_yet_verified', amount_hidden: true, dose: null, dose_unit_text: null,
-      quote: null, verified_by_name: null, verified_at: null,
+      verification: 'not_yet_verified', amount_hidden: true, verified_by_name: null, verified_at: null,
     }))
 
     expect(card).toHaveTextContent('See the original document for the amount')
@@ -29,11 +28,12 @@ describe('PortalItem', () => {
     const { card } = show(portalItem())
 
     fireEvent.click(within(card).getByRole('button', { name: /Something looks wrong/ }))
-    fireEvent.change(within(card).getByRole('textbox'), { target: { value: 'Again.' } })
-    fireEvent.click(within(card).getByRole('button', { name: 'Send to my clinic' }))
-    expect(await within(card).findByText(open)).toBeInTheDocument()
+    fireEvent.change(screen.getByRole('textbox', { name: /Message to your clinic/ }), { target: { value: 'Again.' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Review message' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Send message' }))
+    expect(await screen.findByText(open)).toBeInTheDocument()
 
-    fireEvent.click(within(card).getByRole('button', { name: 'Cancel' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
     await waitFor(() =>
       expect(within(card).getByRole('button', { name: /Something looks wrong/ })).toHaveFocus())
   })

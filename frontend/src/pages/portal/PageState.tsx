@@ -1,11 +1,13 @@
+import { messagesFor } from '../../preferences/messages'
 import type { ReactNode } from 'react'
 import { PageHeading, StateMessage } from '../../components'
 import type { Loaded } from './useLoaded'
 
 /** A portal page before its data is there: its heading, then loading or the error
  * with **Try again**. Once the data is there, `children` renders it. */
-export function PageState<T>({ title, loaded, children }: {
+export function PageState<T>({ title, loaded, children, spanish = false }: {
   title: string
+  spanish?: boolean
   loaded: Loaded<T>
   children: (data: T) => ReactNode
 }) {
@@ -18,7 +20,7 @@ export function PageState<T>({ title, loaded, children }: {
           {loaded.error}
         </StateMessage>
       ) : (
-        <StateMessage variant="loading" label="Loading your record" />
+        <StateMessage variant="loading" label={messagesFor(spanish ? 'es' : 'en').portalRecord.loading} />
       )}
     </div>
   )

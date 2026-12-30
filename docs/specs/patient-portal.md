@@ -12,19 +12,29 @@ What a patient sees of their own record, how they raise a concern, and the overv
 
 For: patient.
 
-Sees their name, birth date and MRN; **Your overview**, the patient overview a clinician approved, with "Verified by clinician" and who approved it when, or "Your clinician has not written an overview of your latest records yet."; their allergies, each labelled, or "No allergies are listed in the records your clinic has."; how many items are verified ("12 items verified by your clinician, 3 not yet verified"); **What's new**, the 5 newest documents, marked New for 14 days, each opening the original; their care team by name and role; and how many messages the clinic answered. Every portal page ends with a fixed note that it is not medical advice.
+The patient’s name, birth date and MRN stay visible across three sections.
+
+- **Health** opens first. Show the current approved overview with who verified it and when, or explain that the clinician has not written an overview of the latest records yet. Include verification counts, a My health link and allergies with their labels. If the list is empty, say that the clinic’s records list no allergies.
+- **Updates** links to the five most recently added originals, marked New for 14 days, and shows how many replies came from the clinic. Link to Documents and Messages.
+- **Care team** lists each member’s initials, name and role.
+
+Every portal page ends with a fixed note that it is not medical advice.
 
 ### My health, at `/portal/health`
 
 For: patient.
 
-Reads Medicines, Stopped medicines, Allergies, Health conditions and Test results (each test a short history, newest first), verified items first, filtered by All, Verified only or Not yet verified. Each item shows its name, plain-word details ("500 mg · 2 times a day · by mouth"), its label (**Verified by clinician** with who and when, or **Not yet verified** with what that means), where it came from with a link to that page of the original, and the document's words; an Unverified item shows "See the original document for the amount" and no quote, and an item in an open conflict says the records do not agree and the clinic is checking. **Something looks wrong**, named for its item, sends the clinic a message of up to 1,000 characters, then reads "You told the clinic about this on {date}". **Print** prints the overview and the sections with their labels, the patient's name, birth date and the date, without the rail or buttons.
+Selects one category at a time, starting with Medicines. Each button shows its filtered count. Filtering keeps the selected category, even when empty. The five categories are Medicines, Stopped medicines, Allergies, Health conditions and Test results (each test a short history, newest first), verified items first, filtered by All, Verified only or Not yet verified. Each item shows its name, plain-word details ("500 mg · 2 times a day · by mouth"), its label (**Verified by clinician** with who and when, or **Not yet verified** with what that means), where it came from with a link to that page of the original, and the document's words; an Unverified item shows "See the original document for the amount" and no quote, and an item in an open conflict says the records do not agree and the clinic is checking. **Something looks wrong**, named for its item, sends the clinic a message of up to 1,000 characters, then reads "You told the clinic about this on {date}". **Print** includes the overview and all five categories with the current filter and their labels, the patient's name, birth date and the date, without the rail or buttons.
 
 ### Documents, at `/portal/documents`
 
 For: patient.
 
-Sees every document staff have not hidden, newest first: its type and date (or "added on" its upload day), the file name, which opens the original, who added it ("Added by Nkem Okafor, Nurse"), its state ("Being read", "Ready" with "3 of 5 items verified", or "Your clinic is checking this file"), and **Something looks wrong**, which starts the message with "This is not my document.".
+Sees every document staff have not hidden, newest first in a responsive grid of cards with a separate concern footer: its type and date (or "added on" its upload day), the file name, which opens the original, who added it ("Added by Nkem Okafor, Nurse"), its state ("Being read", "Ready" with "3 of 5 items verified", or "Your clinic is checking this file"), and **Something looks wrong**, which starts the message with "This is not my document.".
+
+### Reporting a concern
+
+**Something looks wrong** opens a dialog naming the item or file. Write starts with the message field focused and a character count. Keep the document suggestion editable. Validate 1 to 1,000 characters and show the message in Review before sending. Edit message restores the draft. Only Send message submits, once while pending. Keep the draft after a refusal and allow retry. Cancel or Escape returns focus to the original action. Success focuses the sent confirmation and leaves the record unchanged.
 
 ### History, at `/portal/history`
 

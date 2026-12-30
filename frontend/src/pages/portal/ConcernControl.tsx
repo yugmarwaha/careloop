@@ -2,10 +2,13 @@ import { useEffect, useRef, useState } from 'react'
 import type { Concern } from '../../api/client'
 import { Flag, MessageSquareText } from 'lucide-react'
 import { Button } from '../../components'
-import { formatDate } from '../../format'
+import { messagesFor } from '../../preferences/messages'
+import { portalDate } from './words'
 import { ConcernForm, type ConcernFormProps } from './ConcernForm'
 
 export interface ConcernControlProps {
+  spanish?: boolean
+  targetName: string
   about: ConcernFormProps['about']
   /** The button's accessible name, which names what it is about:
    * "Something looks wrong with metformin". */
@@ -20,57 +23,60 @@ export interface ConcernControlProps {
   onSent: (concern: Concern) => void
 }
 
-/** **Something looks wrong**, on an item or a document: the button, the form it opens in
- * place, and, once a concern is open, "You told the clinic about this on 4 Dec 2026"
- * in place of the button. After sending, focus moves to that line; after Cancel, back
- * to the button (decision raggarwal24/010). */
-export function ConcernControl({ about, label, open, openedOn = null, suggestion, onSent }: ConcernControlProps) {
+export function ConcernControl({
+  about, targetName, label, open, openedOn = null, suggestion, onSent, spanish = false,
+}: ConcernControlProps) {
+  const words = messagesFor(spanish ? 'es' : 'en').portalConcern
   const [writing, setWriting] = useState(false)
   const [sentOn, setSentOn] = useState<string | null>(null)
-  const [justSent, setJustSent] = useState(false)
-  const [cancels, setCancels] = useState(0)
   const button = useRef<HTMLButtonElement>(null)
   const told = useRef<HTMLParagraphElement>(null)
   const when = sentOn ?? openedOn
 
   useEffect(() => {
-    if (justSent) told.current?.focus()
-  }, [justSent])
-  useEffect(() => {
-    if (cancels > 0) button.current?.focus()
-  }, [cancels])
+    if (sentOn) told.current?.focus()
+  }, [sentOn])
 
   if (open || sentOn !== null) {
     return (
       <p className="portal-told" ref={told} tabIndex={-1}>
         <MessageSquareText aria-hidden="true" focusable="false" size={15} />
-        {when ? `You told the clinic about this on ${formatDate(when)}` : 'You told the clinic about this'}
+        {words.told(when && portalDate(when, spanish))}
       </p>
     )
   }
-  if (writing) {
-    return (
-      <ConcernForm
-        about={about}
-        suggestion={suggestion}
-        onSent={(concern) => {
-          setWriting(false)
-          setSentOn(concern.created_at)
-          setJustSent(true)
-          onSent(concern)
-        }}
-        onCancel={() => {
-          setWriting(false)
-          setCancels((n) => n + 1)
-        }}
-      />
-    )
-  }
   return (
-    <div className="portal-item__actions">
-      <Button ref={button} size="small" variant="quiet" icon={Flag} aria-label={label} onClick={() => setWriting(true)}>
-        Something looks wrong
-      </Button>
-    </div>
+    <>
+      <div className="portal-item__actions">
+        <Button
+          ref={button}
+          size="small"
+          variant="quiet"
+          icon={Flag}
+          aria-label={label}
+          aria-haspopup="dialog"
+          onClick={() => setWriting(true)}
+        >
+          {words.report}
+        </Button>
+      </div>
+      {writing && (
+        <ConcernForm
+          about={about}
+          targetName={targetName}
+          spanish={spanish}
+          suggestion={suggestion}
+          onSent={(concern) => {
+            setWriting(false)
+            setSentOn(concern.created_at)
+            onSent(concern)
+          }}
+          onCancel={() => {
+            setWriting(false)
+            button.current?.focus()
+          }}
+        />
+      )}
+    </>
   )
 }

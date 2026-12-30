@@ -1,78 +1,145 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { ArrowRight, Check, FileText, HeartPulse, Send, X } from 'lucide-react'
+import { useId, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
 import { api, CONCERN_MAX, errorMessage, type Concern, type NewConcern } from '../../api/client'
-import { Button, Field } from '../../components'
+import { Button, Field, Tip } from '../../components'
+import { messagesFor } from '../../preferences/messages'
+import './ConcernForm.css'
 
 export interface ConcernFormProps {
-  /** What the concern is about, without the message. */
+  spanish?: boolean
+  /** Only the id goes to the API. The name identifies the target in both steps. */
   about: { fact_id: number } | { document_id: number }
-  /** What the patient sees first in the box, such as "This is not my document." */
+  targetName: string
   suggestion?: string
-  /** Called with the saved concern; the caller closes the form and moves focus. */
   onSent: (concern: Concern) => void
   onCancel: () => void
 }
 
-/** "Something looks wrong", opened in place: a message of 1 to 1,000 characters for
- * the clinic, with a counter. Focus starts in the box. The server's refusals (one
- * already open on this item, 20 in a day) are shown on the field in its own words. */
-export function ConcernForm({ about, suggestion = '', onSent, onCancel }: ConcernFormProps) {
+export function ConcernForm({ about, targetName, suggestion = '', onSent, onCancel, spanish = false }: ConcernFormProps) {
+  const { portalConcern: words, cancel, rounds } = messagesFor(spanish ? 'es' : 'en')
   const [message, setMessage] = useState(suggestion)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<string>()
+  const [review, setReview] = useState(false)
   const [sending, setSending] = useState(false)
+  const dialog = useRef<HTMLDialogElement>(null)
+  const heading = useRef<HTMLHeadingElement>(null)
   const box = useRef<HTMLTextAreaElement>(null)
+  const titleId = useId()
+  const targetId = useId()
+  const isDocument = 'document_id' in about
+  const Icon = isDocument ? FileText : HeartPulse
 
-  useEffect(() => {
-    box.current?.focus()
+  useLayoutEffect(() => {
+    const modal = dialog.current!
+    if (modal.showModal) modal.showModal()
+    else modal.setAttribute('open', '') // jsdom
+    return () => modal.close?.()
   }, [])
 
-  async function send(event: FormEvent) {
+  useLayoutEffect(() => {
+    if (review) heading.current?.focus()
+    else box.current?.focus()
+  }, [review])
+
+  function close() {
+    if (sending) return
+    dialog.current?.close?.()
+    onCancel()
+  }
+
+  async function submit(event: FormEvent) {
     event.preventDefault()
-    if (!message.trim()) {
-      setError('Write what looks wrong.')
-      box.current?.focus()
+    if (sending) return
+    if (!review) {
+      if (!message.trim() || message.length > CONCERN_MAX) {
+        setError(words.required(CONCERN_MAX))
+        box.current?.focus()
+        return
+      }
+      setError(undefined)
+      setReview(true)
       return
     }
+
     setSending(true)
     try {
-      const concern: NewConcern = { ...about, message }
-      onSent(await api.portal.raiseConcern(concern))
+      const concern: NewConcern = { ...about, message: message.trim() }
+      const saved = await api.portal.raiseConcern(concern)
+      dialog.current?.close?.()
+      onSent(saved)
     } catch (caught) {
       setError(errorMessage(caught))
       setSending(false)
-      box.current?.focus()
+      setReview(false)
     }
   }
 
   return (
-    <form className="concern-form" onSubmit={send} noValidate>
-      <Field
-        label="What looks wrong?"
-        hint={`${message.length.toLocaleString('en-US')} of ${CONCERN_MAX.toLocaleString('en-US')} characters`}
-        error={error ?? undefined}
-        required
-      >
-        {(control) => (
-          <textarea
-            {...control}
-            ref={box}
-            rows={4}
-            maxLength={CONCERN_MAX}
-            value={message}
-            onChange={(event) => {
-              setMessage(event.target.value)
-              setError(null)
-            }}
-          />
+    <dialog
+      ref={dialog}
+      className="concern-form"
+      aria-labelledby={titleId}
+      aria-describedby={targetId}
+      onCancel={(event) => {
+        event.preventDefault()
+        close()
+      }}
+    >
+      <form onSubmit={submit} noValidate>
+        <div className="concern-form__top">
+          <div className="concern-form__steps">
+            <span aria-hidden="true">{review ? <Check size={15} /> : 1}</span>
+            <strong aria-current={!review ? 'step' : undefined}>{words.write}</strong>
+            <i aria-hidden="true" />
+            <span aria-hidden="true" className={review ? undefined : 'concern-form__next'}>2</span>
+            <strong aria-current={review ? 'step' : undefined}>{words.review}</strong>
+          </div>
+          <Button className="has-tip" variant="quiet" aria-label={rounds.close} onClick={close} disabled={sending}>
+            <X size={20} aria-hidden="true" />
+            <Tip>{rounds.close}</Tip>
+          </Button>
+        </div>
+        <h2 id={titleId} tabIndex={-1} ref={heading}>{review ? words.reviewTitle : words.report}</h2>
+        <p className="concern-form__note">{words.note}</p>
+        <div className="concern-form__target" id={targetId}>
+          <Icon size={20} aria-hidden="true" />
+          <div>
+            <small>{isDocument ? words.document : words.item}</small>
+            <strong dir="auto">{targetName}</strong>
+          </div>
+        </div>
+        {review ? (
+          <div>
+            <strong>{words.prompt}</strong>
+            <div className="concern-form__review" dir="auto">{message.trim()}</div>
+          </div>
+        ) : (
+          <Field label={words.prompt} hint={words.length(message.length, CONCERN_MAX)} error={error} required>
+            {(control) => (
+              <textarea
+                {...control}
+                ref={box}
+                placeholder={words.placeholder}
+                maxLength={CONCERN_MAX}
+                value={message}
+                onChange={(event) => {
+                  setMessage(event.target.value)
+                  setError(undefined)
+                }}
+              />
+            )}
+          </Field>
         )}
-      </Field>
-      <div className="button-row">
-        <Button type="submit" variant="primary" disabled={sending}>
-          {sending ? 'Sending…' : 'Send to my clinic'}
-        </Button>
-        <Button onClick={onCancel} disabled={sending}>
-          Cancel
-        </Button>
-      </div>
-    </form>
+        <div className="concern-form__actions">
+          <Button onClick={review ? () => setReview(false) : close} disabled={sending}>
+            {review ? words.edit : cancel}
+          </Button>
+          <Button type="submit" variant="primary" disabled={sending}>
+            <span aria-live="polite">{sending ? words.sending : review ? words.send : words.preview}</span>
+            {!sending && (review ? <Send size={16} aria-hidden="true" /> : <ArrowRight size={17} aria-hidden="true" />)}
+          </Button>
+        </div>
+      </form>
+    </dialog>
   )
 }

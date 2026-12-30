@@ -1,13 +1,14 @@
+import { messagesFor } from '../../preferences/messages'
 import { useId } from 'react'
 import { FileText, TriangleAlert } from 'lucide-react'
 import { portalFileUrl, type Concern, type PortalItem as Item } from '../../api/client'
-import { formatDate, patientDocType } from '../../format'
 import { ConcernControl } from './ConcernControl'
 import { VerificationLabel } from './VerificationLabel'
-import { itemDetails } from './words'
+import { itemDetails, portalDate, portalType } from './words'
 
 export interface PortalItemProps {
   item: Item
+  spanish?: boolean
   /** When the patient told the clinic about it, if they did and it is known. */
   concernDate?: string | null
   /** After a concern is saved: the page announces it in its status region. */
@@ -20,10 +21,14 @@ export interface PortalItemProps {
  * gives it, its details in plain words, its label, where it came from with a link to
  * that page of the original, the document's own words, and **Something looks wrong**.
  * Every string is rendered as text, never as HTML (decision raggarwal24/011). */
-export function PortalItem({ item, concernDate = null, onConcernSent, level = 3 }: PortalItemProps) {
+export function PortalItem({ item, concernDate = null, onConcernSent, level = 3, spanish = false }: PortalItemProps) {
+  const { portalRecord: words, portalDocuments } = messagesFor(spanish ? 'es' : 'en')
   const nameId = useId()
   const Heading = level === 3 ? 'h3' : 'h4'
-  const details = itemDetails(item)
+  const details = itemDetails(item, spanish)
+  const subject = item.kind === 'lab_result'
+    ? `${item.name} · ${portalDate(item.date ?? item.document_date, spanish)}`
+    : item.name
 
   return (
     <article className="portal-item" aria-labelledby={nameId}>
@@ -34,34 +39,38 @@ export function PortalItem({ item, concernDate = null, onConcernSent, level = 3 
           </Heading>
           {details.length > 0 && <p className="portal-item__details">{details.join(' · ')}</p>}
           {item.amount_hidden && (
-            <p className="portal-item__hidden">See the original document for the amount</p>
+            <p className="portal-item__hidden">
+              {words.hidden}
+            </p>
           )}
         </div>
-        <VerificationLabel item={item} />
+        <VerificationLabel item={item} spanish={spanish} />
       </div>
       {item.in_open_conflict && (
         <p className="portal-item__conflict">
           <TriangleAlert aria-hidden="true" focusable="false" size={16} />
-          Your records do not agree about this. Your clinic is checking it.
+          {words.conflict}
         </p>
       )}
-      {item.quote !== null && (
-        <p className="portal-item__quote">Your document says: '{item.quote}'</p>
+      {!item.amount_hidden && item.quote !== null && (
+        <p className="portal-item__quote">{words.quote} '{item.quote}'</p>
       )}
       <div className="portal-item__foot">
         <p className="portal-item__source">
           <FileText aria-hidden="true" focusable="false" size={15} />
           <span>
-            From:{' '}
+            {words.source}{' '}
             <a href={portalFileUrl(item.document_id, item.page)} target="_blank" rel="noreferrer">
-              {patientDocType(item.doc_type)}, {formatDate(item.document_date)}, page {item.page}
+              {portalType(item.doc_type, spanish)}, {portalDate(item.document_date, spanish)}, {words.page} {item.page}
             </a>
           </span>
         </p>
         <ConcernControl
           about={{ fact_id: item.fact_id }}
-          label={`Something looks wrong with ${item.name}`}
-          open={item.open_concern}
+          targetName={subject}
+          spanish={spanish}
+          label={portalDocuments.report(subject)}
+          open={item.open_concern || concernDate !== null}
           openedOn={concernDate}
           onSent={onConcernSent}
         />

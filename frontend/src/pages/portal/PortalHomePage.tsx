@@ -1,6 +1,8 @@
-import type { ReactNode } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router'
-import { ChevronRight, FileText, HeartPulse, History, MessageSquare, type LucideIcon } from 'lucide-react'
+import {
+  ArrowRight, CalendarDays, ChevronRight, Files, HeartPulse, IdCard, MailCheck, ShieldCheck, Users,
+} from 'lucide-react'
 import {
   api,
   portalFileUrl,
@@ -9,15 +11,15 @@ import {
   type PortalProfile,
   type PortalRecord,
 } from '../../api/client'
-import { PageHeading, StatusLabel } from '../../components'
-import { formatDate } from '../../format'
-import { useText } from '../../preferences/context'
+import { PageHeading } from '../../components'
+import { initials } from '../../format'
+import { usePreferences } from '../../preferences/context'
 import { ClosingNote } from './ClosingNote'
 import { PageState } from './PageState'
 import { PortalArt } from './PortalArt'
-import { PortalCard } from './PortalCard'
+import { PortalDocumentIcon } from './PortalDocumentIcon'
 import { useLoaded } from './useLoaded'
-import { count, documentTitle } from './words'
+import { portalDate, portalType } from './words'
 import { VerificationLabel } from './VerificationLabel'
 import './portal.css'
 
@@ -39,202 +41,156 @@ async function loadHome(): Promise<HomeData> {
   return { me, overview, record, documents }
 }
 
-/** The patient's Home page, at `/portal` (docs/specs/patient-portal.md): who they are, a way into each part of their record with a one-line
- * summary, the overview their clinician approved, their allergies, the newest
- * documents, and their care team. */
 export default function PortalHomePage() {
+  const { text, language } = usePreferences()
   return (
-    <PageState title="Home" loaded={useLoaded(loadHome)}>
+    <PageState title={text.navHome} loaded={useLoaded(loadHome)} spanish={language === 'es'}>
       {(data) => <Home {...data} />}
     </PageState>
   )
 }
 
-/** A greeting for the time of day, in the patient's own clock. */
-function greeting(now = new Date()): string {
-  const hour = now.getHours()
-  if (hour < 12) return 'Good morning'
-  if (hour < 18) return 'Good afternoon'
-  return 'Good evening'
-}
-
-function isNew(document: PortalDocument, since: number): boolean {
-  return new Date(document.added_at).getTime() >= since
-}
+const sections = [
+  ['health', HeartPulse],
+  ['updates', Files],
+  ['team', Users],
+] as const
 
 function Home({ me, overview, record, documents }: HomeData) {
-  const born = me.date_of_birth ? `Born ${formatDate(me.date_of_birth)} · ` : ''
-  const since = Date.now() - NEW_FOR_DAYS * 24 * 60 * 60 * 1000
-  const newCount = documents.filter((document) => isNew(document, since)).length
-
+  const { text, language } = usePreferences()
+  const spanish = language === 'es'
+  const home = text.portalHome
+  const [selected, select] = useState<(typeof sections)[number][0]>('health')
   return (
-    <div className="portal-page portal-page--home">
-      <header className="portal-hero">
-        <div className="portal-hero__words">
-          <p className="portal-hero__greeting">{greeting()}</p>
-          <PageHeading title={me.full_name} documentTitle="Home" subtitle={`${born}MRN ${me.mrn}`} />
-        </div>
-        <PortalArt className="portal-hero__art" />
-      </header>
-
-      <section className="portal-home__records" aria-labelledby="portal-records-title">
-        <h2 id="portal-records-title" className="overline">Your records</h2>
-        <ul className="portal-tiles">
-          <Tile to="/portal/health" icon={HeartPulse} title="My health">
-            {count(me.counts.verified, 'item', 'items')} verified by your clinician,{' '}
-            {me.counts.not_yet_verified.toLocaleString('en-US')} not yet verified.
-          </Tile>
-          <Tile to="/portal/documents" icon={FileText} title="Documents">
-            {count(documents.length, 'document', 'documents')}
-            {newCount > 0 && `, ${newCount.toLocaleString('en-US')} new`}
-          </Tile>
-          <Tile to="/portal/history" icon={History} title="History">
-            Your record over time, document by document.
-          </Tile>
-          <Tile to="/portal/messages" icon={MessageSquare} title="Messages">
-            {me.answered_concern_count > 0
-              ? `Your clinic answered ${count(me.answered_concern_count, 'message', 'messages')}.`
-              : me.open_concern_count > 0
-                ? `${count(me.open_concern_count, 'message', 'messages')} waiting for your clinic.`
-                : 'What you told your clinic, and their answers.'}
-          </Tile>
-        </ul>
-      </section>
-
-      <div className="portal-home__grid">
-        <div className="portal-home__main">
-          <PortalCard title="Your overview">
-            <Overview overview={overview} />
-          </PortalCard>
-          <PortalCard title="What's new">
-            <WhatsNew documents={documents} since={since} />
-          </PortalCard>
-        </div>
-        <div className="portal-home__side">
-          <PortalCard title="Allergies">
-            {record.allergies.length === 0 ? (
-              <p className="portal-empty">No allergies are listed in the records your clinic has.</p>
-            ) : (
-              <ul className="portal-rows">
-                {record.allergies.map((allergy) => (
-                  <li key={allergy.fact_id} className="portal-allergy">
-                    <p className="portal-allergy__name">
-                      {allergy.name}
-                      {allergy.reaction && <span className="muted"> · {allergy.reaction}</span>}
-                    </p>
-                    <VerificationLabel item={allergy} />
+    <div className="portal-approved portal-home">
+      <PageHeading
+        title={home.greeting(me.full_name)}
+        documentTitle={text.navHome}
+        subtitle={<>
+          {me.date_of_birth && (
+            <span><CalendarDays size={16} aria-hidden="true" />{home.born} {portalDate(me.date_of_birth, spanish)}</span>
+          )}
+          <span><IdCard size={16} aria-hidden="true" />{home.mrn} {me.mrn}</span>
+        </>}
+      />
+      <div className="portal-home__tabs" role="group" aria-label={home.sections}>
+        {sections.map(([key, Icon]) => (
+          <button key={key} type="button" aria-pressed={selected === key} onClick={() => select(key)}>
+            <Icon size={18} aria-hidden="true" />{home[key]}
+          </button>
+        ))}
+      </div>
+      <div className="portal-home__stack" aria-live="polite">
+        {selected === 'health' && (
+          <>
+            <section className="portal-overview" aria-labelledby="overview-heading">
+              <div className="portal-overview__body">
+                <h2 id="overview-heading">{home.overview}</h2>
+                {overview?.sentences.length ? (
+                  <>
+                    <p lang="en">{overview.sentences.join(' ')}</p>
+                    <div className="verification">
+                      <span className="portal-overview__verified">
+                        <ShieldCheck size={18} aria-hidden="true" />{home.verified}
+                      </span>
+                      <small>{overview.approved_by_name} · {portalDate(overview.approved_at, spanish)}</small>
+                    </div>
+                  </>
+                ) : <p className="portal-empty">{home.noOverview}</p>}
+              </div>
+              <PortalArt />
+              <div className="portal-overview__foot">
+                <span>{home.counts(me.counts.verified, me.counts.not_yet_verified)}</span>
+                <Link to="/portal/health">{text.navMyHealth}<ArrowRight size={18} aria-hidden="true" /></Link>
+              </div>
+            </section>
+            <section aria-labelledby="allergies-heading">
+              <h2 id="allergies-heading">{home.allergies}</h2>
+              {record.allergies.length === 0 ? <p className="portal-empty">{home.noAllergies}</p> : (
+                <ul>
+                  {record.allergies.map((allergy) => (
+                    <li key={allergy.fact_id} className="portal-allergy">
+                      <strong>{allergy.name}{allergy.reaction && <span className="muted"> · {allergy.reaction}</span>}</strong>
+                      <VerificationLabel item={allergy} spanish={spanish} />
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          </>
+        )}
+        {selected === 'updates' && (
+          <>
+            <WhatsNew documents={documents} />
+            <Link className="portal-home__mail" to="/portal/messages">
+              <MailCheck size={23} aria-hidden="true" />
+              <span>
+                <strong>{text.navMessages}</strong>
+                <small>{home.replies(me.answered_concern_count, me.open_concern_count)}</small>
+              </span>
+              <ChevronRight size={18} aria-hidden="true" />
+            </Link>
+          </>
+        )}
+        {selected === 'team' && (
+          <section aria-labelledby="team-heading">
+            <h2 id="team-heading">{home.careTeam}</h2>
+            {me.care_team.length === 0 ? <p className="portal-empty">{home.noTeam}</p> : (
+              <ul>
+                {me.care_team.map((member, index) => (
+                  <li key={index} className="portal-person">
+                    <span aria-hidden="true">{initials(member.name)}</span>
+                    <div>
+                      <strong>{member.name}</strong><span className="visually-hidden">, </span>
+                      <small>{text.roles[member.role]}</small>
+                    </div>
                   </li>
                 ))}
               </ul>
             )}
-          </PortalCard>
-          <PortalCard title="Your care team">
-            <CareTeam team={me.care_team} />
-          </PortalCard>
-        </div>
+          </section>
+        )}
       </div>
-      <ClosingNote />
+      <ClosingNote spanish={spanish} />
     </div>
   )
 }
 
-/** A way into one part of the record: the whole tile is the link, named by its title
- * and its one-line summary. */
-function Tile({ to, icon: Icon, title, children }: {
-  to: string
-  icon: LucideIcon
-  title: string
-  children: ReactNode
-}) {
-  return (
-    <li>
-      <Link to={to} className="portal-tile">
-        <span className="portal-tile__icon" aria-hidden="true">
-          <Icon size={20} strokeWidth={1.75} focusable="false" />
-        </span>
-        <span className="portal-tile__words">
-          <span className="portal-tile__title">{title}</span>{' '}
-          <span className="portal-tile__summary">{children}</span>
-        </span>
-        <ChevronRight className="portal-tile__go" aria-hidden="true" focusable="false" size={18} />
-      </Link>
-    </li>
-  )
-}
-
-function Overview({ overview }: { overview: PortalOverview | null }) {
-  if (overview === null || overview.sentences.length === 0) {
-    return <p className="portal-empty">Your clinician has not written an overview of your latest records yet.</p>
-  }
-  return (
-    <>
-      <p className="portal-overview">{overview.sentences.join(' ')}</p>
-      <div className="verification">
-        <StatusLabel tone="human">Verified by clinician</StatusLabel>
-        <span className="verification__detail">
-          Approved by {overview.approved_by_name} on {formatDate(overview.approved_at)}
-        </span>
-      </div>
-    </>
-  )
-}
-
-function WhatsNew({ documents, since }: { documents: PortalDocument[]; since: number }) {
-  if (documents.length === 0) {
-    return <p className="portal-empty">Your clinic has not added any documents yet.</p>
-  }
+/** Updates follow upload time, even when the file itself is dated much earlier. */
+function WhatsNew({ documents }: { documents: PortalDocument[] }) {
+  const { text, language } = usePreferences()
+  const spanish = language === 'es'
+  const home = text.portalHome
+  const since = Date.now() - NEW_FOR_DAYS * 86_400_000
   const newest = [...documents]
-    .sort((a, b) => b.added_at.localeCompare(a.added_at) || b.id - a.id)
+    .sort((a, b) => Date.parse(b.added_at) - Date.parse(a.added_at) || b.id - a.id)
     .slice(0, WHATS_NEW)
   return (
-    <ul className="portal-rows">
-      {newest.map((document) => (
-        <li key={document.id} className="portal-news">
-          <FileText className="portal-news__icon" aria-hidden="true" focusable="false" size={18} />
-          {/* The date is in the link, so two lab reports have two different names. */}
-          <a href={portalFileUrl(document.id)} target="_blank" rel="noreferrer">
-            {documentTitle(document)}
-          </a>{' '}
-          {isNew(document, since) && (
-            <StatusLabel tone="info" icon={null}>
-              New
-            </StatusLabel>
-          )}
-        </li>
-      ))}
-    </ul>
-  )
-}
-
-/** Initials for a care team member's badge: "Nkem Okafor" is "NO". */
-function initials(name: string): string {
-  return name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? '')
-    .join('')
-}
-
-function CareTeam({ team }: { team: PortalProfile['care_team'] }) {
-  const text = useText()
-  if (team.length === 0) {
-    return <p className="portal-empty">No one at your clinic is assigned to your care yet.</p>
-  }
-  return (
-    <ul className="portal-rows">
-      {team.map((member) => (
-        <li key={`${member.name}-${member.role}`} className="portal-person">
-          <span className="portal-person__badge" aria-hidden="true">
-            {initials(member.name)}
-          </span>
-          <span className="portal-person__words">
-            <span className="portal-person__name">{member.name}</span>
-            <span className="visually-hidden">, </span>
-            <span className="portal-person__role">{text.roles[member.role]}</span>
-          </span>
-        </li>
-      ))}
-    </ul>
+    <section className="portal-news" aria-labelledby="news-heading">
+      <div className="portal-news__head">
+        <h2 id="news-heading">{home.news}</h2>
+        <Link to="/portal/documents">{home.allDocuments}<ArrowRight size={18} aria-hidden="true" /></Link>
+      </div>
+      {newest.length === 0 ? <p className="portal-empty">{text.portalDocuments.empty}</p> : (
+        <ul>
+          {newest.map((document) => (
+            <li key={document.id}>
+              <a className="portal-news__file" href={portalFileUrl(document.id)} target="_blank" rel="noreferrer">
+                <span className="portal-news__icon"><PortalDocumentIcon type={document.doc_type} size={18} /></span>
+                <span className="portal-news__label">
+                  <strong>{portalType(document.doc_type, spanish)}</strong>
+                  <small>
+                    {document.dated_by === 'upload' && text.portalDocuments.upload + ' '}
+                    {portalDate(document.document_date, spanish)}
+                  </small>
+                </span>
+                {Date.parse(document.added_at) >= since && <span className="portal-news__new">{home.recent}</span>}
+                <ChevronRight size={18} aria-hidden="true" />
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   )
 }
