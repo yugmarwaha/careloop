@@ -571,7 +571,6 @@
 .portal-document__body small { margin-top: 3px; color: var(--color-ink-subtle) }
 .portal-document__body h2 { margin-top: 4px }
 
-.portal-document a,
 .portal-document__state {
   display: flex;
   align-items: center;
@@ -579,18 +578,27 @@
   font-weight: 550;
 }
 
+/* The arrow follows the last word of a name that wraps. */
 .portal-document a {
-  width: fit-content;
+  display: inline-block;
   max-width: 100%;
   min-height: 34px;
+  padding: 7px 20px 7px 0;
   font-size: 13px;
+  font-weight: 550;
   color: var(--color-selection-ink);
+}
+
+/* It takes no room on the line, which the link's padding keeps, so it never wraps alone. */
+.portal-document a svg {
+  margin-inline: 5px -20px;
+  vertical-align: -3px;
 }
 
 .portal-document__by {
   font-size: 13px;
   color: var(--color-ink-muted);
-  margin: 4px 0 18px;
+  margin: 0 0 18px;
 }
 
 .portal-document__state--ready { color: var(--color-selection-ink) }
