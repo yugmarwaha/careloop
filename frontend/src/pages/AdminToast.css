@@ -1,0 +1,39 @@
+.admin-toast {
+  position: fixed;
+  z-index: 24;
+  bottom: 16px;
+  right: 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: min(420px, 100vw - 32px);
+  padding: 4px 4px 4px 14px;
+  border-radius: 12px;
+  color: var(--color-ink);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card-raised);
+  font-weight: var(--weight-medium);
+  overflow-wrap: anywhere;
+}
+.admin-toast > svg { flex: none; color: var(--teal) }
+.admin-toast > span { padding-block: 8px; max-height: 40dvh; overflow: auto }
+.admin-toast > button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  min-height: 0;
+  padding: 0;
+  color: var(--color-ink-subtle);
+  background: none;
+  border: 0;
+  border-radius: 9px;
+  cursor: pointer;
+}
+@media (hover: hover) and (pointer: fine) {
+  .admin-toast > button:hover { background: var(--color-row-hover) }
+}
+@media (forced-colors: active) {
+  .admin-toast { border: 1px solid CanvasText }
+}

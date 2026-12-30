@@ -29,7 +29,7 @@
 }
 
 .users-head, .users-actions, .users-person, .users-detail dl div,
-.admin-users > [role=status], .users-empty {
+.users-empty {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -39,30 +39,10 @@
 @container (max-width: 330px) {
   .admin-users > .users-head { flex-direction: column; gap: 8px }
 }
-.admin-users button {
-  height: auto;
-  font-size: 14px;
-  min-height: 38px;
-  font-weight: 550;
-  padding: 8px 13px;
-  background: none;
-  border-radius: 9px;
-  border: 1px solid transparent;
-  line-height: inherit;
-  white-space: normal;
-  box-shadow: none;
-  cursor: pointer;
-}
 .admin-users button:disabled { cursor: default; opacity: .62 }
 .admin-users svg { flex: none; width: 17px; height: 17px; stroke-width: 1.9 }
-.admin-users .users-main { background: var(--teal); color: var(--card); padding: 10px 16px }
-.admin-users > [role=status]:not(:empty) {
-  padding: 13px 18px;
-  background: var(--soft);
-  color: var(--teal);
-  border-radius: 11px;
-  margin-bottom: 16px;
-}
+/* Buttons take their size from the shared Button, so every row of them is one height. */
+.admin-users .users-main { background: var(--teal); color: var(--card); border-color: transparent }
 
 .users-columns {
   display: grid;
@@ -77,7 +57,7 @@
   min-width: 0;
   box-shadow: 0 1px 2px #0f172805;
 }
-.users-list { padding: 0 11px 11px; max-height: max(245px, 100dvh - 150px); overflow: auto }
+.users-list { padding: 0 6px 11px; max-height: max(245px, 100dvh - 150px); overflow: auto; scrollbar-gutter: stable both-edges }
 .users-find {
   position: sticky;
   top: 0;
@@ -107,6 +87,11 @@
   width: 100%;
   text-align: left;
   padding: 12px 10px;
+  background: none;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  line-height: inherit;
+  cursor: pointer;
   scroll-margin-top: 80px;
 }
 .users-list [aria-pressed=true] { background: var(--soft) }
@@ -136,41 +121,34 @@
 .users-detail .users-initials { width: 66px; height: 66px; font-size: 20px }
 .users-detail strong { font-size: 21px; letter-spacing: -.03em }
 .users-detail dl, .users-detail dd { margin: 0 }
-.users-detail dl div { border-top: 1px solid var(--line); padding-block: 18px }
-.users-active, .users-off { display: flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 560 }
-.users-active { color: var(--teal) }
-.users-off { color: var(--muted) }
-.users-active::before, .users-off::before {
-  content: "";
-  width: 7px;
-  height: 7px;
-  flex: none;
-  border-radius: 50%;
-  background: currentColor;
-}
+.users-detail dd { text-align: right }
+/* Room for a linked patient under the role, so Status stays put between accounts. */
+.users-detail dl div { border-top: 1px solid var(--line); min-height: 66px; padding-block: 10px }
 .users-detail .users-deactivate {
-  font-size: 13px;
-  border-color: var(--line);
-  padding-inline: 9px;
   margin-top: 10px;
   color: var(--color-risk-text);
 }
 
-.users-detail form { display: grid; grid-template-columns: minmax(0,1fr); gap: 16px }
+.users-detail .notice { margin-top: 12px }
+.users-detail form { display: grid; grid-template-columns: minmax(0,1fr); gap: 12px }
+.users-detail form .users-head { margin-bottom: 4px }
+/* Every field keeps a line for its message, so validation never moves the form. */
+.users-detail form .field:not(:has(.field__hint, .field__error))::after { content: ""; height: 1lh; font-size: var(--text-13) }
+.users-picker-error { min-height: 99px }
 .users-detail form label { flex-wrap: wrap; font-size: 14px; font-weight: 560; margin-bottom: 2px }
 .users-detail form .field__hint { order: 1 }
 .users-actions { justify-content: flex-end; flex-wrap: wrap; margin-top: 6px }
-.users-actions button:first-child { border-color: var(--line) }
 
 @container (max-width: 730px) {
   .users-columns { grid-template-columns: minmax(0,1fr) }
   .users-detail { padding: 18px }
   .users-columns:has(form) .users-list { display: none }
-  .users-list { max-height: max(165px, 32dvh) }
+  /* A fixed height keeps the details below still while a search narrows the list. */
+  .users-list { height: max(165px, 32dvh) }
   .admin-users .field :is(input,select) { font-size: 16px }
 }
 @media (hover:hover) and (pointer:fine) {
-  .admin-users button:enabled:hover { background-color: var(--color-row-hover) }
-  .admin-users button.users-main:hover { background: var(--color-ink) }
-  .admin-users button.users-deactivate:hover { background: var(--color-risk-bg); color: var(--color-risk-text) }
+  .users-list > button:enabled:hover { background-color: var(--color-row-hover) }
+  .admin-users .users-main:enabled:hover { background: var(--color-ink) }
+  .admin-users .users-deactivate:enabled:hover { background: var(--color-risk-bg); color: var(--color-risk-text) }
 }

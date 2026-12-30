@@ -1,10 +1,11 @@
 import { CircleCheck, Eye, EyeOff, KeyRound, LockKeyhole, Mail } from 'lucide-react'
-import { useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { api, ApiError, errorMessage } from '../api/client'
 import { useAuth } from '../auth/context'
 import { Button, Field, Notice, PageHeading, Tip } from '../components'
 import { initials } from '../format'
 import { useText } from '../preferences/context'
+import { StillLabel } from './StillLabel'
 import './AccountPage.css'
 
 /** The shortest password the backend takes (`auth.PASSWORD_MIN_LENGTH`). */
@@ -23,7 +24,11 @@ export default function AccountPage() {
   const [changed, setChanged] = useState(false)
   const [saving, setSaving] = useState(false)
   const heading = useRef<HTMLHeadingElement>(null)
+  const submitButton = useRef<HTMLButtonElement>(null)
   const inputs = useRef<Partial<Record<PasswordField, HTMLInputElement | null>>>({})
+
+  // Saving disables the button, which drops its focus. Give it back for the retry.
+  useEffect(() => { if (failure) submitButton.current?.focus({ preventScroll: true }) }, [failure])
 
   if (session.status !== 'signed-in') return null
   const { user } = session
@@ -53,7 +58,8 @@ export default function AccountPage() {
       setShown(null)
       setError(null)
       setChanged(true)
-      heading.current?.focus()
+      // The confirmation is beside the button, so keep it in view.
+      heading.current?.focus({ preventScroll: true })
     } catch (caught) {
       if (caught instanceof ApiError && caught.status === 422) {
         if (caught.message === 'Your current password is not right.') return refuse('current', 'incorrect')
@@ -133,19 +139,25 @@ export default function AccountPage() {
           <h2 id="change-password" ref={heading} tabIndex={-1}>
             <KeyRound size={21} aria-hidden="true" />{words.change}
           </h2>
-          <div className="account-page__status" role="status">
-            {changed && <><CircleCheck size={18} aria-hidden="true" />{words.changed}</>}
-          </div>
           <form method="post" onSubmit={change} noValidate>
             <input type="hidden" name="username" autoComplete="username" value={user.email} />
             {field('current')}
             {field('next')}
             {field('again')}
             <p className="account-page__note"><LockKeyhole size={15} aria-hidden="true" />{words.sessions}</p>
-            {failure && <Notice tone="error">{failure}</Notice>}
-            <Button type="submit" variant="primary" disabled={saving}>
-              {saving ? words.changing : words.change}
-            </Button>
+            <div className="account-page__submit">
+              <Button ref={submitButton} type="submit" variant="primary" disabled={saving}>
+                <StillLabel labels={[words.change, words.changing]}>
+                  {saving ? words.changing : words.change}
+                </StillLabel>
+              </Button>
+              <div>
+                <div className="account-page__status" role="status">
+                  {changed && <><CircleCheck size={18} aria-hidden="true" />{words.changed}</>}
+                </div>
+                {failure && <Notice tone="error">{failure}</Notice>}
+              </div>
+            </div>
           </form>
         </section>
       </div>

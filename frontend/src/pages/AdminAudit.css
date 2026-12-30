@@ -25,8 +25,8 @@
   overflow: hidden;
 }
 .audit-controls, .audit-find, .audit-action { display: flex; align-items: center; gap: 10px }
-.audit-controls { margin-bottom: 20px; flex-wrap: wrap }
-.audit-controls > span { margin-left: auto; font-size: 13px; color: var(--dim) }
+.audit-controls { margin-bottom: 20px }
+.audit-controls > span { flex: none; min-width: 84px; margin-left: auto; text-align: right; font-size: 13px; color: var(--dim) }
 .audit-controls select, .audit-find {
   min-height: 44px;
   border: 1px solid var(--color-border-strong);
@@ -35,7 +35,9 @@
   padding: 0 12px;
   max-width: 100%;
 }
-.audit-find { color: var(--dim); width: min(100%, 320px); gap: 8px }
+/* Wide enough for the longest action, whichever ones have loaded. */
+.audit-controls select { flex: 0 1 330px; min-width: 0 }
+.audit-find { color: var(--dim); flex: 0 1 320px; gap: 8px }
 .audit-find input {
   color: var(--color-ink);
   width: 100%;
@@ -59,6 +61,9 @@
   height: 32px;
   flex: none;
 }
+.audit-more { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 14px; font-size: 13px; color: var(--dim) }
+.audit-more [aria-disabled=true] { cursor: wait; opacity: .62 }
+.audit-shell td small { white-space: nowrap }
 .audit-empty { padding: 50px 18px; text-align: center }
 .audit-empty svg { color: var(--teal); margin-bottom: 8px }
 .audit-empty button { color: var(--teal); font-weight: 600; margin-top: 10px; padding: 10px }
@@ -80,7 +85,7 @@
   .audit-shell tbody tr:hover { background: var(--color-row-hover) }
 }
 
-@container (max-width: 740px) {
+@container (max-width: 640px) {
   .audit-shell :is(table, tbody, tr) { display: block }
   .audit-shell thead { display: none }
   .audit-shell tr { padding: 12px 16px }
@@ -98,6 +103,7 @@
 }
 
 @container (max-width: 620px) {
-  .audit-find { width: 100% }
+  .audit-controls { flex-wrap: wrap }
+  .audit-find { flex-basis: 100% }
   .audit-controls input, .audit-controls select { font-size: 16px }
 }

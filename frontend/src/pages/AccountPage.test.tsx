@@ -37,7 +37,7 @@ describe('the Account page', () => {
     expect(screen.getByLabelText(/^Confirm new password/)).toHaveFocus()
 
     fill('old password here', 'short', 'short')
-    expect(await screen.findByText('Your new password needs at least 12 characters.')).toBeInTheDocument()
+    expect(await screen.findByText('Use at least 12 characters.')).toBeInTheDocument()
     expect(passwordCalls(sent)).toEqual([])
   })
 
@@ -127,6 +127,7 @@ describe('the Account page', () => {
     await screen.findByRole('heading', { name: 'Change password' })
     fill('old password here', 'a longer new password', 'a longer new password')
     expect(await screen.findByRole('alert')).toHaveTextContent(/not answering/)
+    expect(screen.getByRole('button', { name: 'Change password' })).toHaveFocus()
     offline = false
     fireEvent.click(screen.getByRole('button', { name: 'Change password' }))
     await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Your password is changed.'))
