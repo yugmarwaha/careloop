@@ -5,8 +5,8 @@
   position: sticky;
   top: var(--topbar-height);
   z-index: 15;
-  margin: calc(-1 * var(--space-6)) calc(-1 * var(--chart-gutter)) var(--space-6) calc(-1 * var(--chart-gutter) - var(--rail-reach, 0px));
-  padding: var(--space-4) var(--chart-gutter) 0 calc(var(--chart-gutter) + var(--rail-reach, 0px));
+  margin: calc(-1 * var(--space-6)) calc(-1 * var(--chart-gutter) - var(--rail-half, 0px)) var(--space-6) calc(-1 * var(--chart-gutter) - var(--rail-reach, 0px));
+  padding: var(--space-4) calc(var(--chart-gutter) + var(--rail-half, 0px)) 0 calc(var(--chart-gutter) + var(--rail-reach, 0px));
   background: var(--color-surface);
   border-bottom: 1px solid var(--color-border);
   box-shadow: 0 1px 0 rgba(15, 23, 40, 0.02), 0 4px 12px -8px rgba(15, 23, 40, 0.12);
@@ -23,8 +23,8 @@
 @media (max-width: 47.9375rem) {
   .patient-workspace__banner {
     position: static;
-    margin: calc(-1 * var(--space-4)) calc(-1 * var(--space-4)) var(--space-4);
-    padding: var(--space-4) var(--space-4) 0;
+    margin: calc(-1 * var(--space-4)) calc(-1 * var(--space-4) - var(--rail-half, 0px)) var(--space-4) calc(-1 * var(--space-4) - var(--rail-reach, 0px));
+    padding: var(--space-4) calc(var(--space-4) + var(--rail-half, 0px)) 0 calc(var(--space-4) + var(--rail-reach, 0px));
   }
 }
 

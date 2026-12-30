@@ -57,7 +57,7 @@ for (const role of ['patient', 'clinician', 'nurse', 'admin']) {
     await expect(links.first()).toBeFocused()
     await links.last().press('Tab')
     await expect(toggle).toBeFocused()
-    // The shell places every page, so nothing on any page may move with the sidebar.
+    // The shell places every page. It slides as one piece: same size, height and wrapping.
     const layout = () => page.locator('main, main *').evaluateAll(nodes => nodes.map(node => {
       const { x, y, width, height } = node.getBoundingClientRect()
       return [x, y, width, height]
@@ -67,7 +67,10 @@ for (const role of ['patient', 'clinician', 'nurse', 'admin']) {
     await expect(toggle).toHaveAttribute('aria-expanded', 'false')
     await expect(rail).toHaveCSS('width', '78px')
     expect(await positions()).toEqual(before)
-    expect(await layout()).toEqual(still)
+    const slid = await layout()
+    const shift = slid[0][0] - still[0][0]
+    expect(shift).toBeLessThan(0)
+    expect(slid.map(([x, ...rest]) => [Math.round(x - shift), ...rest])).toEqual(still.map(([x, ...rest]) => [Math.round(x), ...rest]))
     await toggle.click()
     await expect(toggle).toHaveAttribute('aria-expanded', 'true')
     await expect(rail).toHaveCSS('width', restoredWidth)
@@ -88,7 +91,20 @@ for (const role of ['patient', 'clinician', 'nurse', 'admin']) {
     await expect(toggle).toHaveCSS('color', 'rgb(170, 182, 200)')
     await expect(caption).toHaveCSS('color', 'rgb(170, 182, 200)')
     await expect(link).toHaveCSS('color', 'rgb(170, 182, 200)')
-    await menu.getByRole('combobox').selectOption('es')
+    // The shared select rule: an open list sits beside its control, never over it.
+    const language = menu.getByRole('combobox')
+    const control = (await language.boundingBox())!
+    await language.click()
+    const options = await language.locator('option').evaluateAll(nodes => nodes.map(node => {
+      const { top, bottom, height } = node.getBoundingClientRect()
+      return { top, bottom, height }
+    }))
+    expect(options.every(({ top, bottom, height }) =>
+      height > 0 && (top >= control.y + control.height || bottom <= control.y))).toBe(true)
+    expect(await language.boundingBox()).toEqual(control)
+    await language.press('Escape')
+    await expect(menu).toBeVisible()
+    await language.selectOption('es')
     await expect(menu.getByRole('link', { name: 'Mi cuenta' })).toBeVisible()
     await page.keyboard.press('Escape')
     await expect(trigger).toBeFocused()

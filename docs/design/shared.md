@@ -11,7 +11,7 @@
 
 **Choice.** Use a collapsible left sidebar across all three workspaces. Rail keeps destination names visible and collapses to icons for a quieter screen. Tabs used a horizontal header with a top-right menu. Compact showed icons by default and opened a full-height account drawer. Neither alternative was selected.
 
-**Desktop.** Start expanded at 248 px on a neutral surface with a subtle right border. Use 14 px IBM Plex Sans and the shared rail text color for navigation, the toggle and the account role. Use a semibold workspace heading in sentence case. Put the 44 px sidebar toggle above the account button. Hide the heading and toggle text on collapse. Stack left-aligned icons and labels in 44 px rows. Highlight the active destination with a pale teal rounded background and stronger teal text. Collapse to a 78 px strip with the mark, navigation icons, toggle and avatar. Keep the mark, toggle, navigation icons and avatar in place while the edge moves. The page keeps the expanded sidebar's place in both states, so its position, width and layout never change on toggle. Only dragging the edge resizes it. Skip animation during dragging and for reduced motion. Reveal labels on hover and keyboard focus.
+**Desktop.** Start expanded at 248 px on a neutral surface with a subtle right border. Use 14 px IBM Plex Sans and the shared rail text color for navigation, the toggle and the account role. Use a semibold workspace heading in sentence case. Put the 44 px sidebar toggle above the account button. Hide the heading and toggle text on collapse. Stack left-aligned icons and labels in 44 px rows. Highlight the active destination with a pale teal rounded background and stronger teal text. Collapse to a 78 px strip with the mark, navigation icons, toggle and avatar. Keep the mark, toggle, navigation icons and avatar in place while the edge moves. The page keeps one width in both states. On toggle it slides as one piece with the sidebar, over 280 ms, to the center of the free space, without rewrapping or changing layout. Only dragging the edge resizes it. Skip animation during dragging and for reduced motion. Reveal labels on hover and keyboard focus.
 
 | Workspace | Destinations shown in the review |
 | --- | --- |
@@ -27,7 +27,7 @@ See the [administrator review](admin.md) for the three administrator destination
 
 **Acceptance checks**
 
-- Switching destinations updates the active marker. Collapsing and expanding preserves the current page, and nothing in it moves or resizes.
+- Switching destinations updates the active marker. Collapsing and expanding preserves the current page, and everything in it slides by the same amount without resizing.
 - All destinations have accessible names and visible keyboard focus. Opening the menu moves focus inside. Escape, Close and clicking outside dismiss it and return focus to the trigger.
 - Check each role in both themes and languages. Verify that long identities remain readable and every menu action stays reachable on a phone.
 
@@ -38,6 +38,10 @@ See the [administrator review](admin.md) for the three administrator destination
 **Account settings.** Open My account inside Rail for every role. Place a smaller identity card with initials, full name, role and email beside the change-password form. Stack identity above the form on narrow screens. Keep all fields visible together. The alternatives put the form in a dialog or split it into steps.
 
 **Acceptance checks.** Label current password, new password and confirmation. Give each a visibility toggle. Show the 12-character minimum near the new password and explain the effect on other sessions before submission. Focus the first invalid field, keep the error beside it and allow retry. Disable repeat submissions while saving. On success clear the fields and announce confirmation. Exclude prototype sample controls.
+
+## Dropdowns
+
+Every `select` gets its look from one rule in [`index.css`](../../frontend/src/index.css). The list opens below the control, or above it when there is no room, and never over it. The current choice has a checkmark. Choosing an option does not resize the control.
 
 ## Preview
 

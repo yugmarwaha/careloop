@@ -73,11 +73,15 @@
   font-weight: var(--weight-semibold);
   text-overflow: ellipsis;
   white-space: nowrap;
-  appearance: none;
+  appearance: none; /* browsers without base-select (index.css) */
   background: transparent;
   border-color: transparent;
   box-shadow: none;
   cursor: pointer;
+}
+
+.fact-review__picker .field select::picker-icon {
+  display: none;
 }
 
 .fact-review__picker .field select:hover {

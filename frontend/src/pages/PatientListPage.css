@@ -109,7 +109,7 @@
 }
 
 .app-shell--rounds > main:has(.patient-list-page) {
-  padding: 0 0 48px var(--rail-reach, 0px);
+  padding: 0 var(--rail-half, 0px) 48px var(--rail-reach, 0px);
   background: light-dark(#eef4f2,var(--color-page));
 }
 .patient-list-page {
@@ -121,8 +121,8 @@
   position: relative;
   overflow: hidden;
   background: var(--ocean);
-  margin-left: calc(-1 * var(--rail-reach, 0px));
-  padding: 24px 0 24px var(--rail-reach, 0px);
+  margin-inline: calc(-1 * var(--rail-reach, 0px)) calc(-1 * var(--rail-half, 0px));
+  padding: 24px var(--rail-half, 0px) 24px var(--rail-reach, 0px);
 }
 .rounds-wave { opacity: .42; position: absolute; width: 61%; height: 153px; top: -28px; right: 0; pointer-events: none }
 .rounds-hero > div, .rounds-sheet {
@@ -230,7 +230,6 @@
 .rounds-reveal { display: grid; place-items: center; padding: 0; border: none; background: none; color: var(--color-ink-muted); cursor: pointer; height: 36px; width: 30px }
 .rounds-reveal[aria-expanded=true] svg { transform: rotate(90deg); color: var(--rounds-ink) }
 .rounds-compare tr:is(.rounds-open,.rounds-details) > *, .rounds-compare tr:has(.rounds-reveal):hover > * { background: var(--tinted) }
-.rounds-compare tr:is(.rounds-open,.rounds-details) > :first-child { box-shadow: inset 3px 0 var(--rounds-ink) }
 .rounds-compare .rounds-details td { border: 0; height: auto; padding: 0 }
 .rounds-slide { height: 0; overflow: clip }
 .rounds-content { padding: 0 24px 20px 56px }
@@ -292,12 +291,9 @@
   .rounds-compare, .rounds-compare tbody { display: block }
   .rounds-compare tbody tr { display: grid; grid-template-columns: 1fr auto 52px; border-top: 1px solid var(--line); padding: 10px }
   .rounds-compare th, .rounds-compare td, .rounds-compare td:last-child { width: auto; height: auto; border: 0; padding: 6px; align-self: center }
-  .rounds-compare tr:is(.rounds-open,.rounds-details) > :first-child { box-shadow: none }
   .rounds-compare tbody tr:is(.rounds-open,.rounds-details), .rounds-compare tbody tr:has(.rounds-reveal):hover { background: var(--tinted) }
-  .rounds-compare tbody tr:is(.rounds-open,.rounds-details) { box-shadow: inset 3px 0 var(--rounds-ink) }
   .rounds-compare tbody tr.rounds-details { display: block; border-top: 0; padding: 0 }
-  /* The row draws the tint and open edge here. A filled cell would cover the edge. */
-  .rounds-compare .rounds-details td { display: block; padding: 0; background: none }
+  .rounds-compare .rounds-details td { display: block; padding: 0 }
   .rounds-content { padding: 10px 16px 18px }
   .rounds-compare td:nth-child(2) { grid-row: 2; grid-column: 1/-1 }
   .rounds-compare td:nth-child(3) { display: none }

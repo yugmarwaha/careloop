@@ -84,6 +84,50 @@ textarea {
   color: inherit;
 }
 
+/* Every dropdown. The page draws the list, below the control or above it when there is
+   no room, because the operating system's own list opens over the control. !important
+   keeps a screen's own appearance from bringing that back. Browsers without
+   base-select keep the native list. */
+@supports (appearance: base-select) {
+  select:not([multiple], [size]) {
+    appearance: base-select !important;
+    align-items: center;
+  }
+  select::picker-icon {
+    content: '';
+    flex: none;
+    width: .4rem;
+    height: .4rem;
+    margin: -.2rem 2px 0 auto;
+    border: solid currentColor;
+    border-width: 0 1.5px 1.5px 0;
+    rotate: 45deg;
+  }
+  ::picker(select) {
+    appearance: base-select;
+    position-try-order: normal; /* below unless it does not fit */
+    margin-block: var(--space-1);
+    padding: var(--space-1);
+    max-height: 20rem;
+    color: var(--color-ink);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-float);
+    font-weight: var(--weight-regular);
+    text-align: left;
+  }
+  select option {
+    min-height: 2.25rem;
+    padding: var(--space-1) var(--space-3) var(--space-1) var(--space-2);
+    border-radius: var(--radius-md);
+  }
+  select option:hover, select option:focus-visible { background: var(--color-selection-tint) }
+  select option:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset-inset) }
+  select option:checked { font-weight: var(--weight-semibold) }
+  select option::checkmark { color: var(--color-selection-ink) }
+}
+
 table {
   width: 100%;
   border-collapse: collapse;
@@ -182,6 +226,7 @@ hr {
 .app-shell--with-rail {
   --topbar-height: 0px;
   --rail-reach: 0px;
+  --rail-half: 0px;
   --rail-current: var(--rail-width);
   grid-template-rows: auto;
 }
@@ -460,17 +505,25 @@ main:focus {
 .account__avatar { display: grid; place-items: center; flex: none; width: 36px; height: 36px; font-size: 13px; border-radius: 50% }
 .app-shell--rail-expanded :is(.app-rail__item, .app-rail__toggle, .account__button) > .tip { display: none }
 @media screen and (min-width: 821px) and (min-height: 501px) {
-  /* The page keeps the expanded sidebar's place in both states, so opening or
-     collapsing it cannot move or reflow a screen. Never size a page from
-     --rail-current. --rail-reach carries page backgrounds under the sidebar. */
+  /* The page keeps one width in both sidebar states, so its text never rewraps and
+     no layout switches. Collapsing slides it, whole, to the center of the freed
+     space. Never size a page from --rail-current. Page backgrounds extend by
+     --rail-reach under the sidebar and --rail-half past the window, so no edge shows. */
   .app-shell--with-rail {
-    margin-left: var(--rail-width-expanded);
+    padding-left: var(--rail-width-expanded); /* padding, not margin: the clip below must start at the window's edge */
     --rail-reach: calc(var(--rail-width-expanded) - var(--rail-width));
+    --rail-half: calc(var(--rail-reach) / 2);
+    overflow-x: clip;
   }
+  /* left, not transform: a transform would capture fixed elements inside the page
+     and run out of step with the sidebar's width. */
   .app-shell--with-rail > main {
-    margin-left: calc(-1 * var(--rail-reach));
-    padding-left: calc(var(--workspace-gutter) + var(--rail-reach));
+    position: relative;
+    left: calc(-1 * var(--rail-half));
+    margin-inline: calc(-1 * var(--rail-reach)) calc(-1 * var(--rail-half));
+    padding-inline: calc(var(--workspace-gutter) + var(--rail-reach)) calc(var(--workspace-gutter) + var(--rail-half));
   }
+  .app-shell--with-rail.app-shell--rail-expanded > main { left: 0 }
   .app-rail { position: fixed; inset: 0 auto 0 0; width: var(--rail-current); container-type: inline-size }
   /* Keep the same icon column and heading space at every width. */
   .app-rail__top { flex-direction: column; align-items: flex-start; gap: 32px; margin-bottom: 10px }
@@ -494,7 +547,17 @@ main:focus {
 }
 @media screen and (min-width: 821px) and (min-height: 501px) and (prefers-reduced-motion: no-preference) {
   .app-shell--with-rail:not(.app-shell--rail-resizing) .app-rail {
-    transition: width var(--motion-medium) var(--ease-out);
+    transition: width var(--motion-slide) var(--ease-slide);
+  }
+  .app-shell--with-rail:not(.app-shell--rail-resizing) > main {
+    transition: left var(--motion-slide) var(--ease-slide);
+  }
+  /* Words fade in once the opening sidebar has room for them, and not on page load. */
+  .app-shell--rail-expanded :is(.app-brand__word, .app-rail__label, .app-rail__item small, .account__identity, .account__button > svg) {
+    transition: opacity var(--motion-fast) var(--ease-out);
+  }
+  @container (max-width: 140px) {
+    .app-shell--rail-expanded :is(.app-brand__word, .app-rail__label, .app-rail__item small, .account__identity, .account__button > svg) { opacity: 0 }
   }
 }
 @media (max-width: 820px), (max-height: 500px) {
@@ -580,7 +643,7 @@ main:focus {
 .pr-tick {display:grid;place-items:center;margin-left:auto;color:var(--pr-accent)}
 .pr-tick svg {width:16px;height:16px;stroke-width:2.5}
 .pr-panel .pr-select {display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600}
-.pr-panel select {appearance:auto; margin-left:auto; border:1px solid var(--color-border-strong); min-height:38px; width:46%;font-weight:500;background:var(--color-surface)}
+.pr-panel select {margin-left:auto; border:1px solid var(--color-border-strong); min-height:38px; width:46%;font-weight:500;background:var(--color-surface)}
 .pr-tiles {gap:10px}
 .pr-tiles .pr-choice>span {flex-direction:column;gap:4px;border:1px solid var(--color-border-strong);border-radius:11px;padding:5px}
 .pr-tiles .pr-choice>span>span {display:flex;width:100%;align-items:center;padding:2px 6px;font-size:13px}
