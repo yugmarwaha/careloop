@@ -37,8 +37,17 @@ for (const role of ['patient', 'clinician', 'nurse', 'admin']) {
     const expanded = await toggle.boundingBox()
     const logo = await brand.boundingBox()
     expect(expanded!.y).toBeGreaterThanOrEqual(logo!.y + logo!.height)
+    const firstLink = await rail.getByRole('navigation').getByRole('link').first().boundingBox()
+    const gap = firstLink!.y - expanded!.y - expanded!.height
+    expect(gap).toBeGreaterThanOrEqual(4)
+    expect(gap).toBeLessThanOrEqual(12)
     await brand.press('Tab')
     await expect(toggle).toBeFocused()
+    const hint = toggle.locator('.tip')
+    await expect(hint).toBeVisible()
+    const hintBox = (await hint.boundingBox())!
+    expect(hintBox.y).toBeGreaterThanOrEqual(logo!.y + logo!.height)
+    expect(hintBox.y + hintBox.height).toBeLessThanOrEqual(expanded!.y)
     await toggle.click()
     await expect(toggle).toHaveAttribute('aria-expanded', 'false')
     await expect(rail).toHaveCSS('width', '78px')
@@ -62,6 +71,13 @@ for (const role of ['patient', 'clinician', 'nurse', 'admin']) {
     await expect(menu.getByRole('link', { name: 'Mi cuenta' })).toBeVisible()
     await page.keyboard.press('Escape')
     await expect(trigger).toBeFocused()
+    if (role === 'patient') {
+      await page.getByRole('button', { name: 'Barra lateral' }).click()
+      const area = rail.getByText('Portal del paciente')
+      await expect(area).toBeVisible()
+      expect(await area.evaluate(el => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight)).toBe(true)
+      expect(await positions()).toEqual(before)
+    }
     for (const size of [{ width: 320, height: 680 }, { width: 900, height: 360 }]) {
       await page.setViewportSize(size)
       await expect(page.getByRole('button', { name: 'Barra lateral' })).toBeHidden()

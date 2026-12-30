@@ -110,9 +110,9 @@ export default function Layout() {
                 <span className="visually-hidden">{text.railToggle}</span>
                 <Tip placement="side">{text.railToggle}</Tip>
               </button>
-            </div>
-            <div className="app-rail__area">
-              {staff ? text.clinicalWorkspace : user.role === 'patient' ? text.patientPortal : text.administration}
+              <div className="app-rail__area">
+                {staff ? text.clinicalWorkspace : user.role === 'patient' ? text.patientPortal : text.administration}
+              </div>
             </div>
             <nav id={navId} aria-label={text.mainNav} className="app-rail__nav">
               {staff ? <StaffNav /> : RAIL_LINKS[user.role].map((link) => {

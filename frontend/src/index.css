@@ -390,7 +390,6 @@ main:focus {
   color: var(--color-ink-subtle);
 }
 .app-rail__area {
-  margin: 10px 12px 13px;
   color: var(--color-ink-subtle);
   font-size: 11px;
   text-transform: uppercase;
@@ -424,20 +423,27 @@ main:focus {
   .app-shell--with-rail { margin-left: var(--rail-current) }
   .app-rail { position: fixed; inset: 0 auto 0 0; width: var(--rail-current); container-type: inline-size }
   /* Keep the same icon column and heading space at every width. */
-  .app-rail__top { flex-direction: column; align-items: flex-start; gap: 5px }
-  .app-rail__brand { margin-left: 8px; max-width: calc(100% - 8px) }
-  .app-brand__word, .app-rail__area, .account__identity small {
+  .app-rail__top {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 32px 0;
+    margin-bottom: 6px;
+  }
+  .app-rail__toggle { height: 44px }
+  .app-shell--rail-expanded .app-rail__toggle > .tip { left: 0; top: -16px }
+  .app-rail__brand { grid-column: 1/-1; justify-self: start; margin-left: 8px; max-width: calc(100% - 8px) }
+  .app-brand__word, .account__identity small {
     white-space: nowrap;
     overflow: hidden;
   }
-  .app-rail__area { flex: none; line-height: 15px; height: 15px }
+  .app-rail__area { line-height: 15px; max-height: 44px; overflow: hidden }
   .app-rail__item { height: 44px; padding: 4px 6px 4px 14px }
   .app-rail__label { max-height: 100%; overflow: hidden; line-height: 18px }
   .account__button { height: 60px; padding: 0 5.5px }
   .account__identity small { text-overflow: ellipsis }
   @container (max-width: 175px) {
     .app-rail__item { gap: 8px }
-    .app-rail__area { margin-inline: 6px }
+    .app-rail__area { font-size: 10px; letter-spacing: .45px }
   }
   .app-shell:not(.app-shell--rail-expanded) .app-rail__area { visibility: hidden }
   .app-shell:not(.app-shell--rail-expanded) :is(.app-brand__word, .app-rail__label, .app-rail__item small, .account__identity, .account__button > svg) {
