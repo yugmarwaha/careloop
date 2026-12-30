@@ -19,7 +19,7 @@ Write a record only when a choice:
 - shapes several areas, or affects security, privacy or clinical safety
 - rejects an option someone is likely to suggest again
 
-Anything else, such as a layout, a label or a color, goes in the spec. The older records are more detailed than this and stay as they are.
+Track layout, labels and colors in [design reviews](../design/README.md) and current behavior in [specs](../specs/README.md). When shortening records, preserve the original choice, alternatives and rationale.
 
 ## Write a record
 
