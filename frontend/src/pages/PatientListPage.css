@@ -295,7 +295,8 @@
   .rounds-compare tbody tr:is(.rounds-open,.rounds-details), .rounds-compare tbody tr:has(.rounds-reveal):hover { background: var(--tinted) }
   .rounds-compare tbody tr:is(.rounds-open,.rounds-details) { box-shadow: inset 3px 0 var(--rounds-ink) }
   .rounds-compare tbody tr.rounds-details { display: block; border-top: 0; padding: 0 }
-  .rounds-compare .rounds-details td { display: block; padding: 0 }
+  /* The row draws the tint and open edge here. A filled cell would cover the edge. */
+  .rounds-compare .rounds-details td { display: block; padding: 0; background: none }
   .rounds-content { padding: 10px 16px 18px }
   .rounds-compare td:nth-child(2) { grid-row: 2; grid-column: 1/-1 }
   .rounds-compare td:nth-child(3) { display: none }

@@ -134,17 +134,18 @@ export default function PatientListPage() {
   const [query, setQuery] = useState('')
   const [period, setPeriod] = useState('any')
   const [order, setOrder] = useState('newest')
-  const [active, setActive] = useState<number | null>()
+  // Rows close only by their own button. Null until this view's first row is known.
+  const [opened, setOpened] = useState<ReadonlySet<number> | null>(null)
   const [previousView, setPreviousView] = useState(view)
   function resetFilters() {
     setFilter('all')
     setPeriod('any')
     setQuery('')
-    setActive(undefined)
   }
   if (previousView !== view) {
     setPreviousView(view)
     resetFilters()
+    setOpened(null)
     if (!focus) setAnnouncement('')
   }
 
@@ -163,7 +164,17 @@ export default function PatientListPage() {
   const lane = queue.some(p => inWorkFilter(p, filter)) ? filter : 'all'
   if (lane !== filter) setFilter(lane)
   const shown = matches.filter(p => inWorkFilter(p, lane)).sort((a, b) => compare(a,b,order))
-  const expanded = active === undefined && !all ? shown[0]?.id : active
+  // Remember which row started open, so a sort or a refresh cannot hand that to another.
+  // On a change of list, wait for the render after the old search is cleared.
+  if (previousView === view && opened === null && !all && shown.length > 0) setOpened(new Set([shown[0].id]))
+
+  function toggleRow(id: number) {
+    setOpened(current => {
+      const next = new Set(current)
+      if (!next.delete(id)) next.add(id)
+      return next
+    })
+  }
 
   // Bumped by Try again, to load the list again.
   const [loads, setLoads] = useState(0)
@@ -297,7 +308,7 @@ export default function PatientListPage() {
                   if ((key === 'failed' || key === 'reading') && !queue.some(p => inWorkFilter(p,key))) return null
                   return <button key={key} type="button" aria-pressed={lane === key}
                     disabled={key !== 'all' && key !== lane && count === 0}
-                    onClick={() => { setActive(undefined); setFilter(lane === key ? 'all' : key) }}>
+                    onClick={() => { setFilter(lane === key ? 'all' : key) }}>
                     {key === 'all' || key === 'facts' ? labels[key] : text.workRail[key]} <span>{count}</span>
                   </button>
                 })}
@@ -335,7 +346,7 @@ export default function PatientListPage() {
                   const kind = PICKS.find((key): key is Exclude<Pick, 'all'> =>
                     key !== 'all' && (lane === 'all' || key === lane) && inWorkFilter(patient,key))
                   const preview = kind && patient.work_previews?.[kind]
-                  const open = expanded === patient.id && !!kind
+                  const open = !!opened?.has(patient.id) && !!kind
                   const received = patient.latest_document_at ? new Date(patient.latest_document_at) : null
                   const day = received?.toDateString()
                   const label = kind && kind !== 'reading'
@@ -348,7 +359,7 @@ export default function PatientListPage() {
                           <div className="rounds-person">
                             {kind ? <button className="rounds-reveal" type="button" aria-expanded={open}
                               aria-label={labels.details + ' ' + patient.full_name}
-                              onClick={() => setActive(open ? null : patient.id)}>
+                              onClick={() => toggleRow(patient.id)}>
                               <ChevronRight size={18} aria-hidden="true" />
                             </button> : <span />}
                             <span className="rounds-initials" aria-hidden="true">{initials(patient.full_name)}</span>

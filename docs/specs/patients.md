@@ -13,7 +13,7 @@ For: nurse, clinician.
   - **Patients** (`?view=all`): every assigned patient.
   - **Saved** (`?view=saved`): patients bookmarked in this session. Bookmarks are kept in memory only, so a reload or another user clears them.
 - **Each row** shows the name, MRN, age and sex; what needs attention, in words with a count; the newest issue in short with its source file (in **Patients**, the summary's status instead); when the newest document was received; and a bookmark. The name opens the chart. A Failed count opens that patient's Documents tab.
-- **Expanding a row** shows why the patient needs attention, up to two source quotes that open their original page, and **Review chart**, which opens the matching tab. Outside **Patients**, the first row starts open. If the quotes cannot load, the row says why and offers **Try again**.
+- **Expanding a row** shows why the patient needs attention, up to two source quotes that open their original page, and **Review chart**, which opens the matching tab. Outside **Patients**, the first row starts open. Several rows can be open at once, and each stays open through sorting, filtering and automatic refreshes until the user closes it or switches lists. If the quotes cannot load, the row says why and offers **Try again**.
 - **Narrowing the list.** Buttons with counts filter by kind of work; Failed and Reading appear only when a patient has one. Search matches a name or MRN, ignoring case and accents, and `/` moves focus to it. The list can also be limited to documents received today or yesterday, and sorted by newest, oldest or name. When nothing matches, **Clear filters** resets the search and filters, not the order.
 - **Add patient** opens a dialog that asks for an MRN and a full name, with an optional birth date and sex, and assigns the creator. A taken MRN is shown on its field. After adding, the list switches to **Patients** with focus on the new patient's link.
 - **Empty lists.** With no assigned patients, the message holds **Add patient**. With nothing waiting or nothing saved, it says so and links to **Patients**.
@@ -49,7 +49,7 @@ Every tab sits under the same header and has its own route. A patient who does n
 | Feature | Done when |
 |---|---|
 | Worklist | A nurse or clinician sees only their assigned patients. The worklist holds exactly those with an open conflict, a fact to review, an open concern, a Failed document or a document being read; **Patients** holds all of them. |
-| Worklist: a row | A row names the patient, what waits and how much of it, and the newest issue with its source file. Expanding it shows source quotes that open their original page. |
+| Worklist: a row | A row names the patient, what waits and how much of it, and the newest issue with its source file. Expanding it shows source quotes that open their original page, and leaves other expanded rows open. |
 | Worklist: search | Part of a name or MRN finds the patient whatever the case or accents. With no match, the screen says so and offers **Clear filters**. |
 | Add patient | A new patient appears in **Patients** with focus on their link, and the creator can open the chart at once. A taken MRN is refused on its field and saves nothing. |
 | Chart header | Every tab shows the patient's identity and allergies, and the header follows a decision without a page reload. |

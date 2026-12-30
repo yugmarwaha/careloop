@@ -47,8 +47,8 @@ function fakeServer(patients: Patient[] = [DANIEL, AISHA], overrides: Record<str
   return fetchMock
 }
 
-function renderList() {
-  const router = createMemoryRouter(routes, { initialEntries: ['/patients?view=all'] })
+function renderList(path = '/patients?view=all') {
+  const router = createMemoryRouter(routes, { initialEntries: [path] })
   render(<RouterProvider router={router} />)
   return router
 }
@@ -355,6 +355,69 @@ describe('Rounds', () => {
     resolve(Response.json([{ message }]))
     expect(await within(details).findByText(message)).toBeVisible()
     expect(within(details).getByRole('link', { name: 'Review chart' })).toBe(review)
+  })
+
+  it('keeps each opened row open until it is closed, through opening another, sorting, filtering and searching', async () => {
+    const concern = { open_concern_count: 1, work_previews: { concerns: { issue: 'Please check.', source: 'report.pdf' } } }
+    fakeServer([
+      { ...AISHA, ...concern, latest_document_at: '2026-01-02T00:00:00Z' },
+      { ...AISHA, ...concern, id: 7, full_name: 'Ada West', latest_document_at: '2026-01-01T00:00:00Z' },
+    ], {
+      'GET /api/patients/6/concerns?status=open': () => Response.json([{ message: 'Please check.' }]),
+      'GET /api/patients/7/concerns?status=open': () => Response.json([{ message: 'Please check.' }]),
+    })
+    renderList('/patients')
+    const toggle = (name: string) => screen.getByRole('button', { name: 'Show details for ' + name })
+    const isOpen = (name: string) => toggle(name).getAttribute('aria-expanded')
+    await screen.findByRole('link', { name: 'Aisha Mensah' })
+    expect([isOpen('Aisha Mensah'), isOpen('Ada West')]).toEqual(['true', 'false'])
+
+    // Sorting moves another patient to the top. The row that started open stays open.
+    fireEvent.change(screen.getByRole('combobox', { name: 'Sort by' }), { target: { value: 'oldest' } })
+    expect(listed()).toEqual(['Ada West', 'Aisha Mensah'])
+    expect([isOpen('Aisha Mensah'), isOpen('Ada West')]).toEqual(['true', 'false'])
+
+    fireEvent.click(toggle('Ada West'))
+    expect([isOpen('Aisha Mensah'), isOpen('Ada West')]).toEqual(['true', 'true'])
+    expect(screen.getAllByRole('link', { name: 'Review chart' })).toHaveLength(2)
+
+    fireEvent.click(tile('Concerns'))
+    expect([isOpen('Aisha Mensah'), isOpen('Ada West')]).toEqual(['true', 'true'])
+
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'nobody' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
+    expect([isOpen('Aisha Mensah'), isOpen('Ada West')]).toEqual(['true', 'true'])
+
+    fireEvent.click(toggle('Aisha Mensah'))
+    expect([isOpen('Aisha Mensah'), isOpen('Ada West')]).toEqual(['false', 'true'])
+  })
+
+  it('starts each list with its own first row open, whatever was searched in the last one', async () => {
+    fakeServer([
+      { ...AISHA, open_concern_count: 1, latest_document_at: '2026-01-02T00:00:00Z' },
+      { ...AISHA, open_concern_count: 1, id: 7, full_name: 'Ada West', latest_document_at: '2026-01-01T00:00:00Z' },
+    ])
+    const router = renderList()
+    await screen.findByRole('link', { name: 'Ada West' })
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'Ada' } })
+    await act(() => router.navigate('/patients'))
+    expect(listed()).toEqual(['Aisha Mensah', 'Ada West'])
+    expect(screen.getByRole('button', { name: 'Show details for Aisha Mensah' })).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByRole('button', { name: 'Show details for Ada West' })).toHaveAttribute('aria-expanded', 'false')
+  })
+
+  it('keeps the open row when a background refresh puts another patient first', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    const aisha = { ...AISHA, reading_document_count: 1, latest_document_at: '2026-01-02T00:00:00Z' }
+    const ada = { ...aisha, id: 7, full_name: 'Ada West', latest_document_at: '2026-01-03T00:00:00Z' }
+    let loads = 0
+    fakeServer([], { 'GET /api/patients': () => Response.json(++loads === 1 ? [aisha] : [aisha, ada]) })
+    renderList('/patients')
+    await screen.findByRole('link', { name: 'Aisha Mensah' })
+    await act(() => vi.advanceTimersByTimeAsync(POLL_MS))
+    await waitFor(() => expect(listed()).toEqual(['Ada West', 'Aisha Mensah']))
+    expect(screen.getByRole('button', { name: 'Show details for Aisha Mensah' })).toHaveAttribute('aria-expanded', 'true')
+    vi.useRealTimers()
   })
 
   it('retires closing details from keyboard navigation and survives a quick reversal', async () => {
