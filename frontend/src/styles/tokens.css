@@ -50,6 +50,7 @@
   --color-risk-bg: #fef1f0;
   --color-risk-border: #e0473b;
   --color-risk-strong: #c8281c;
+  --color-on-risk: #ffffff; /* words on risk-strong */
   --color-caution-text: #9a4a05;
   --color-caution-bg: #fff6e5;
   --color-caution-border: #d07a0b;
@@ -177,6 +178,7 @@
   --color-risk-bg: #33141a;
   --color-risk-border: #f0645a;
   --color-risk-strong: #ff7468;
+  --color-on-risk: #2b0d0b;
   --color-caution-text: #f8c26a;
   --color-caution-bg: #2e2110;
   --color-caution-border: #d9952b;

@@ -61,7 +61,7 @@
 }
 
 .allergy-band--known .allergy-band__pill {
-  color: #ffffff;
+  color: var(--color-on-risk);
   background: var(--color-risk-strong);
 }
 

@@ -101,6 +101,7 @@ const pairs: [foreground: string, background: string, minimum: number][] = [
   ['color-ai-border', 'color-ai-bg', UI],
   ['color-risk-border', 'color-surface', UI],
   ['color-risk-border', 'color-risk-bg', UI],
+  ['color-on-risk', 'color-risk-strong', TEXT], // the allergy label
   ['color-risk-strong', 'color-surface', UI],
   ['color-risk-strong', 'color-risk-bg', UI],
   ['color-caution-border', 'color-surface', UI],
