@@ -21,6 +21,19 @@ for (const role of ['patient', 'clinician', 'nurse', 'admin']) {
         return [x + width / 2, y + height / 2]
       }))
     const before = await positions()
+    for (const [x] of before) expect(Math.abs(x - 38.5)).toBeLessThan(1)
+    const rail = page.getByRole('banner')
+    await expect(rail).toHaveCSS('width', '248px')
+    await expect(rail.getByRole('navigation').getByRole('link').first()).toHaveCSS('font-size', '14px')
+    if (role === 'admin' || role === 'patient') {
+      const handle = rail.getByRole('separator', { name: 'Resize sidebar' })
+      for (const [key, width] of [['End', '360px'], ['Home', '180px']]) {
+        await handle.press(key)
+        await expect(rail).toHaveCSS('width', width)
+        expect(await positions()).toEqual(before)
+      }
+    }
+    const restoredWidth = role === 'admin' || role === 'patient' ? '180px' : '248px'
     const expanded = await toggle.boundingBox()
     const logo = await brand.boundingBox()
     expect(expanded!.y).toBeGreaterThanOrEqual(logo!.y + logo!.height)
@@ -28,8 +41,13 @@ for (const role of ['patient', 'clinician', 'nurse', 'admin']) {
     await expect(toggle).toBeFocused()
     await toggle.click()
     await expect(toggle).toHaveAttribute('aria-expanded', 'false')
-    await expect(page.getByRole('banner')).toHaveCSS('width', '78px')
+    await expect(rail).toHaveCSS('width', '78px')
     expect(await positions()).toEqual(before)
+    await toggle.click()
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    await expect(rail).toHaveCSS('width', restoredWidth)
+    expect(await positions()).toEqual(before)
+    await toggle.click()
     const first = page.getByRole('navigation').getByRole('link').first()
     await toggle.press('Tab')
     await expect(first).toBeFocused()

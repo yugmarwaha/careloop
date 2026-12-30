@@ -14,7 +14,8 @@
 - For frontend work, use [Emil’s local skills](docs/design-skills.md) for the relevant stage, including design engineering during implementation and stress testing before review.
 - Agree on the design before coding. Use at most three concurrent subagents. Parallelize independent implementation tasks with subagents suited to their complexity, and plan the next screen while they work.
 - Review interactive screens in their idle, focus, browser autofill (where applicable), loading, success, validation, failure and retry states. Capture brief states with controlled browser tests.
-- Shift left on every bug fix. Identify the root cause, reproduce the bug with a failing regression test, fix it, show the same test failing before and passing after, and check related states for similar issues.
+- Treat “move left” and “shift left” as requests to prevent a repeat of the mistake. For every bug, ask what could have caught it before the user did. Identify the root cause, add that check, show it failing without the fix and passing with it, and check related states.
+- For shared UI changes, compare all affected workspaces at matching browser zoom and viewport sizes. Check default and saved preferences. Test that persistent controls stay put across state changes, including [sidebar resizing](docs/design/shared.md#rail), before review.
 - After implementation, use one independent verifier for behavior and tests. Fix and retest findings before one independent judge reviews the result against the agreed design. Address and retest the judge’s findings too.
 
 ## Specs and decisions
